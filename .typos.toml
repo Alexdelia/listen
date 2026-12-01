@@ -1,4 +1,7 @@
 files.extend-exclude = ["*.ron", "*.svg"]
 
+[default.extend-identifiers]
+CPY001 = "CPY001"
+
 [default.extend-words]
 TPE = "TPE"

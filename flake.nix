@@ -3,24 +3,152 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+
+    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+
+    git-hooks = {
+      url = "github:cachix/git-hooks.nix";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+    };
+
+    treefmt-nix = {
+      url = "github:numtide/treefmt-nix";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+    };
+
+    crane.url = "github:ipetkov/crane";
+
     rust-overlay = {
       url = "github:oxalica/rust-overlay";
-      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
   };
 
   outputs =
-    { nixpkgs, rust-overlay, ... }:
+    {
+      nixpkgs,
+      nixpkgs-unstable,
+      git-hooks,
+      treefmt-nix,
+      crane,
+      rust-overlay,
+      ...
+    }:
     let
       system = "x86_64-linux";
-      pkgs = import nixpkgs {
-        inherit system;
-        overlays = [ rust-overlay.overlays.default ];
+      pkgs = nixpkgs.legacyPackages.${system};
+      dxPkgs = nixpkgs-unstable.legacyPackages.${system};
+      inherit (pkgs) lib;
+      rustBin = rust-overlay.lib.mkRustBin { } dxPkgs;
+      toolchain = rustBin.fromRustupToolchainFile ./dx/rust/rust-toolchain.toml;
+      craneLib = (crane.mkLib dxPkgs).overrideToolchain (_: toolchain);
+      isRustSource =
+        path: type:
+        craneLib.filterCargoSources path type || lib.hasInfix "/maest" path || lib.hasSuffix ".log" path;
+      rustSrc = lib.cleanSourceWith {
+        src = ./.;
+        filter = isRustSource;
+        name = "source";
       };
-      rust = import ./dx/rust { inherit pkgs; };
-      command = import ./dx/command { inherit pkgs; };
+      duckdbEnv = {
+        DUCKDB_LIB_DIR = "${lib.getLib pkgs.duckdb}/lib";
+        DUCKDB_INCLUDE_DIR = "${lib.getDev pkgs.duckdb}/include";
+      };
+      rustBuildInput = [
+        pkgs.openssl
+        pkgs.duckdb
+      ];
+      rustNativeBuildInput = [ pkgs.pkg-config ];
+      rustCheck = import ./dx/rust/check.nix {
+        inherit craneLib;
+        pkgs = dxPkgs;
+        src = rustSrc;
+        buildArgument = duckdbEnv // {
+          buildInputs = rustBuildInput;
+          nativeBuildInputs = rustNativeBuildInput;
+        };
+      };
+      format = treefmt-nix.lib.evalModule dxPkgs {
+        imports = [ ./dx/format/treefmt.nix ];
+        programs.rustfmt.package = toolchain;
+      };
+      treefmt = format.config.build.wrapper;
+      python = import ./dx/python/environment.nix {
+        pkgs = dxPkgs;
+        packageList = [ dxPkgs.python3Packages.matplotlib ];
+      };
+      pythonCheck = import ./dx/python/check.nix {
+        inherit python;
+        pkgs = dxPkgs;
+        src = ./.;
+      };
+      hook = import ./dx/hook {
+        inherit git-hooks treefmt;
+        pkgs = dxPkgs;
+        src = ./.;
+        extraHook = lib.mkMerge [
+          (import ./dx/rust/hook { pkgs = dxPkgs; })
+          (import ./dx/python/hook {
+            inherit python;
+            pkgs = dxPkgs;
+          })
+        ];
+      };
+      command = import ./nix/command { inherit pkgs; };
     in
     {
-      devShells.${system} = import ./dx/shell { inherit pkgs rust command; };
+      formatter.${system} = treefmt;
+
+      checks.${system} = {
+        pre-commit = hook;
+        inherit (rustCheck)
+          clippy
+          clippy-subset
+          coverage
+          deny
+          workspace-lint
+          ;
+        inherit (pythonCheck) ruff ty;
+        python-coverage = pythonCheck.coverage;
+        treefmt = format.config.build.check ./.;
+      };
+
+      devShells.${system}.default = import ./dx/nix/shell.nix {
+        inherit hook;
+        pkgs = dxPkgs;
+        packageList = [
+          toolchain
+          dxPkgs.cargo-llvm-cov
+          dxPkgs.cargo-outdated
+          python
+          dxPkgs.ruff
+          dxPkgs.ty
+          (import ./dx/python/coverage {
+            inherit python;
+            pkgs = dxPkgs;
+          })
+          pkgs.git
+          pkgs.mpc
+          pkgs.ffmpeg
+          pkgs.rsgain
+          pkgs.scdl
+          pkgs.yt-dlp
+          pkgs.wl-clipboard
+          pkgs.xdg-utils
+          pkgs.uutils-coreutils-noprefix
+          pkgs.rsync
+          pkgs.gnutar
+          pkgs.bzip2
+        ]
+        ++ rustBuildInput
+        ++ rustNativeBuildInput
+        ++ import ./dx/rust/wrapper { pkgs = dxPkgs; }
+        ++ command;
+        env = duckdbEnv;
+        shellHook = ''
+          export COVERAGE_RCFILE="$DX_DIR/python/coverage.toml"
+          ${builtins.readFile ./nix/shell-hook.bash}
+        '';
+      };
     };
 }

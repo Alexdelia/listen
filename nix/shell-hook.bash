@@ -21,6 +21,6 @@ if [ -x "$bin" ] && [ ! "$completion_dir/declarative_listen" -nt "$bin" ]; then
 fi
 
 case ":$XDG_DATA_DIRS:" in
-	*":$data_dir:"*) ;;
-	*) export XDG_DATA_DIRS="$data_dir:$XDG_DATA_DIRS" ;;
+*":$data_dir:"*) ;;
+*) export XDG_DATA_DIRS="$data_dir:$XDG_DATA_DIRS" ;;
 esac

@@ -1,0 +1,20 @@
+target-version = "py314"
+
+[format]
+indent-style = "tab"
+
+[lint]
+select = ["ALL"]
+ignore = [
+	"COM812",
+	"CPY001",
+	"D",
+	"FIX001",
+	"FIX002",
+	"TD001",
+	"TD002",
+	"W191",
+]
+
+[lint.per-file-ignores]
+"*_test.py" = ["S101"]
