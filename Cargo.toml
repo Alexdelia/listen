@@ -94,6 +94,7 @@ missing_inline_in_public_items = "allow"
 missing_panics_doc = "allow"
 missing_trait_methods = "allow"
 modulo_arithmetic = "allow"
+non_ascii_literal = "allow"
 nursery = { level = "deny", priority = -1 }
 pedantic = { level = "deny", priority = -1 }
 perf = { level = "deny", priority = -1 }

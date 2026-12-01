@@ -88,6 +88,29 @@
         src = ./.;
         extraHook = lib.mkMerge [
           (import ./dx/rust/hook { pkgs = dxPkgs; })
+          {
+            file-size.excludes = [
+              "^listen\\.ron$"
+              "^history\\.svg$"
+            ];
+            ascii-only.excludes = [
+              "^\\.github/workflows/graph\\.yml$"
+              "^lib/prompt/src/lib\\.rs$"
+              "^src/alias\\.rs$"
+              "^src/declaration/parse\\.rs$"
+              "^src/library/gain\\.rs$"
+              "^src/library/sparse\\.rs$"
+              "^src/library/tag\\.rs$"
+              "^src/outlier/analyze/mod\\.rs$"
+              "^src/outlier/song/artist\\.rs$"
+              "^src/outlier/song/mod\\.rs$"
+              "^src/outlier/song/title\\.rs$"
+              "^src/recommend/consider/render\\.rs$"
+              "^src/romaji/mod\\.rs$"
+              "^src/romaji/script\\.rs$"
+              "^src/sync/tag\\.rs$"
+            ];
+          }
           (import ./dx/python/hook {
             inherit python;
             pkgs = dxPkgs;
