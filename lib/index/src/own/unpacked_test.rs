@@ -1,4 +1,4 @@
-use crate::own::stamped;
+use crate::own::unpacked::stamped;
 
 #[test]
 fn a_dump_directory_without_its_timestamp_is_no_dump_to_count_off() {

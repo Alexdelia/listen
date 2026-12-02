@@ -6,7 +6,8 @@ use miette::{IntoDiagnostic, WrapErr};
 
 use super::{
 	super::super::{keep, progress},
-	HOST, PROGRAM, ran,
+	host::HOST,
+	program::{PROGRAM, ran},
 };
 
 const MARKER: &str = "LATEST";

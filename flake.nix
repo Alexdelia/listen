@@ -95,7 +95,7 @@
             ];
             ascii-only.excludes = [
               "^\\.github/workflows/graph\\.yml$"
-              "^lib/prompt/src/lib_test\\.rs$"
+              "^lib/prompt/src/answer_test\\.rs$"
               "^src/alias_test\\.rs$"
               "^src/declaration/parse_test\\.rs$"
               "^src/library/gain_test\\.rs$"

@@ -1,6 +1,10 @@
 use std::{fs, path::PathBuf};
 
-use crate::{dump::Listen, index, newer, worth_rebuilding};
+use crate::{
+	dump::Listen,
+	index,
+	rebuild::{newer, worth_rebuilding},
+};
 
 const BUILT: &str = "2026-07-12 00:00:04.001868+00:00";
 

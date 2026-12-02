@@ -1,21 +1,3 @@
-mod artist;
-mod library;
-mod pool;
-#[cfg(test)]
-mod pool_test;
-mod recording;
-mod recording_listener;
-mod scan;
-mod seed;
-mod stage;
-#[cfg(test)]
-mod stage_test;
-mod user_listen;
-mod user_stat;
-mod work;
-#[cfg(test)]
-mod work_test;
-
 use std::path::Path;
 
 use chrono::Utc;
@@ -23,13 +5,14 @@ use chrono::Utc;
 use console::style;
 use listen_cache as cache;
 
-use crate::Seed;
+use crate::{Seed, dump::Listen, index, listener, parallel, progress};
 
-use super::{dump::Listen, index, listener, parallel, progress};
+use super::{
+	artist, library, pool, recording, recording_listener, scan::Scan, seed, user_listen, user_stat,
+	work,
+};
 
-use scan::Scan;
-
-pub(super) fn run(dir: &Path, dump: &Listen, declared: &[Seed]) -> miette::Result<()> {
+pub(crate) fn run(dir: &Path, dump: &Listen, declared: &[Seed]) -> miette::Result<()> {
 	let listener = pool::Listener {
 		named: named()?,
 		known: index::meta::own(dir),

@@ -1,10 +1,3 @@
-mod lane;
-#[cfg(test)]
-mod lane_test;
-mod size;
-#[cfg(test)]
-mod size_test;
-
 use std::{
 	fs,
 	path::{Path, PathBuf},
@@ -12,26 +5,24 @@ use std::{
 
 use miette::{IntoDiagnostic, WrapErr};
 
-use super::{
-	super::{
-		board::{Board, Running},
-		index::{self, layout::BUCKET},
-		part, query, shard,
-	},
-	stage::{self, Stage},
+use crate::{
+	board::{Board, Running},
+	build::stage::{self, Stage},
+	index::{self, layout::BUCKET},
+	part, query, shard,
 };
 
-use lane::Lane;
-use size::Size;
-
-pub(super) use lane::Held;
+use super::{
+	lane::{Held, Lane},
+	size::{self, Size},
+};
 
 struct Unit {
 	into: PathBuf,
 	select: String,
 }
 
-pub(super) struct Scan {
+pub(in crate::build) struct Scan {
 	pub work: PathBuf,
 	pub shard: Vec<String>,
 	lane: Lane,
@@ -40,7 +31,7 @@ pub(super) struct Scan {
 }
 
 impl Scan {
-	pub(super) fn of(work: &Path, dump: &Path) -> miette::Result<Self> {
+	pub(in crate::build) fn of(work: &Path, dump: &Path) -> miette::Result<Self> {
 		let shard = shard::of(dump)?;
 		let db = duckdb::Connection::open_in_memory().into_diagnostic()?;
 		let size = Size::of(size::offered(&db), shard.bytes, shard.path.len());
@@ -69,23 +60,28 @@ set preserve_insertion_order=false;
 		})
 	}
 
-	pub(super) fn take(&self) -> Held<'_> {
+	pub(in crate::build) fn take(&self) -> Held<'_> {
 		self.lane.take()
 	}
 
-	pub(super) fn count(&self, of: &Path) -> miette::Result<u64> {
+	pub(in crate::build) fn count(&self, of: &Path) -> miette::Result<u64> {
 		query::count(&self.take(), of)
 	}
 
-	pub(super) fn stage(&self, stage: Stage) -> miette::Result<Running> {
+	pub(in crate::build) fn stage(&self, stage: Stage) -> miette::Result<Running> {
 		self.board.start(stage)
 	}
 
-	pub(super) fn step(&self, stage: Stage, into: &Path, select: &str) -> miette::Result<()> {
+	pub(in crate::build) fn step(
+		&self,
+		stage: Stage,
+		into: &Path,
+		select: &str,
+	) -> miette::Result<()> {
 		part::step(&self.take(), &self.board, stage, into, select)
 	}
 
-	pub(super) fn batched(
+	pub(in crate::build) fn batched(
 		&self,
 		stage: Stage,
 		part: &str,
@@ -112,7 +108,7 @@ set preserve_insertion_order=false;
 		Ok(partial)
 	}
 
-	pub(super) fn bucketed(
+	pub(in crate::build) fn bucketed(
 		&self,
 		into: &Path,
 		stage: Stage,

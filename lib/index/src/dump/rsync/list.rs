@@ -1,6 +1,6 @@
 use miette::miette;
 
-use super::ran;
+use super::program::ran;
 
 pub(crate) struct Entry {
 	pub name: String,

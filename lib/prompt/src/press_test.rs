@@ -1,21 +1,9 @@
-use std::fs::File;
+use console::{Key, Style, strip_ansi_codes};
 
-use console::{Key, Style, Term, strip_ansi_codes};
-use dialoguer::theme::ColorfulTheme;
-
-use crate::{Choice, answered, checked, pressed, question, resolve, said, typed};
-
-fn no_terminal() -> Term {
-	let null = || {
-		File::options()
-			.read(true)
-			.write(true)
-			.open("/dev/null")
-			.expect("/dev/null opens")
-	};
-
-	Term::read_write_pair(null(), null())
-}
+use crate::{
+	press::{Choice, pressed, question, resolve},
+	test_support::no_terminal::no_terminal,
+};
 
 fn choices() -> Vec<Choice> {
 	let mut choices = vec![
@@ -82,30 +70,4 @@ fn the_question_lists_every_key() {
 #[test]
 fn a_prompt_with_no_terminal_to_read_refuses_instead_of_asking_forever() {
 	assert!(pressed(&no_terminal(), "apply", &choices(), 'y').is_err());
-}
-
-#[test]
-fn a_checkbox_with_no_terminal_to_read_refuses_instead_of_failing_mid_draw() {
-	let e = checked(&no_terminal(), "genre", &[String::from("pop")])
-		.expect_err("no terminal is refused");
-
-	assert!(format!("{e:?}").contains("no terminal"));
-}
-
-#[test]
-fn an_answer_is_reported_as_what_it_resolved_to() {
-	let reported = answered(&ColorfulTheme::default(), "declare", &said(false));
-
-	assert_eq!(strip_ansi_codes(&reported), "✔ declare · no");
-}
-
-#[test]
-fn a_typed_line_is_trimmed() {
-	assert_eq!(typed("  abc123 \n"), Ok("abc123"));
-}
-
-#[test]
-fn a_blank_line_is_refused() {
-	assert!(typed("   ").is_err());
-	assert!(typed("").is_err());
 }

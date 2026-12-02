@@ -29,7 +29,7 @@ pub(super) struct Merge {
 }
 
 #[derive(Clone, Deserialize, Serialize)]
-pub(crate) struct Reach {
+pub(super) struct Reach {
 	pub covered: String,
 	#[serde(default)]
 	pub through: Option<u32>,

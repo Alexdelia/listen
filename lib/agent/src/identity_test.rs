@@ -1,4 +1,4 @@
-use crate::{CLIENT, USER_AGENT};
+use crate::identity::{CLIENT, USER_AGENT};
 
 #[test]
 fn user_agent_is_what_music_brainz_asks_for() {

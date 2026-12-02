@@ -1,26 +1,14 @@
-pub(crate) mod layout;
-pub(crate) mod meta;
-pub(crate) mod session;
-mod state;
-#[cfg(test)]
-mod state_test;
+use std::path::Path;
 
-use std::path::{Path, PathBuf};
-
-use listen_cache as cache;
-
-use layout::{
-	ARTIST_LINK, DIR, RECORDING, RECORDING_ARTIST, RECORDING_LISTENER, USER_LISTEN, USER_STAT,
-};
 use miette::IntoDiagnostic;
 
-pub(crate) use state::{built, predates_listener, predates_stat, readable, scanned};
-
-pub use meta::{Gap, Meta};
-
-pub(crate) fn dir() -> miette::Result<PathBuf> {
-	Ok(cache::root()?.join(DIR))
-}
+use super::{
+	layout::{
+		ARTIST_LINK, RECORDING, RECORDING_ARTIST, RECORDING_LISTENER, USER_LISTEN, USER_STAT,
+	},
+	meta::{self, Meta},
+	session,
+};
 
 pub struct Index {
 	pub db: duckdb::Connection,

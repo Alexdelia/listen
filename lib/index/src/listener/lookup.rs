@@ -1,14 +1,13 @@
-mod cache;
-
-use cache::Named;
 use console::style;
 
-use super::{
+use crate::{
 	dump::{self, Search},
 	progress,
 };
 
-pub(super) fn of(username: &str) -> miette::Result<Option<u32>> {
+use super::cache::{self, Named};
+
+pub(crate) fn of(username: &str) -> miette::Result<Option<u32>> {
 	if cfg!(test) {
 		return Ok(None);
 	}

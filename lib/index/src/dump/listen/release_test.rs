@@ -1,9 +1,9 @@
 use std::fs;
 
 use crate::dump::listen::{
-	LISTEN,
 	release::discard,
 	test_support::{listen, scratch},
+	unpacked::LISTEN,
 };
 
 #[test]

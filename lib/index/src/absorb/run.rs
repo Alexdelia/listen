@@ -1,51 +1,25 @@
-mod artist;
-mod chain;
-mod delta;
-mod merge;
-#[cfg(test)]
-mod merge_test;
-mod offer;
-#[cfg(test)]
-mod offer_test;
-mod reach;
-#[cfg(test)]
-mod reach_test;
-mod recording;
-mod recording_listener;
-mod skipped;
-#[cfg(test)]
-mod skipped_test;
-mod stage;
-#[cfg(test)]
-mod stage_test;
-#[cfg(test)]
-pub(super) mod test_support;
-mod user_listen;
-#[cfg(test)]
-mod user_listen_test;
-mod user_stat;
-mod work;
-#[cfg(test)]
-mod work_test;
-
 use std::path::Path;
 
-use super::{
+use crate::{
 	board::Board,
 	decide::Decide,
 	dump::{self, Pending},
 	index::{self, Meta},
 };
 
-use merge::merge;
-use offer::{left, resuming};
-use reach::taken;
-use skipped::skipped;
-use work::LIBRARY;
+use super::{
+	chain,
+	merge::merge,
+	offer::{left, resuming},
+	reach::taken,
+	skipped::skipped,
+	stage,
+	work::{self, LIBRARY},
+};
 
 const ABSORBING: &str = "incremental dump to absorb";
 
-pub(super) fn run(
+pub(crate) fn run(
 	dir: &Path,
 	meta: &Meta,
 	pending: &[Pending],

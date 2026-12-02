@@ -2,7 +2,7 @@ use std::{fs, path::Path};
 
 use miette::{IntoDiagnostic, WrapErr};
 
-use super::{LISTEN, Listen};
+use super::unpacked::{LISTEN, Listen};
 
 pub(super) const STAMP: &str = "TIMESTAMP";
 
