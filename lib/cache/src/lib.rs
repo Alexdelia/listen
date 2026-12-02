@@ -1,4 +1,6 @@
 pub mod flag;
+#[cfg(test)]
+mod flag_test;
 pub mod json;
 pub mod text;
 pub mod username;
