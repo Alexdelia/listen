@@ -37,33 +37,3 @@ impl Report {
 		}
 	}
 }
-
-#[cfg(test)]
-pub(super) struct Canned(pub std::collections::VecDeque<Recommendation>);
-
-#[cfg(test)]
-impl Feed for Canned {
-	fn next(&mut self, _skip: &Skip) -> miette::Result<Option<Recommendation>> {
-		Ok(self.0.pop_front())
-	}
-}
-
-#[cfg(test)]
-pub(super) fn canned(recommendation: Vec<Recommendation>) -> Box<dyn Feed> {
-	Box::new(Canned(recommendation.into()))
-}
-
-#[cfg(test)]
-mod tests {
-	use super::*;
-
-	#[test]
-	fn a_remote_report_serializes_under_its_source_name() {
-		let value = serde_json::to_value(Report::CollaborativeFiltering {
-			username: "alexdelia".to_string(),
-		})
-		.unwrap_or_default();
-
-		assert_eq!(value["collaborative_filtering"]["username"], "alexdelia");
-	}
-}

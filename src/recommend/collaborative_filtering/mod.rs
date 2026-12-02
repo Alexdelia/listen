@@ -1,6 +1,10 @@
 mod cursor;
+#[cfg(test)]
+mod cursor_test;
 mod fetch;
 mod payload;
+#[cfg(test)]
+mod payload_test;
 
 use cursor::Cursor;
 

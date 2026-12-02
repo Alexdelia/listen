@@ -1,10 +1,16 @@
 mod choose;
-mod exploration;
-mod fetch;
 #[cfg(test)]
-mod fixture;
+mod choose_test;
+mod exploration;
+#[cfg(test)]
+mod exploration_test;
+mod fetch;
 mod jspf;
+#[cfg(test)]
+mod test_support;
 mod track;
+#[cfg(test)]
+mod track_test;
 
 use chrono::NaiveDate;
 use console::style;

@@ -1,6 +1,12 @@
 mod artist;
+#[cfg(test)]
+mod artist_test;
 mod collect;
+#[cfg(test)]
+mod collect_test;
 mod document;
+#[cfg(test)]
+mod document_test;
 
 use miette::IntoDiagnostic;
 use std::io::{self, Write};

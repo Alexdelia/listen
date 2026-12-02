@@ -1,13 +1,31 @@
 mod cohort;
+#[cfg(test)]
+mod cohort_test;
 mod converge;
+#[cfg(test)]
+mod converge_test;
 mod log;
+#[cfg(test)]
+mod log_test;
 mod partition;
+#[cfg(test)]
+mod partition_test;
 mod rank;
+#[cfg(test)]
+mod rank_test;
 mod real;
 mod report;
+#[cfg(test)]
+mod report_test;
 mod score;
+#[cfg(test)]
+mod score_test;
 mod seed;
+#[cfg(test)]
+mod seed_test;
 mod select;
+#[cfg(test)]
+mod select_test;
 
 use std::{collections::HashSet, path::PathBuf};
 

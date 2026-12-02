@@ -71,20 +71,3 @@ fn largest(size: &HashMap<usize, usize>, smallest: usize) -> Option<usize> {
 		.max_by_key(|(community, count)| (**count, Reverse(**community)))
 		.map(|(community, _)| *community)
 }
-
-#[cfg(test)]
-mod tests {
-	use super::{
-		super::{fixture::seeded, similarity::similarity},
-		*,
-	};
-
-	#[test]
-	fn a_single_community_is_left_alone() {
-		let mut label = vec![0, 0];
-		let seed = seeded(&[&[1], &[2]]);
-		small(&mut label, &similarity(&seed, 3), 10);
-
-		assert_eq!(label, vec![0, 0]);
-	}
-}

@@ -4,7 +4,7 @@ use crate::declaration::Source;
 
 use super::super::super::seed::{Listener, Seed};
 
-pub(super) fn seeded(listener: &[&[u32]]) -> Vec<Seed> {
+pub(in crate::recommend::island::partition) fn seeded(listener: &[&[u32]]) -> Vec<Seed> {
 	listener
 		.iter()
 		.enumerate()
@@ -26,7 +26,7 @@ pub(super) fn edge(pair: &[(usize, usize)]) -> Vec<(usize, usize, f64)> {
 	pair.iter().map(|(a, b)| (*a, *b, 1.0)).collect()
 }
 
-pub(super) fn group(label: &[usize]) -> Vec<Vec<usize>> {
+pub(in crate::recommend::island::partition) fn group(label: &[usize]) -> Vec<Vec<usize>> {
 	let mut by: HashMap<usize, Vec<usize>> = HashMap::new();
 	for (node, community) in label.iter().enumerate() {
 		by.entry(*community).or_default().push(node);

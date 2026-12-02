@@ -105,7 +105,7 @@
               "^src/outlier/song/artist\\.rs$"
               "^src/outlier/song/mod\\.rs$"
               "^src/outlier/song/title\\.rs$"
-              "^src/recommend/consider/render\\.rs$"
+              "^src/recommend/consider/render_test\\.rs$"
               "^src/romaji/mod\\.rs$"
               "^src/romaji/script\\.rs$"
               "^src/sync/tag\\.rs$"

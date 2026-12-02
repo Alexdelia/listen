@@ -1,14 +1,30 @@
 mod backtest;
+#[cfg(test)]
+mod backtest_test;
 mod calibrate;
+#[cfg(test)]
+mod calibrate_test;
 mod diversify;
 #[cfg(test)]
-mod fixture;
+mod diversify_test;
 mod log;
 mod predict;
+#[cfg(test)]
+mod predict_test;
 mod preference;
+#[cfg(test)]
+mod preference_test;
 mod profile;
+#[cfg(test)]
+mod profile_test;
 mod rated;
+#[cfg(test)]
+mod rated_test;
 mod report;
+#[cfg(test)]
+mod report_test;
+#[cfg(test)]
+mod test_support;
 
 use std::path::PathBuf;
 
@@ -71,7 +87,10 @@ pub(super) fn feed(local: &Local, arg: &IslandArg, log: Log) -> miette::Result<F
 	})
 }
 
-fn picked(db: &duckdb::Connection, judged: Vec<(f32, Scored)>) -> miette::Result<Vec<Pick>> {
+pub(super) fn picked(
+	db: &duckdb::Connection,
+	judged: Vec<(f32, Scored)>,
+) -> miette::Result<Vec<Pick>> {
 	if judged.is_empty() {
 		return Ok(Vec::new());
 	}
@@ -136,16 +155,4 @@ fn calibrated(
 
 fn paired(point: &[Point]) -> Vec<(Q, f32)> {
 	point.iter().map(|point| (point.q, point.raw)).collect()
-}
-
-#[cfg(test)]
-mod tests {
-	use super::*;
-
-	#[test]
-	fn an_empty_pool_asks_the_index_nothing() {
-		let db = duckdb::Connection::open_in_memory().unwrap();
-
-		assert!(picked(&db, Vec::new()).is_ok_and(|pick| pick.is_empty()));
-	}
 }
