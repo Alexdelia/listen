@@ -101,13 +101,13 @@
               "^src/library/gain_test\\.rs$"
               "^src/library/sparse_test\\.rs$"
               "^src/library/tag_test\\.rs$"
-              "^src/outlier/analyze_test\\.rs$"
+              "^src/outlier/analyze/analysis_test\\.rs$"
               "^src/outlier/song/artist\\.rs$"
+              "^src/outlier/song/comparable_test\\.rs$"
               "^src/outlier/song/title\\.rs$"
-              "^src/outlier/song_test\\.rs$"
               "^src/recommend/consider/render_test\\.rs$"
+              "^src/romaji/romanize_test\\.rs$"
               "^src/romaji/script_test\\.rs$"
-              "^src/romaji_test\\.rs$"
               "^src/sync/tag_test\\.rs$"
             ];
           }

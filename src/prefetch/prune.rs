@@ -6,7 +6,7 @@ use std::{
 
 use miette::{IntoDiagnostic, WrapErr};
 
-use super::{PARTIAL, Prefetch};
+use super::{Prefetch, store::PARTIAL};
 
 const PRUNE_AFTER: Duration = Duration::from_hours(30 * 24);
 

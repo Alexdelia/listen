@@ -1,6 +1,8 @@
 use std::path::Path;
 
-use super::{declare, open, output, verify::Info};
+use crate::open;
+
+use super::{declare, output, verify::Info};
 
 pub(super) fn run(
 	path: &Path,

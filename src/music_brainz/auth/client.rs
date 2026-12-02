@@ -31,3 +31,7 @@ fn credential(key: Var) -> Option<String> {
 
 	Some(value)
 }
+
+pub(crate) fn client() -> Option<Client> {
+	Client::from_env()
+}

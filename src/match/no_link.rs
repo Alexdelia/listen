@@ -2,9 +2,9 @@ use std::path::Path;
 
 use musicbrainz_rs::{MusicBrainzClient, entity::recording::Recording};
 
-use crate::prompt;
+use crate::{open, prompt};
 
-use super::{declare, find, open, outcome::Outcome, output};
+use super::{declare, find, outcome::Outcome, output};
 
 pub(super) async fn run(
 	client: &MusicBrainzClient,

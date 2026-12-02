@@ -24,6 +24,10 @@ impl fmt::Display for Answer {
 	}
 }
 
+pub(crate) fn declare(path: &Path, mbid: &str) -> miette::Result<bool> {
+	run(path, mbid, true)
+}
+
 pub(super) fn run(path: &Path, mbid: &str, recommend: bool) -> miette::Result<bool> {
 	if let Some(q) = declared::q(path, mbid)? {
 		output::already_declared(&q);
