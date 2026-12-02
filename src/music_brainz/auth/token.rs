@@ -110,9 +110,9 @@ struct ErrorPayload {
 }
 
 #[derive(Serialize, Deserialize)]
-struct Stored {
-	scope: String,
-	refresh: String,
+pub(super) struct Stored {
+	pub(super) scope: String,
+	pub(super) refresh: String,
 }
 
 pub(super) enum Kept {
@@ -128,7 +128,7 @@ pub(super) fn stored() -> miette::Result<Kept> {
 	))
 }
 
-fn kept(stored: Option<Stored>, superseded: bool) -> Kept {
+pub(super) fn kept(stored: Option<Stored>, superseded: bool) -> Kept {
 	match stored {
 		Some(stored) if stored.scope == SCOPE => Kept::Refresh(stored.refresh),
 		Some(_) => Kept::Outscoped,
@@ -164,41 +164,4 @@ fn path() -> miette::Result<PathBuf> {
 
 fn superseded_path() -> miette::Result<PathBuf> {
 	Ok(cache::root()?.join(FILE))
-}
-
-#[cfg(test)]
-mod tests {
-	use super::*;
-
-	fn stored(scope: &str) -> Stored {
-		Stored {
-			scope: scope.to_owned(),
-			refresh: String::from("refresh"),
-		}
-	}
-
-	#[test]
-	fn a_token_granted_the_current_scope_is_refreshed() {
-		assert!(
-			matches!(kept(Some(stored(SCOPE)), false), Kept::Refresh(refresh) if refresh == "refresh")
-		);
-	}
-
-	#[test]
-	fn a_token_granted_another_scope_is_not_reused() {
-		assert!(matches!(
-			kept(Some(stored("rating")), false),
-			Kept::Outscoped
-		));
-	}
-
-	#[test]
-	fn the_plain_token_written_before_scopes_were_kept_asks_for_a_new_login() {
-		assert!(matches!(kept(None, true), Kept::Outscoped));
-	}
-
-	#[test]
-	fn no_token_at_all_is_nothing_to_refresh() {
-		assert!(matches!(kept(None, false), Kept::Nothing));
-	}
 }

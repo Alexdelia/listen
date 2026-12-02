@@ -1,6 +1,14 @@
 mod adopt;
+#[cfg(test)]
+mod adopt_test;
 mod fetch;
+#[cfg(test)]
+mod fetch_test;
 mod prune;
+#[cfg(test)]
+mod prune_test;
+#[cfg(test)]
+mod test_support;
 
 use std::path::{Path, PathBuf};
 
@@ -39,12 +47,4 @@ impl Prefetch {
 fn recording_in(dir: &Path, source: Source) -> PathBuf {
 	dir.join(source.to_string())
 		.with_extension(library::recording::EXT)
-}
-
-#[cfg(test)]
-fn scratch(name: &str) -> Prefetch {
-	let dir = std::env::temp_dir().join(format!("declarative_listen_prefetch_{name}"));
-	let _ = std::fs::remove_dir_all(&dir);
-
-	Prefetch::at(dir)
 }

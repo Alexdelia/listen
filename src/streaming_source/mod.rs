@@ -1,4 +1,6 @@
 mod bandcamp;
+#[cfg(test)]
+mod bandcamp_test;
 mod run;
 mod soundcloud;
 mod yt_dlp;

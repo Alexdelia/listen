@@ -5,11 +5,11 @@ use std::{
 
 use super::token::Token;
 
-const MARGIN: Duration = Duration::from_secs(60);
+pub(super) const MARGIN: Duration = Duration::from_secs(60);
 
-struct Held {
-	access: String,
-	until: Instant,
+pub(super) struct Held {
+	pub(super) access: String,
+	pub(super) until: Instant,
 }
 
 static HELD: Mutex<Option<Held>> = Mutex::new(None);
@@ -35,32 +35,6 @@ pub(super) fn keep(token: &Token) {
 	}
 }
 
-fn fresh(held: &Held, now: Instant) -> bool {
+pub(super) fn fresh(held: &Held, now: Instant) -> bool {
 	now + MARGIN < held.until
-}
-
-#[cfg(test)]
-mod tests {
-	use super::*;
-
-	fn held_for(lasts: Duration, now: Instant) -> Held {
-		Held {
-			access: String::from("access"),
-			until: now + lasts,
-		}
-	}
-
-	#[test]
-	fn a_token_with_time_left_is_reused() {
-		let now = Instant::now();
-
-		assert!(fresh(&held_for(Duration::from_secs(3600), now), now));
-	}
-
-	#[test]
-	fn a_token_about_to_expire_is_not_reused() {
-		let now = Instant::now();
-
-		assert!(!fresh(&held_for(MARGIN, now), now));
-	}
 }

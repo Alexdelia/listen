@@ -1,7 +1,13 @@
 mod client;
 mod held;
+#[cfg(test)]
+mod held_test;
 mod login;
+#[cfg(test)]
+mod login_test;
 mod token;
+#[cfg(test)]
+mod token_test;
 
 use console::style;
 

@@ -1,5 +1,9 @@
 pub(crate) mod parse;
+#[cfg(test)]
+mod parse_test;
 pub(crate) mod value;
+#[cfg(test)]
+mod value_test;
 
 use serde::{Deserialize, Deserializer, Serialize, de::Error};
 
