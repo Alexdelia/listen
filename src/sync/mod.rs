@@ -1,8 +1,12 @@
 mod channel;
 mod download_order;
+#[cfg(test)]
+mod download_order_test;
 mod fetch;
 mod filter;
 mod gain;
+#[cfg(test)]
+mod gain_test;
 mod playlist;
 mod progress;
 mod rate;
@@ -10,6 +14,8 @@ mod refresh;
 mod remove;
 mod report;
 mod tag;
+#[cfg(test)]
+mod tag_test;
 
 use std::{
 	path::{Path, PathBuf},

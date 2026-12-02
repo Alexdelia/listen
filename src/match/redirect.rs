@@ -21,26 +21,8 @@ pub(super) fn resolve(id: &str) -> miette::Result<Option<String>> {
 	Ok(canonical(&body).filter(|replacement| replacement != id))
 }
 
-fn canonical(body: &str) -> Option<String> {
+pub(super) fn canonical(body: &str) -> Option<String> {
 	let href = &body[body.find(CANONICAL)? + CANONICAL.len()..];
 
 	link::video_id(&href[..href.find(CANONICAL_CLOSE)?])
-}
-
-#[cfg(test)]
-mod tests {
-	use super::*;
-
-	#[test]
-	fn canonical_replacement() {
-		let body =
-			"<link rel=\"canonical\" href=\"https://music.youtube.com/watch?v=NCuUjjBt-Qs\">";
-
-		assert_eq!(canonical(body).as_deref(), Some("NCuUjjBt-Qs"));
-	}
-
-	#[test]
-	fn no_canonical() {
-		assert_eq!(canonical("<title>gone</title>"), None);
-	}
 }

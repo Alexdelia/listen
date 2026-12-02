@@ -8,7 +8,7 @@ pub(super) fn submit(bearer: &str, source: Source, genres: &[&str]) -> miette::R
 	music_brainz::submit(bearer, ENDPOINT, &recording_list(source, genres), "tag")
 }
 
-fn recording_list(source: Source, genres: &[&str]) -> String {
+pub(super) fn recording_list(source: Source, genres: &[&str]) -> String {
 	let mut tags = String::new();
 	for genre in genres {
 		let _ = write!(
@@ -21,7 +21,7 @@ fn recording_list(source: Source, genres: &[&str]) -> String {
 	format!("<recording id=\"{source}\"><user-tag-list>{tags}</user-tag-list></recording>")
 }
 
-fn escaped(text: &str) -> String {
+pub(super) fn escaped(text: &str) -> String {
 	text.chars().fold(String::new(), |mut out, c| {
 		match c {
 			'&' => out.push_str("&amp;"),
@@ -33,31 +33,4 @@ fn escaped(text: &str) -> String {
 		}
 		out
 	})
-}
-
-#[cfg(test)]
-mod tests {
-	use super::*;
-
-	fn source() -> Source {
-		"7b5a3a8f-5e1d-4c43-9a1e-3f2d1c0b9a87"
-			.parse()
-			.expect("a valid mbid parses")
-	}
-
-	#[test]
-	fn every_checked_genre_is_sent_as_its_own_upvote_on_the_recording() {
-		let body = recording_list(source(), &["vaporwave", "future funk"]);
-
-		assert!(body.contains("<recording id=\"7b5a3a8f-5e1d-4c43-9a1e-3f2d1c0b9a87\">"));
-		assert!(body.contains("<user-tag vote=\"upvote\"><name>vaporwave</name></user-tag>"));
-		assert!(body.contains("<user-tag vote=\"upvote\"><name>future funk</name></user-tag>"));
-		assert!(!body.contains("downvote"));
-	}
-
-	#[test]
-	fn a_genre_name_carrying_markup_is_escaped_rather_than_breaking_the_xml() {
-		assert_eq!(escaped("r&b"), "r&amp;b");
-		assert_eq!(escaped("<\"'>"), "&lt;&quot;&apos;&gt;");
-	}
 }

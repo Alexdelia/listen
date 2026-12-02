@@ -1,7 +1,13 @@
 mod build;
+#[cfg(test)]
+mod build_test;
 mod log;
+#[cfg(test)]
+mod log_test;
 mod run;
 mod weights;
+#[cfg(test)]
+mod weights_test;
 
 use std::{collections::HashMap, path::Path};
 

@@ -101,14 +101,14 @@
               "^src/library/gain\\.rs$"
               "^src/library/sparse\\.rs$"
               "^src/library/tag\\.rs$"
-              "^src/outlier/analyze/mod\\.rs$"
+              "^src/outlier/analyze_test\\.rs$"
               "^src/outlier/song/artist\\.rs$"
-              "^src/outlier/song/mod\\.rs$"
               "^src/outlier/song/title\\.rs$"
+              "^src/outlier/song_test\\.rs$"
               "^src/recommend/consider/render_test\\.rs$"
               "^src/romaji/mod\\.rs$"
               "^src/romaji/script\\.rs$"
-              "^src/sync/tag\\.rs$"
+              "^src/sync/tag_test\\.rs$"
             ];
           }
           (import ./dx/python/hook {

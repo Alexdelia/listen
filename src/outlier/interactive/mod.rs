@@ -1,4 +1,6 @@
 mod apply;
+#[cfg(test)]
+mod apply_test;
 mod play;
 
 use std::{ops::ControlFlow, path::Path};

@@ -1,6 +1,8 @@
 mod form;
 mod matching;
 mod miss;
+#[cfg(test)]
+mod miss_test;
 mod query;
 mod search;
 mod text;

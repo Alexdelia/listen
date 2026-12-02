@@ -26,24 +26,12 @@ pub(super) fn block(mut miss: Vec<Miss>) -> String {
 	out
 }
 
-fn reason(mismatch: &Mismatch) -> String {
+pub(super) fn reason(mismatch: &Mismatch) -> String {
 	match mismatch {
 		Mismatch::Duration(delta) => format!("{delta:+}s"),
 		Mismatch::NoDuration => "no duration".to_owned(),
 		Mismatch::Title => "title".to_owned(),
 		Mismatch::NoTitle => "no title".to_owned(),
 		Mismatch::NotSong(category) => category.as_deref().unwrap_or("not a song").to_owned(),
-	}
-}
-
-#[cfg(test)]
-mod tests {
-	use super::*;
-
-	#[test]
-	fn a_miss_reason_reads_as_plain_text_inside_the_error() {
-		assert_eq!(reason(&Mismatch::Duration(-2)), "-2s");
-		assert_eq!(reason(&Mismatch::Title), "title");
-		assert_eq!(reason(&Mismatch::NotSong(None)), "not a song");
 	}
 }

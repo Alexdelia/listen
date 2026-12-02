@@ -51,7 +51,7 @@ pub(super) fn ensure(dir: &Path) -> miette::Result<Option<PathBuf>> {
 	Ok(Some(program))
 }
 
-fn fingerprint() -> String {
+pub(super) fn fingerprint() -> String {
 	let mut hasher = DefaultHasher::new();
 	SOURCE.hash(&mut hasher);
 
@@ -125,7 +125,7 @@ fn announce(planned: &Log) {
 	}
 }
 
-fn compiles_nccl(planned: &Log) -> bool {
+pub(super) fn compiles_nccl(planned: &Log) -> bool {
 	planned
 		.build
 		.iter()
@@ -169,7 +169,7 @@ fn build(runtime: &Path) -> miette::Result<()> {
 	Ok(())
 }
 
-fn follow(stderr: impl BufRead, log: &mut Log, bar: &ProgressBar) -> io::Result<()> {
+pub(super) fn follow(stderr: impl BufRead, log: &mut Log, bar: &ProgressBar) -> io::Result<()> {
 	for line in stderr.split(b'\n') {
 		log.feed(&String::from_utf8_lossy(&line?));
 
@@ -187,47 +187,4 @@ fn failed(step: &str, log: &Log) -> miette::Report {
 		"failed to {step} the tag suggestion model\n{said}",
 		said = log.said.join("\n")
 	)
-}
-
-#[cfg(test)]
-mod tests {
-	use super::*;
-
-	#[test]
-	fn the_fingerprint_is_the_same_for_the_same_expression() {
-		assert_eq!(fingerprint(), fingerprint());
-		assert_eq!(fingerprint().len(), 16);
-	}
-
-	fn planning(build: &[&str]) -> Log {
-		let mut planned = Log::default();
-		planned.build = build.iter().map(ToString::to_string).collect();
-
-		planned
-	}
-
-	#[test]
-	fn only_a_plan_building_nccl_is_announced_as_the_long_build() {
-		assert!(compiles_nccl(&planning(&[
-			"maest",
-			"cuda13.4-nccl-2.32.3-1"
-		])));
-		assert!(compiles_nccl(&planning(&["nccl-2.27"])));
-		assert!(!compiles_nccl(&planning(&[
-			"maest",
-			"cuda13.4-libcublas-13.1"
-		])));
-		assert!(!compiles_nccl(&planning(&[])));
-	}
-
-	#[test]
-	fn a_line_that_is_not_utf8_does_not_stop_the_build_log_from_being_followed() {
-		let mut stderr = b"\xff\xfe broken\n".to_vec();
-		stderr.extend_from_slice(br#"@nix {"action":"msg","msg":"after the broken line"}"#);
-		let mut log = Log::default();
-
-		follow(stderr.as_slice(), &mut log, &ProgressBar::hidden()).unwrap();
-
-		assert_eq!(log.said, ["after the broken line"]);
-	}
 }

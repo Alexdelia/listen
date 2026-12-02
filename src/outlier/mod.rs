@@ -1,13 +1,23 @@
 mod age;
+#[cfg(test)]
+mod age_test;
 mod analyze;
+#[cfg(test)]
+mod analyze_test;
 mod cache;
 mod dump;
 mod fetch;
 mod gap;
+#[cfg(test)]
+mod gap_test;
 mod interactive;
 mod meta;
 mod render;
+#[cfg(test)]
+mod render_test;
 mod song;
+#[cfg(test)]
+mod song_test;
 
 use std::path::Path;
 

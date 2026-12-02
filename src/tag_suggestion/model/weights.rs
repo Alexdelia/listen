@@ -34,7 +34,7 @@ pub(super) fn ensure(model: &Path) -> miette::Result<PathBuf> {
 	Ok(dir)
 }
 
-fn present(path: &Path, size: u64) -> bool {
+pub(super) fn present(path: &Path, size: u64) -> bool {
 	fs::metadata(path).is_ok_and(|metadata| metadata.len() == size)
 }
 
@@ -76,22 +76,4 @@ fn fetch(name: &str, path: &Path, size: u64) -> miette::Result<()> {
 		.wrap_err_with(|| format!("cannot move into {}", path.display()))?;
 
 	Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-	use super::*;
-
-	#[test]
-	fn a_weight_file_counts_as_present_only_at_its_exact_size() {
-		let dir = std::env::temp_dir().join("declarative_listen_weights_present");
-		let _ = fs::create_dir_all(&dir);
-		let path = dir.join("config.json");
-		fs::write(&path, b"1234").unwrap();
-
-		assert!(present(&path, 4));
-		assert!(!present(&path, 5));
-		assert!(!present(&dir.join("missing.json"), 4));
-		let _ = fs::remove_dir_all(&dir);
-	}
 }

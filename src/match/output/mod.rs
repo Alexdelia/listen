@@ -11,7 +11,7 @@ use crate::{alias, declaration::Q, format};
 use super::{duration, open, verify::Info};
 
 const LIST_CLOSE: char = ']';
-const UNKNOWN: &str = "?";
+pub(super) const UNKNOWN: &str = "?";
 
 pub(super) fn recording(recording: &Recording, title: &str, length: i64) {
 	println!(
@@ -25,7 +25,7 @@ pub(super) fn recording(recording: &Recording, title: &str, length: i64) {
 	);
 }
 
-fn aside(s: Option<&str>) -> String {
+pub(super) fn aside(s: Option<&str>) -> String {
 	s.map(str::trim)
 		.filter(|s| !s.is_empty())
 		.map_or_else(String::default, |s| {
@@ -33,7 +33,7 @@ fn aside(s: Option<&str>) -> String {
 		})
 }
 
-fn credit_line(credit: Option<&[ArtistCredit]>) -> String {
+pub(super) fn credit_line(credit: Option<&[ArtistCredit]>) -> String {
 	let mut out = String::new();
 
 	for c in credit.into_iter().flatten() {
@@ -118,33 +118,4 @@ pub(super) fn musicbrainz(mbid: &str, url: &str) -> miette::Result<()> {
 	);
 
 	Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-	use musicbrainz_rs::entity::artist::Artist;
-
-	use super::*;
-
-	#[test]
-	fn an_aside_is_skipped_when_blank() {
-		assert_eq!(aside(None), "");
-		assert_eq!(aside(Some("  ")), "");
-		assert!(aside(Some("live")).contains("(live)"));
-	}
-
-	#[test]
-	fn a_credit_joins_every_artist_with_its_join_phrase() {
-		let credit = |name: &str, joinphrase: &str| ArtistCredit {
-			name: name.to_string(),
-			joinphrase: Some(joinphrase.to_string()),
-			artist: Artist::default(),
-		};
-
-		assert_eq!(
-			credit_line(Some(&[credit("Kessoku Band", " feat. "), credit("Ao", "")])),
-			"Kessoku Band feat. Ao"
-		);
-		assert_eq!(credit_line(None), UNKNOWN);
-	}
 }

@@ -51,7 +51,7 @@ pub(super) fn write(path: &Path) -> miette::Result<()> {
 		})
 }
 
-fn hidden_sibling(path: &Path) -> miette::Result<PathBuf> {
+pub(super) fn hidden_sibling(path: &Path) -> miette::Result<PathBuf> {
 	let Some(name) = path.file_name() else {
 		bail!("{} names no file", path.display());
 	};
@@ -98,20 +98,4 @@ fn next(queue: &Mutex<vec::IntoIter<PathBuf>>) -> Option<PathBuf> {
 
 fn worker() -> usize {
 	thread::available_parallelism().map_or(1, NonZeroUsize::get)
-}
-
-#[cfg(test)]
-mod tests {
-	use super::*;
-
-	#[test]
-	fn the_copy_rsgain_works_on_is_hidden_beside_the_recording() {
-		assert_eq!(
-			hidden_sibling(Path::new(
-				"./output/recording/9ccc0dc3-f639-4525-8b5b-9fdbca7b3f05.mp3"
-			))
-			.unwrap(),
-			Path::new("./output/recording/.9ccc0dc3-f639-4525-8b5b-9fdbca7b3f05.mp3")
-		);
-	}
 }

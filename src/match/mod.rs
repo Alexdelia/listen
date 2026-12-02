@@ -1,15 +1,27 @@
 mod declare;
+#[cfg(test)]
+mod declare_test;
 mod declared;
+#[cfg(test)]
+mod declared_test;
 mod duration;
 mod find;
 mod keep;
 mod link;
+#[cfg(test)]
+mod link_test;
 mod linked;
+#[cfg(test)]
+mod linked_test;
 mod no_link;
 mod outcome;
 mod output;
+#[cfg(test)]
+mod output_test;
 mod record;
 mod redirect;
+#[cfg(test)]
+mod redirect_test;
 mod upgrade;
 mod verify;
 

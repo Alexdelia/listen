@@ -1,4 +1,6 @@
 mod submit;
+#[cfg(test)]
+mod submit_test;
 
 use console::style;
 

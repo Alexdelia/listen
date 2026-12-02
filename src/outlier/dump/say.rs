@@ -70,21 +70,11 @@ pub(super) fn announce(username: &str, held: &Held) -> miette::Result<()> {
 	Ok(())
 }
 
-fn at(second: i64) -> String {
+pub(super) fn at(second: i64) -> String {
 	DateTime::from_timestamp(second, 0)
 		.map(|at| {
 			at.format(&format!("{DATE_FORMAT} {TIME_FORMAT}"))
 				.to_string()
 		})
 		.unwrap_or_default()
-}
-
-#[cfg(test)]
-mod tests {
-	use super::*;
-
-	#[test]
-	fn a_timestamp_is_told_as_a_date_and_a_time() {
-		assert_eq!(at(1_783_802_344), "2026-07-11 20:39".to_string());
-	}
 }
