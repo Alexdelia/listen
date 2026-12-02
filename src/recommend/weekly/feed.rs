@@ -1,17 +1,3 @@
-mod choose;
-#[cfg(test)]
-mod choose_test;
-mod exploration;
-#[cfg(test)]
-mod exploration_test;
-mod fetch;
-mod jspf;
-#[cfg(test)]
-mod test_support;
-mod track;
-#[cfg(test)]
-mod track_test;
-
 use chrono::NaiveDate;
 use console::style;
 use miette::miette;
@@ -19,16 +5,21 @@ use miette::miette;
 use crate::args::RecommendSource;
 
 use super::{
-	feed::{self, Fed},
-	queue::Queue,
-	selection,
+	super::{
+		feed::{self, Fed},
+		queue::Queue,
+		selection,
+	},
+	choose::choose,
+	exploration::explorations,
+	fetch,
+	track::tracks,
 };
 
-use choose::choose;
-use exploration::explorations;
-use track::tracks;
-
-pub(super) fn feed(username: &str, source: RecommendSource) -> miette::Result<Option<Fed>> {
+pub(in crate::recommend) fn feed(
+	username: &str,
+	source: RecommendSource,
+) -> miette::Result<Option<Fed>> {
 	if !selection::weekly(source) {
 		return Ok(None);
 	}

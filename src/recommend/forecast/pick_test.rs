@@ -1,4 +1,4 @@
-use crate::recommend::forecast::picked;
+use crate::recommend::forecast::pick::picked;
 
 #[test]
 fn an_empty_pool_asks_the_index_nothing() {

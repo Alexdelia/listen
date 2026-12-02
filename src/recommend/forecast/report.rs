@@ -8,9 +8,9 @@ use crate::{
 
 use super::{
 	super::labelled::Labelled,
-	POOL,
 	calibrate::Calibration,
 	diversify::DIVERSITY,
+	pool::POOL,
 	predict::{MIN_SUPPORT, NEUTRAL_PRIOR, Point, Scored},
 	preference::ONE_PLAY,
 };

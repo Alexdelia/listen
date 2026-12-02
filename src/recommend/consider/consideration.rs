@@ -1,16 +1,13 @@
-mod render;
-#[cfg(test)]
-mod render_test;
-
 use std::{ops::ControlFlow, path::Path};
 
 use crate::{r#match, prompt};
 
-use super::{declined, recommendation::Recommendation};
+use super::{
+	super::{declined, recommendation::Recommendation},
+	render::render,
+};
 
-use render::render;
-
-pub(super) async fn consider(
+pub(in crate::recommend) async fn consider(
 	path: &Path,
 	index: usize,
 	recommendation: &Recommendation,

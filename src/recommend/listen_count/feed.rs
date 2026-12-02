@@ -1,32 +1,18 @@
-mod catalogue;
-#[cfg(test)]
-mod catalogue_test;
-mod fetch;
-mod payload;
-#[cfg(test)]
-mod payload_test;
-mod rank;
-#[cfg(test)]
-mod rank_test;
-mod render;
-#[cfg(test)]
-mod render_test;
-mod report;
-
 use crate::{args::RecommendSort, declaration::Source};
 
 use super::{
-	feed::{self, Fed},
-	queue::Queue,
+	super::{
+		feed::{self, Fed},
+		queue::Queue,
+	},
+	catalogue::catalogue,
+	fetch,
+	payload::popularity,
+	rank::rank,
+	report::Report,
 };
 
-use catalogue::catalogue;
-use payload::popularity;
-use rank::rank;
-
-pub(super) use report::Report;
-
-pub(super) async fn feed(mbid: Source, sort: RecommendSort) -> miette::Result<Fed> {
+pub(in crate::recommend) async fn feed(mbid: Source, sort: RecommendSort) -> miette::Result<Fed> {
 	let catalogue = catalogue(mbid).await?;
 
 	let mut found = Vec::new();
