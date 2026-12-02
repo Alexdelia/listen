@@ -46,7 +46,7 @@ pub(crate) fn artist(recording: usize) -> String {
 }
 
 pub(super) fn scratch(name: &str) -> PathBuf {
-	crate::scratch::of("absorb", name)
+	crate::test_support::scratch::of("absorb", name)
 }
 
 pub(super) fn declaration() -> Vec<Seed> {

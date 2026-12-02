@@ -25,7 +25,7 @@ pub(super) fn listen(user: u32, mbid: &'static str, at: &'static str) -> Listen 
 }
 
 pub(super) fn dump(name: &str, listen: &[Listen]) -> PathBuf {
-	let dir = crate::scratch::of("own", name);
+	let dir = crate::test_support::scratch::of("own", name);
 
 	let row = listen
 		.iter()

@@ -104,7 +104,7 @@ fn count(dir: &Path, of: &str) -> i64 {
 }
 
 fn built(name: &str) -> (PathBuf, index::Meta) {
-	let dir = crate::scratch::of("build", name);
+	let dir = crate::test_support::scratch::of("build", name);
 	let index = dir.join("index");
 	let _ = fs::create_dir_all(&index);
 

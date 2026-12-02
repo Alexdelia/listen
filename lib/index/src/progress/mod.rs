@@ -1,6 +1,12 @@
 mod bar;
+#[cfg(test)]
+mod bar_test;
 mod child;
+#[cfg(test)]
+mod child_test;
 mod eta;
+#[cfg(test)]
+mod eta_test;
 mod screen;
 
 use indicatif::HumanBytes;

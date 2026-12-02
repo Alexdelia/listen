@@ -58,7 +58,7 @@ fn a_dump_starting_where_the_count_stopped_adds_what_it_holds_of_ours() {
 
 #[test]
 fn a_dump_holding_no_listen_at_all_carries_the_count_to_its_end() {
-	let dir = crate::scratch::of("own", "listenless");
+	let dir = crate::test_support::scratch::of("own", "listenless");
 
 	let taken = take(
 		"2026-09-22 00:00:03.049829+00:00",

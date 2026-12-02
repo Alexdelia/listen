@@ -2,6 +2,8 @@ pub(crate) mod layout;
 pub(crate) mod meta;
 pub(crate) mod session;
 mod state;
+#[cfg(test)]
+mod state_test;
 
 use std::path::{Path, PathBuf};
 

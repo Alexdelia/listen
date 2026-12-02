@@ -16,7 +16,7 @@ const WAITING_STEP: &str = "{pos:>4.dim}/{len:4.dim} {percent:>3.dim}%";
 const BYTE: &str = "{bytes:>11.bold.green}/{total_bytes:11.bold} {bytes_per_sec:>12.bold.yellow}";
 const WAITING_BYTE: &str = "{bytes:>11.dim}/{total_bytes:11.dim} {bytes_per_sec:>12.dim}";
 const TIME: &str = "{elapsed:>5.bold.blue}|{eta:5.bold.magenta}";
-const WAITING_TIME: &str = "    -|-    ";
+pub(super) const WAITING_TIME: &str = "    -|-    ";
 
 #[derive(Clone, Copy)]
 pub(crate) enum Measure {
@@ -80,14 +80,4 @@ fn style(title: &str, field: &str, color: &str) -> miette::Result<ProgressStyle>
 	ProgressStyle::with_template(&format!("{title} {{wide_bar:.{color}/white}} {field}"))
 		.into_diagnostic()
 		.wrap_err("failed to create progress style")
-}
-
-#[cfg(test)]
-mod tests {
-	use super::*;
-
-	#[test]
-	fn a_waiting_stage_lines_up_with_a_running_one() {
-		assert_eq!(WAITING_TIME.len(), "00:00|00:00".len());
-	}
 }

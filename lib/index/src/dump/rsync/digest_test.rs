@@ -29,7 +29,7 @@ fn a_lone_digest_names_the_archive_it_covers() {
 
 #[test]
 fn an_archive_matching_its_lone_digest_verifies() {
-	let dir = crate::scratch::of("rsync", "lone");
+	let dir = crate::test_support::scratch::of("rsync", "lone");
 	archive(&dir, "dump.tar.sha256", &format!("{PAYLOAD_DIGEST}\n"));
 
 	assert!(verify(&dir, "dump.tar.sha256").is_ok());
@@ -38,7 +38,7 @@ fn an_archive_matching_its_lone_digest_verifies() {
 
 #[test]
 fn an_archive_against_another_lone_digest_is_corrupt() {
-	let dir = crate::scratch::of("rsync", "lone_corrupt");
+	let dir = crate::test_support::scratch::of("rsync", "lone_corrupt");
 	archive(&dir, "dump.tar.sha256", &"0".repeat(DIGEST_LEN));
 
 	assert!(verify(&dir, "dump.tar.sha256").is_err());
@@ -47,7 +47,7 @@ fn an_archive_against_another_lone_digest_is_corrupt() {
 
 #[test]
 fn an_archive_listed_in_a_checksum_list_verifies() {
-	let dir = crate::scratch::of("rsync", "list");
+	let dir = crate::test_support::scratch::of("rsync", "list");
 	archive(&dir, "SHA256SUMS", &format!("{PAYLOAD_DIGEST} *dump.tar\n"));
 
 	assert!(verify(&dir, "SHA256SUMS").is_ok());
@@ -56,7 +56,7 @@ fn an_archive_listed_in_a_checksum_list_verifies() {
 
 #[test]
 fn a_missing_checksum_skips_verification() {
-	let dir = crate::scratch::of("rsync", "absent");
+	let dir = crate::test_support::scratch::of("rsync", "absent");
 
 	assert!(verify(&dir, "SHA256SUMS").is_ok());
 	let _ = fs::remove_dir_all(&dir);

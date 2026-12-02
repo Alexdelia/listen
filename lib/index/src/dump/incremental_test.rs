@@ -142,7 +142,7 @@ fn the_directory_inside_an_archive_is_named_after_it() {
 
 #[test]
 fn a_dump_written_to_another_schema_is_refused() {
-	let dir = crate::scratch::of("incremental", "schema");
+	let dir = crate::test_support::scratch::of("incremental", "schema");
 	let _ = fs::write(dir.join(SEQUENCE), b"2");
 
 	let said = read(
@@ -160,7 +160,7 @@ fn a_dump_written_to_another_schema_is_refused() {
 
 #[test]
 fn a_dump_of_the_schema_this_reads_yields_the_window_it_covers() {
-	let dir = crate::scratch::of("incremental", "window");
+	let dir = crate::test_support::scratch::of("incremental", "window");
 	let _ = fs::write(dir.join(SEQUENCE), b"1\n");
 	let _ = fs::write(dir.join(START), b"2026-08-21 00:00:03.155180+00:00\n");
 	let _ = fs::write(dir.join(END), b"2026-08-22 00:00:02.641933+00:00\n");

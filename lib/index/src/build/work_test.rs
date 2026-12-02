@@ -32,7 +32,7 @@ fn stat(dir: &Path) -> PathBuf {
 
 #[test]
 fn the_same_dump_keeps_what_a_previous_run_already_scanned() {
-	let dir = crate::scratch::of("work", "resume");
+	let dir = crate::test_support::scratch::of("work", "resume");
 	let work = open(&dir, "20260712-000004").unwrap_or_default();
 	let partial = partial(&work);
 
@@ -45,7 +45,7 @@ fn the_same_dump_keeps_what_a_previous_run_already_scanned() {
 
 #[test]
 fn another_dump_throws_the_previous_scan_away() {
-	let dir = crate::scratch::of("work", "stale");
+	let dir = crate::test_support::scratch::of("work", "stale");
 	let work = open(&dir, "20260712-000004").unwrap_or_default();
 	let partial = partial(&work);
 
@@ -57,7 +57,7 @@ fn another_dump_throws_the_previous_scan_away() {
 
 #[test]
 fn a_work_directory_left_by_an_older_version_is_thrown_away() {
-	let dir = crate::scratch::of("work", "unstamped");
+	let dir = crate::test_support::scratch::of("work", "unstamped");
 	let work = dir.join(DIR);
 	let partial = partial(&work);
 
@@ -69,7 +69,7 @@ fn a_work_directory_left_by_an_older_version_is_thrown_away() {
 
 #[test]
 fn the_declaration_never_reaches_the_scan_so_editing_it_throws_nothing_away() {
-	let dir = crate::scratch::of("work", "declaration");
+	let dir = crate::test_support::scratch::of("work", "declaration");
 	let work = open(&dir, "20260712-000004").unwrap_or_default();
 	let partial = partial(&work);
 	let artist = shard(&work, ARTIST);
@@ -87,7 +87,7 @@ fn the_declaration_never_reaches_the_scan_so_editing_it_throws_nothing_away() {
 
 #[test]
 fn resuming_under_the_same_own_listener_keeps_what_was_pooled_for_it() {
-	let dir = crate::scratch::of("work", "same_own");
+	let dir = crate::test_support::scratch::of("work", "same_own");
 	let work = open(&dir, "20260712-000004").unwrap_or_default();
 	let _ = exclude(&work, 1);
 	let stat = shard(&work, STAT);
@@ -102,7 +102,7 @@ fn resuming_under_the_same_own_listener_keeps_what_was_pooled_for_it() {
 
 #[test]
 fn another_own_listener_throws_away_what_the_previous_one_pooled() {
-	let dir = crate::scratch::of("work", "other_own");
+	let dir = crate::test_support::scratch::of("work", "other_own");
 	let work = open(&dir, "20260712-000004").unwrap_or_default();
 	let partial = partial(&work);
 	let _ = exclude(&work, 1);
@@ -119,7 +119,7 @@ fn another_own_listener_throws_away_what_the_previous_one_pooled() {
 
 #[test]
 fn another_dump_leaves_the_published_index_alone() {
-	let dir = crate::scratch::of("work", "published");
+	let dir = crate::test_support::scratch::of("work", "published");
 	let _ = open(&dir, "20260712-000004");
 	let listen = shard(&dir, USER_LISTEN);
 	let stat = stat(&dir);
