@@ -44,10 +44,10 @@ struct Listener {
 	user_name: String,
 }
 
-struct Published {
-	url: String,
-	size: u64,
-	reach: u64,
+pub(super) struct Published {
+	pub(super) url: String,
+	pub(super) size: u64,
+	pub(super) reach: u64,
 }
 
 pub(crate) struct Search {
@@ -77,7 +77,7 @@ pub(super) fn named(username: &str, past: Option<u64>) -> miette::Result<Search>
 	Ok(search)
 }
 
-fn unread(published: &Published, past: Option<u64>) -> bool {
+pub(super) fn unread(published: &Published, past: Option<u64>) -> bool {
 	past.is_none_or(|reach| published.reach > reach)
 }
 
@@ -95,7 +95,7 @@ fn latest() -> miette::Result<Vec<Published>> {
 	Ok(found)
 }
 
-fn published_of(entry: &rsync::Entry) -> Option<Published> {
+pub(super) fn published_of(entry: &rsync::Entry) -> Option<Published> {
 	let (dir, archive) = entry.name.split_once('/')?;
 
 	Some(Published {
@@ -143,7 +143,7 @@ fn listed(read: impl Read, username: &str) -> miette::Result<Option<u32>> {
 	Ok(None)
 }
 
-fn lined(read: impl Read, username: &str) -> miette::Result<Option<u32>> {
+pub(super) fn lined(read: impl Read, username: &str) -> miette::Result<Option<u32>> {
 	let needle = needle(username)?;
 	let mut reader = BufReader::with_capacity(READ, read);
 	let mut line = Vec::new();
@@ -167,7 +167,7 @@ fn lined(read: impl Read, username: &str) -> miette::Result<Option<u32>> {
 	}
 }
 
-fn needle(username: &str) -> miette::Result<String> {
+pub(super) fn needle(username: &str) -> miette::Result<String> {
 	Ok(format!(
 		"\"user_name\":{quoted}",
 		quoted = serde_json::to_string(username).into_diagnostic()?
@@ -179,110 +179,4 @@ fn unreachable_dump(url: &str, reason: &str) -> miette::Report {
 		help = "the listens dump is what names a listener, the run goes on without it",
 		"failed to fetch {url}\n{reason}"
 	)
-}
-
-#[cfg(test)]
-mod tests {
-	use super::*;
-
-	const LINE: &str = r#"{"user_id":35598,"user_name":"Alexdelia","timestamp":1787362067,"track_metadata":{"track_name":"Fairy Dance","artist_name":"UNDEAD CORPORATION"}}"#;
-	const OTHER: &str = r#"{"user_id":123,"user_name":"someone","timestamp":1787362067,"track_metadata":{"track_name":"SWIM","artist_name":"BTS"}}"#;
-
-	fn lines(line: &[&str]) -> String {
-		format!("{}\n", line.join("\n"))
-	}
-
-	#[test]
-	fn a_listen_dumped_under_a_name_gives_the_number_it_was_listened_under() {
-		assert_eq!(
-			lined(lines(&[OTHER, LINE]).as_bytes(), "Alexdelia").unwrap_or_default(),
-			Some(35598)
-		);
-	}
-
-	#[test]
-	fn a_name_nobody_listened_under_is_named_by_nothing() {
-		assert_eq!(
-			lined(lines(&[OTHER, LINE]).as_bytes(), "nobody").unwrap_or_default(),
-			None
-		);
-	}
-
-	#[test]
-	fn a_name_another_name_merely_starts_with_is_not_a_match() {
-		assert_eq!(
-			lined(lines(&[LINE]).as_bytes(), "Alexdel").unwrap_or_default(),
-			None
-		);
-	}
-
-	#[test]
-	fn a_line_that_is_no_listen_is_read_past() {
-		assert_eq!(
-			lined(
-				lines(&["not json at all", OTHER, LINE]).as_bytes(),
-				"Alexdelia"
-			)
-			.unwrap_or_default(),
-			Some(35598)
-		);
-	}
-
-	#[test]
-	fn a_name_carrying_what_json_escapes_is_looked_for_as_it_is_written() {
-		assert_eq!(
-			needle(r#"quo"te"#).unwrap_or_default(),
-			r#""user_name":"quo\"te""#
-		);
-	}
-
-	#[test]
-	fn a_dump_published_past_the_one_already_read_is_read_in_turn() {
-		assert!(unread(
-			&Published {
-				url: String::new(),
-				size: 0,
-				reach: 20_260_823_000_003,
-			},
-			Some(20_260_822_000_003)
-		));
-	}
-
-	#[test]
-	fn a_dump_no_newer_than_the_one_already_read_is_left_alone() {
-		assert!(!unread(
-			&Published {
-				url: String::new(),
-				size: 0,
-				reach: 20_260_822_000_003,
-			},
-			Some(20_260_822_000_003)
-		));
-	}
-
-	#[test]
-	fn every_dump_is_worth_reading_when_none_was_read_before() {
-		assert!(unread(
-			&Published {
-				url: String::new(),
-				size: 0,
-				reach: 20_260_822_000_003,
-			},
-			None
-		));
-	}
-
-	#[test]
-	fn only_the_listens_of_the_dump_are_read_through() {
-		assert_eq!(
-			published_of(&rsync::Entry {
-				name: "listenbrainz-dump-2637-20260823-000003-incremental/\
-					listenbrainz-listens-dump-2637-20260823-000003-incremental.tar.zst"
-					.to_string(),
-				size: 221_113_842,
-			})
-			.map(|published| published.reach),
-			Some(20_260_823_000_003)
-		);
-	}
 }

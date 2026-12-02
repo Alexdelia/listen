@@ -2,9 +2,15 @@ mod decline;
 mod fetch;
 mod find;
 #[cfg(test)]
-mod fixture;
+mod find_test;
 mod published;
+#[cfg(test)]
+mod published_test;
 mod release;
+#[cfg(test)]
+mod release_test;
+#[cfg(test)]
+mod test_support;
 
 use std::path::PathBuf;
 

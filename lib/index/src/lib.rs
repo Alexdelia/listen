@@ -1,12 +1,20 @@
 mod absorb;
+#[cfg(test)]
+mod absorb_test;
 mod board;
 mod build;
+#[cfg(test)]
+mod build_test;
 pub mod decide;
 mod dump;
+#[cfg(test)]
+mod dump_test;
 mod index;
 mod keep;
 mod listener;
 pub mod own;
+#[cfg(test)]
+mod own_test;
 mod parallel;
 mod part;
 mod partial;

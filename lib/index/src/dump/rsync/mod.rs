@@ -1,6 +1,10 @@
 mod digest;
+#[cfg(test)]
+mod digest_test;
 mod fetch;
 mod list;
+#[cfg(test)]
+mod list_test;
 
 use std::{path::Path, process::Command};
 

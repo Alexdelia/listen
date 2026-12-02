@@ -19,29 +19,29 @@ use super::{
 	work::{self, LIBRARY, Reach},
 };
 
-pub(super) const DECLARED: usize = 10;
+pub(crate) const DECLARED: usize = 10;
 pub(super) const SHARED: usize = 6;
-pub(super) const OWN: u32 = 1;
-pub(super) const POOL_USER: u32 = 5;
-pub(super) const OTHER_RECORDING: usize = 25;
-pub(super) const FRESH: usize = 100;
-pub(super) const OUTSIDER: u32 = 99;
-pub(super) const POOLED: u32 = OWN + 1;
+pub(crate) const OWN: u32 = 1;
+pub(crate) const POOL_USER: u32 = 5;
+pub(crate) const OTHER_RECORDING: usize = 25;
+pub(crate) const FRESH: usize = 100;
+pub(crate) const OUTSIDER: u32 = 99;
+pub(crate) const POOLED: u32 = OWN + 1;
 
-pub(super) const BUILT: &str = "2026-07-12 00:00:04.001868+00:00";
-pub(super) const NEXT: &str = "2026-07-13 00:00:03.000000+00:00";
+pub(crate) const BUILT: &str = "2026-07-12 00:00:04.001868+00:00";
+pub(crate) const NEXT: &str = "2026-07-13 00:00:03.000000+00:00";
 pub(super) const LATER: &str = "2026-07-14 00:00:03.000000+00:00";
-pub(super) const AFTER_A_HOLE: &str = "2026-07-20 00:00:03.000000+00:00";
+pub(crate) const AFTER_A_HOLE: &str = "2026-07-20 00:00:03.000000+00:00";
 pub(super) const BEFORE_THE_INDEX: &str = "2026-07-01 00:00:03.000000+00:00";
 
 pub(super) const FOLDED: u64 = 1 << 20;
 pub(super) const WAITING: u64 = 1 << 21;
 
-pub(super) fn mbid(recording: usize) -> String {
+pub(crate) fn mbid(recording: usize) -> String {
 	format!("00000000-0000-0000-0000-{recording:012x}")
 }
 
-pub(super) fn artist(recording: usize) -> String {
+pub(crate) fn artist(recording: usize) -> String {
 	format!("11111111-0000-0000-0000-{recording:012x}")
 }
 
@@ -58,7 +58,7 @@ pub(super) fn declaration() -> Vec<Seed> {
 		.collect()
 }
 
-pub(super) fn listen(user: u32, recording: usize, plays: usize) -> String {
+pub(crate) fn listen(user: u32, recording: usize, plays: usize) -> String {
 	(0..plays)
 		.map(|_| {
 			format!(
@@ -111,7 +111,7 @@ pub(super) fn dump(dir: &Path) -> dump::Listen {
 	}
 }
 
-pub(super) fn incremental(dir: &Path, start: &str, row: &[String]) -> Incremental {
+pub(crate) fn incremental(dir: &Path, start: &str, row: &[String]) -> Incremental {
 	let into = dir.join("incremental");
 	shard(&into, row);
 
@@ -151,7 +151,7 @@ pub(super) fn listenless(dir: &Path) -> Incremental {
 	}
 }
 
-pub(super) fn torn(dir: &Path) -> Incremental {
+pub(crate) fn torn(dir: &Path) -> Incremental {
 	let into = dir.join("torn");
 	let _ = fs::create_dir_all(&into);
 	let _ = fs::write(into.join("0.parquet"), b"not a parquet footer");
@@ -165,7 +165,7 @@ pub(super) fn torn(dir: &Path) -> Incremental {
 	}
 }
 
-pub(super) fn day() -> Vec<String> {
+pub(crate) fn day() -> Vec<String> {
 	vec![
 		listen(POOLED, 0, 2),
 		listen(POOLED, FRESH, 3),
@@ -204,7 +204,7 @@ pub(super) fn reaching(covered: &str, through: Option<u32>) -> Reach {
 	}
 }
 
-pub(super) fn built(name: &str) -> (PathBuf, PathBuf, Meta) {
+pub(crate) fn built(name: &str) -> (PathBuf, PathBuf, Meta) {
 	let dir = scratch(name);
 	let index = dir.join("index");
 	let _ = fs::create_dir_all(&index);
@@ -218,7 +218,7 @@ pub(super) fn built(name: &str) -> (PathBuf, PathBuf, Meta) {
 	)
 }
 
-pub(super) fn absorb(
+pub(crate) fn absorb(
 	index: &Path,
 	meta: &Meta,
 	incremental: &Incremental,
@@ -239,7 +239,7 @@ pub(super) fn absorb(
 	Ok(held)
 }
 
-pub(super) fn one<T: duckdb::types::FromSql>(index: &Path, select: &str) -> T {
+pub(crate) fn one<T: duckdb::types::FromSql>(index: &Path, select: &str) -> T {
 	let db = duckdb::Connection::open_in_memory().unwrap_or_else(|_| unreachable!());
 	db.execute_batch(&format!(
 		r"
@@ -256,7 +256,7 @@ create view user_stat as select * from read_parquet('{index}/{USER_STAT}');
 		.unwrap_or_else(|e| unreachable!("{select}\n{e}"))
 }
 
-pub(super) fn plays(index: &Path, user: u32, recording: usize) -> i64 {
+pub(crate) fn plays(index: &Path, user: u32, recording: usize) -> i64 {
 	one(
 		index,
 		&format!(
@@ -268,7 +268,7 @@ pub(super) fn plays(index: &Path, user: u32, recording: usize) -> i64 {
 	)
 }
 
-pub(super) fn pooled(index: &Path, recording: usize, of: &str) -> i64 {
+pub(crate) fn pooled(index: &Path, recording: usize, of: &str) -> i64 {
 	one(
 		index,
 		&format!(
@@ -279,7 +279,7 @@ pub(super) fn pooled(index: &Path, recording: usize, of: &str) -> i64 {
 	)
 }
 
-pub(super) fn recording_id(index: &Path, recording: usize) -> i64 {
+pub(crate) fn recording_id(index: &Path, recording: usize) -> i64 {
 	one(
 		index,
 		&format!(

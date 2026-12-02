@@ -1,12 +1,26 @@
 mod chain;
+#[cfg(test)]
+mod chain_test;
 mod incremental;
+#[cfg(test)]
+mod incremental_test;
 mod listen;
 mod listener;
+#[cfg(test)]
+mod listener_test;
 mod music_brainz;
+#[cfg(test)]
+mod music_brainz_test;
 mod rsync;
 mod space;
+#[cfg(test)]
+mod space_test;
 mod stage;
+#[cfg(test)]
+mod stage_test;
 mod stamp;
+#[cfg(test)]
+mod stamp_test;
 
 use std::{
 	cmp::Ordering,
@@ -164,49 +178,4 @@ pub(super) fn artist_link(link: &Path, decide: &dyn Decide) -> miette::Result<()
 	}
 
 	music_brainz::build(&root()?, link, decide)
-}
-
-#[cfg(test)]
-mod tests {
-	use miette::miette;
-
-	use crate::decide::Refuse;
-
-	use super::*;
-
-	const KEEPING: &str = "what stands as it stands";
-	const SAYING: &str = "incremental dump to read";
-	const SIZE: u64 = 1 << 21;
-
-	fn read(pending: miette::Result<Vec<Pending>>) -> Option<Vec<Pending>> {
-		listed(pending, KEEPING)
-	}
-
-	#[test]
-	fn nothing_published_can_be_read_leaves_what_stands_where_it_is() {
-		assert!(read(Err(miette!("rsync is not here"))).is_none());
-	}
-
-	#[test]
-	fn what_is_published_is_read_as_it_comes() {
-		assert!(read(Ok(Vec::new())).is_some_and(|pending| pending.is_empty()));
-	}
-
-	#[test]
-	fn a_chain_a_previous_run_read_whole_asks_for_nothing() {
-		assert!(offered(&[], SAYING, &Refuse).unwrap_or_default());
-	}
-
-	#[test]
-	fn a_chain_left_to_fetch_reads_nothing_when_the_answer_is_no() {
-		let waiting = Pending {
-			name: "listenbrainz-dump-2594-20260714000003-incremental".to_string(),
-			archive: "listenbrainz-spark-dump-20260714000003-incremental.tar".to_string(),
-			number: 2594,
-			size: SIZE,
-			reach: 20_260_714_000_003,
-		};
-
-		assert!(!offered(&[&waiting], SAYING, &Refuse).unwrap_or(true));
-	}
 }

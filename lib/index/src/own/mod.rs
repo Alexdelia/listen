@@ -1,9 +1,17 @@
-#[cfg(test)]
-mod fixture;
 mod fold;
+#[cfg(test)]
+mod fold_test;
 mod reach;
+#[cfg(test)]
+mod reach_test;
 mod scan;
+#[cfg(test)]
+mod scan_test;
 mod stage;
+#[cfg(test)]
+mod stage_test;
+#[cfg(test)]
+mod test_support;
 
 use std::path::Path;
 
@@ -154,18 +162,4 @@ fn unstamped(name: &str) {
 		)
 		.yellow()
 	));
-}
-
-#[cfg(test)]
-mod tests {
-	use super::*;
-
-	#[test]
-	fn a_dump_directory_without_its_timestamp_is_no_dump_to_count_off() {
-		assert!(stamped("2026-07-12 00:00:04.001868+00:00"));
-		assert!(stamped("2026-07-12 00:00:04"));
-		assert!(!stamped("listen"));
-		assert!(!stamped("LATEST"));
-		assert!(!stamped(""));
-	}
 }

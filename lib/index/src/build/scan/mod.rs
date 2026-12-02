@@ -1,5 +1,9 @@
 mod lane;
+#[cfg(test)]
+mod lane_test;
 mod size;
+#[cfg(test)]
+mod size_test;
 
 use std::{
 	fs,

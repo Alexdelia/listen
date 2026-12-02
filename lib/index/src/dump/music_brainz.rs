@@ -123,7 +123,11 @@ fn unpack(root: &Path, bar: &ProgressBar) -> miette::Result<PathBuf> {
 	Ok(into)
 }
 
-fn unpacked(status: ExitStatus, fed: io::Result<u64>, complaint: &str) -> miette::Result<()> {
+pub(super) fn unpacked(
+	status: ExitStatus,
+	fed: io::Result<u64>,
+	complaint: &str,
+) -> miette::Result<()> {
 	if !status.success() {
 		return Err(miette!("{TAR} could not unpack {ARCHIVE}\n{complaint}"));
 	}
@@ -172,42 +176,4 @@ fn refused() -> miette::Report {
 		help = "artist relations decide which artists count as already known, they are required",
 		"cancelled"
 	)
-}
-
-#[cfg(test)]
-mod tests {
-	use std::os::unix::process::ExitStatusExt;
-
-	use super::*;
-
-	fn exit(code: i32) -> ExitStatus {
-		ExitStatus::from_raw(code << 8)
-	}
-
-	fn broken_pipe() -> io::Result<u64> {
-		Err(io::Error::from(io::ErrorKind::BrokenPipe))
-	}
-
-	fn message(done: miette::Result<()>) -> String {
-		done.err().map(|e| format!("{e:?}")).unwrap_or_default()
-	}
-
-	#[test]
-	fn a_tar_that_died_is_what_broke_the_pipe() {
-		let said = message(unpacked(exit(2), broken_pipe(), "tar: unexpected eof"));
-
-		assert!(said.contains("could not unpack"), "{said}");
-	}
-
-	#[test]
-	fn a_pipe_that_broke_on_its_own_is_still_reported() {
-		let said = message(unpacked(exit(0), broken_pipe(), ""));
-
-		assert!(said.contains("broken pipe"), "{said}");
-	}
-
-	#[test]
-	fn a_whole_archive_fed_to_a_happy_tar_is_unpacked() {
-		assert!(unpacked(exit(0), Ok(1 << 20), "").is_ok());
-	}
 }
