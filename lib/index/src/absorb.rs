@@ -1,6 +1,9 @@
 mod artist;
 mod chain;
 mod delta;
+#[cfg(test)]
+mod delta_test;
+mod held;
 mod merge;
 #[cfg(test)]
 mod merge_test;

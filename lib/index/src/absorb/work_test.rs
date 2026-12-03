@@ -3,15 +3,18 @@ use std::fs;
 use crate::{
 	absorb::work::{Reach, delta, folded, merging, open, reach, reached},
 	index::{Gap, Meta, layout::RECORDING},
+	test_support::{locked::Locked, scratch},
 	work::LIBRARY,
 };
 
+const BUILT: &str = "2026-07-12 00:00:04.001868+00:00";
+
 fn meta(covered: Option<&str>) -> Meta {
 	Meta {
-		built: "2026-08-15".to_string(),
-		dump: "2026-07-12 00:00:04.001868+00:00".to_string(),
+		built: "2026-08-15".to_owned(),
+		dump: BUILT.to_owned(),
 		own: Some(1),
-		reached: covered.map(str::to_string),
+		reached: covered.map(str::to_owned),
 		through: None,
 		gap: Vec::new(),
 		absorbed: 0,
@@ -23,112 +26,148 @@ fn meta(covered: Option<&str>) -> Meta {
 
 #[test]
 fn a_fresh_run_starts_where_the_index_left_off() {
-	let dir = crate::test_support::scratch::of("absorb_work", "fresh");
-	let work = open(&dir, "2026-07-12 00:00:04.001868+00:00").unwrap_or_default();
+	let dir = scratch::of("absorb_work", "fresh");
+	let work = open(&dir, BUILT).unwrap();
 
-	assert_eq!(
-		reach(&work, &meta(None)).covered,
-		"2026-07-12 00:00:04.001868+00:00"
-	);
-	let _ = fs::remove_dir_all(&dir);
+	assert_eq!(reach(&work, &meta(None)).covered, BUILT);
+	fs::remove_dir_all(&dir).unwrap();
 }
 
 #[test]
 fn the_index_coverage_wins_over_the_dump_it_was_built_from() {
-	let dir = crate::test_support::scratch::of("absorb_work", "reached");
-	let work = open(&dir, "2026-08-01 00:00:03.000000+00:00").unwrap_or_default();
+	let dir = scratch::of("absorb_work", "reached");
+	let work = open(&dir, "2026-08-01 00:00:03.000000+00:00").unwrap();
 
 	assert_eq!(
 		reach(&work, &meta(Some("2026-08-01 00:00:03.000000+00:00"))).covered,
 		"2026-08-01 00:00:03.000000+00:00"
 	);
-	let _ = fs::remove_dir_all(&dir);
+	fs::remove_dir_all(&dir).unwrap();
 }
 
 #[test]
 fn a_run_that_died_resumes_where_its_last_fold_reached() {
-	let dir = crate::test_support::scratch::of("absorb_work", "resume");
-	let from = "2026-07-12 00:00:04.001868+00:00";
-	let work = open(&dir, from).unwrap_or_default();
+	let dir = scratch::of("absorb_work", "resume");
+	let work = open(&dir, BUILT).unwrap();
 
-	let _ = reached(
+	reached(
 		&work,
 		&Reach {
-			covered: "2026-08-10 00:00:02.000000+00:00".to_string(),
-			through: Some(2620),
-			gap: vec![Gap {
-				from: from.to_string(),
-				to: "2026-07-23 00:00:03.690928+00:00".to_string(),
-			}],
 			absorbed: 18,
+			covered: "2026-08-10 00:00:02.000000+00:00".to_owned(),
+			gap: vec![Gap {
+				from: BUILT.to_owned(),
+				to: "2026-07-23 00:00:03.690928+00:00".to_owned(),
+			}],
+			through: Some(2620),
 		},
+	)
+	.unwrap();
+
+	let again = open(&dir, BUILT).unwrap();
+	let resumed = reach(&again, &meta(None));
+
+	assert_eq!(resumed.covered, "2026-08-10 00:00:02.000000+00:00");
+	assert_eq!(resumed.absorbed, 18);
+	assert_eq!(resumed.through, Some(2620));
+	assert_eq!(resumed.gap.len(), 1);
+	fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_reach_that_cannot_be_written_names_the_file_it_was_written_to() {
+	let dir = scratch::of("absorb_work", "unwritable");
+	let work = open(&dir, BUILT).unwrap();
+	let partial = work.join("reach.writing");
+	fs::create_dir_all(&partial).unwrap();
+
+	let failure = reached(&work, &reaching_nothing()).unwrap_err();
+
+	assert_eq!(
+		failure.to_string(),
+		format!("cannot write {}", partial.display())
 	);
-
-	let again = open(&dir, from).unwrap_or_default();
-	let reach = reach(&again, &meta(None));
-
-	assert_eq!(reach.covered, "2026-08-10 00:00:02.000000+00:00");
-	assert_eq!(reach.absorbed, 18);
-	assert_eq!(reach.through, Some(2620));
-	assert_eq!(reach.gap.len(), 1);
-	let _ = fs::remove_dir_all(&dir);
+	fs::remove_dir_all(&dir).unwrap();
 }
 
 #[test]
 fn a_republished_index_throws_away_what_was_folded_against_the_old_one() {
-	let dir = crate::test_support::scratch::of("absorb_work", "stale");
-	let work = open(&dir, "2026-07-12 00:00:04.001868+00:00").unwrap_or_default();
-	let _ = fs::create_dir_all(delta(&work, LIBRARY));
-	let _ = fs::write(delta(&work, LIBRARY).join("0.parquet"), b"folded");
+	let dir = scratch::of("absorb_work", "stale");
+	let work = open(&dir, BUILT).unwrap();
+	fs::create_dir_all(delta(&work, LIBRARY)).unwrap();
+	fs::write(delta(&work, LIBRARY).join("0.parquet"), b"folded").unwrap();
 
-	let again = open(&dir, "2026-08-22 00:00:02.641933+00:00").unwrap_or_default();
+	let again = open(&dir, "2026-08-22 00:00:02.641933+00:00").unwrap();
 
 	assert!(!folded(&again, LIBRARY));
-	let _ = fs::remove_dir_all(&dir);
+	fs::remove_dir_all(&dir).unwrap();
 }
 
 #[test]
 fn a_dump_folded_after_a_merge_staged_a_part_throws_that_part_away() {
-	let dir = crate::test_support::scratch::of("absorb_work", "folded_after");
-	let work = open(&dir, "2026-07-12 00:00:04.001868+00:00").unwrap_or_default();
-	let merge =
-		merging(&dir, &work, "2026-08-10 00:00:02.000000+00:00").unwrap_or_else(|_| unreachable!());
+	let dir = scratch::of("absorb_work", "folded_after");
+	let work = open(&dir, BUILT).unwrap();
+	let merge = merging(&dir, &work, "2026-08-10 00:00:02.000000+00:00").unwrap();
 	let staged = merge.into.join(RECORDING);
-	let _ = fs::write(&staged, b"merged");
+	fs::write(&staged, b"merged").unwrap();
 
-	let again =
-		merging(&dir, &work, "2026-08-11 00:00:02.000000+00:00").unwrap_or_else(|_| unreachable!());
+	let again = merging(&dir, &work, "2026-08-11 00:00:02.000000+00:00").unwrap();
 
 	assert_eq!(again.into, merge.into);
 	assert!(!staged.exists());
-	let _ = fs::remove_dir_all(&dir);
+	fs::remove_dir_all(&dir).unwrap();
 }
 
 #[test]
 fn a_merge_retried_over_the_same_fold_keeps_what_it_staged() {
-	let dir = crate::test_support::scratch::of("absorb_work", "retried");
-	let work = open(&dir, "2026-07-12 00:00:04.001868+00:00").unwrap_or_default();
+	let dir = scratch::of("absorb_work", "retried");
+	let work = open(&dir, BUILT).unwrap();
 	let covered = "2026-08-10 00:00:02.000000+00:00";
-	let merge = merging(&dir, &work, covered).unwrap_or_else(|_| unreachable!());
+	let merge = merging(&dir, &work, covered).unwrap();
 	let staged = merge.into.join(RECORDING);
-	let _ = fs::write(&staged, b"merged");
+	fs::write(&staged, b"merged").unwrap();
 
-	let _ = merging(&dir, &work, covered);
+	drop(merging(&dir, &work, covered).unwrap());
 
 	assert!(staged.exists());
-	let _ = fs::remove_dir_all(&dir);
+	fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_merge_that_cannot_make_its_staging_directory_names_it() {
+	let dir = scratch::of("absorb_work", "unstageable");
+	let work = open(&dir, BUILT).unwrap();
+	let locked = Locked::new(&work);
+
+	let failure = merging(&dir, &work, BUILT).err().unwrap();
+
+	assert_eq!(
+		failure.to_string(),
+		format!("cannot create {}", work.join("merge").display())
+	);
+	drop(locked);
+	fs::remove_dir_all(&dir).unwrap();
 }
 
 #[test]
 fn nothing_folded_is_nothing_to_merge() {
-	let dir = crate::test_support::scratch::of("absorb_work", "empty");
-	let work = open(&dir, "2026-07-12 00:00:04.001868+00:00").unwrap_or_default();
+	let dir = scratch::of("absorb_work", "empty");
+	let work = open(&dir, BUILT).unwrap();
 
 	assert!(!folded(&work, LIBRARY));
 
-	let _ = fs::create_dir_all(delta(&work, LIBRARY));
-	let _ = fs::write(delta(&work, LIBRARY).join("0.parquet"), b"folded");
+	fs::create_dir_all(delta(&work, LIBRARY)).unwrap();
+	fs::write(delta(&work, LIBRARY).join("0.parquet"), b"folded").unwrap();
 
 	assert!(folded(&work, LIBRARY));
-	let _ = fs::remove_dir_all(&dir);
+	fs::remove_dir_all(&dir).unwrap();
+}
+
+fn reaching_nothing() -> Reach {
+	Reach {
+		absorbed: 0,
+		covered: BUILT.to_owned(),
+		gap: Vec::new(),
+		through: None,
+	}
 }

@@ -5,7 +5,7 @@ use super::{
 			self,
 			layout::{USER_LISTEN, USER_STAT},
 		},
-		part, query,
+		part, query, user_stat,
 	},
 	stage::Stage,
 	work::{Merge, STAT},
@@ -19,7 +19,7 @@ pub(super) fn of(
 	let partial = merge.into.join(STAT);
 
 	part::bucketed(db, board, Stage::Stat, &partial, &|bucket| {
-		crate::user_stat::stat(&format!(
+		user_stat::stat(&format!(
 			"read_parquet('{listen}')",
 			listen = merge
 				.into

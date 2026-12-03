@@ -1,16 +1,19 @@
 use std::path::Path;
 
 use listen_clock::Wall;
+use listen_terminal::Complaint;
 
 use crate::{
 	board::Board,
 	decide::Decide,
 	dump::{self, Pending},
 	index::{self, Meta},
+	keep,
 };
 
 use super::{
 	chain,
+	held::Held,
 	merge::merge,
 	offer::{left, resuming},
 	reach::taken,
@@ -32,7 +35,7 @@ pub(crate) fn run(
 	let mut reach = work::reach(&work, meta);
 
 	let left = left(pending, &reach)?;
-	resuming(pending, &left)?;
+	resuming(pending, &left, &mut Complaint)?;
 
 	if !dump::offered(&left, ABSORBING, decide)? {
 		return Ok(());
@@ -44,12 +47,24 @@ pub(crate) fn run(
 	let board = Board::of(&Wall, &stage::PLAN, &dump::chain(&left))?;
 
 	chain::each(&board, &root, &left, |incremental| {
-		taken(&db, &work, &mut reach, incremental)
+		taken(&db, &work, &mut reach, incremental, &mut Complaint)
 	})?;
 
 	if !work::folded(&work, LIBRARY) {
-		return skipped(dir, meta, &reach);
+		return skipped(dir, meta, &reach, &mut Complaint);
 	}
 
-	merge(&db, &board, dir, &work, meta, reach)
+	merge(
+		&db,
+		&board,
+		&Held {
+			index: dir,
+			meta,
+			work: &work,
+		},
+		reach,
+		&Wall,
+		keep::requested(),
+		&mut Complaint,
+	)
 }

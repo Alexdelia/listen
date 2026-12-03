@@ -30,7 +30,7 @@ pub(super) fn of(
 
 fn merged(merge: &Merge, recording: &Path, bucket: u32) -> String {
 	format!(
-		r"
+		"
 with delta as (
 	select l.user_id, r.recording_id, sum(l.plays)::ubigint as plays
 	from {library} l

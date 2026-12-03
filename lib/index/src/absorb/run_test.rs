@@ -14,11 +14,11 @@ fn a_repeated_recording_carries_the_plays_of_both_the_dump_and_the_incremental()
 	let (dir, index, meta) = built("summed");
 	let held = plays(&index, POOLED, 0);
 
-	let _ = absorb(&index, &meta, &incremental(&dir, BUILT, &day()));
+	drop(absorb(&index, &meta, &incremental(&dir, BUILT, &day())).unwrap());
 
 	assert_eq!(held, 4);
 	assert_eq!(plays(&index, POOLED, 0), 6);
-	let _ = fs::remove_dir_all(&dir);
+	fs::remove_dir_all(&dir).unwrap();
 }
 
 #[test]
@@ -31,7 +31,7 @@ fn a_listener_the_index_already_counts_never_counts_twice_for_playing_a_recordin
 		listen(OUTSIDER, 0, 3),
 	];
 
-	let _ = absorb(&index, &meta, &incremental(&dir, BUILT, &day));
+	drop(absorb(&index, &meta, &incremental(&dir, BUILT, &day)).unwrap());
 
 	assert_eq!(held, i64::from(POOL_USER));
 	assert_eq!(
@@ -49,7 +49,7 @@ fn a_listener_the_index_already_counts_never_counts_twice_for_playing_a_recordin
 		1,
 		"a listener that played it once is a listener"
 	);
-	let _ = fs::remove_dir_all(&dir);
+	fs::remove_dir_all(&dir).unwrap();
 }
 
 #[test]
@@ -58,7 +58,7 @@ fn a_recording_the_index_never_held_takes_an_identifier_after_every_held_one() {
 	let top: i64 = one(&index, "select max(recording_id)::bigint from recording");
 	let held = recording_id(&index, 0);
 
-	let _ = absorb(&index, &meta, &incremental(&dir, BUILT, &day()));
+	drop(absorb(&index, &meta, &incremental(&dir, BUILT, &day())).unwrap());
 
 	assert_eq!(recording_id(&index, FRESH), top + 1);
 	assert_eq!(
@@ -70,14 +70,14 @@ fn a_recording_the_index_never_held_takes_an_identifier_after_every_held_one() {
 		one::<i64>(&index, "select count(*)::bigint from recording"),
 		i64::try_from(DECLARED + OTHER_RECORDING + 1).unwrap_or_default()
 	);
-	let _ = fs::remove_dir_all(&dir);
+	fs::remove_dir_all(&dir).unwrap();
 }
 
 #[test]
 fn a_fresh_recording_carries_the_artists_it_was_credited_to() {
 	let (dir, index, meta) = built("credit");
 
-	let _ = absorb(&index, &meta, &incremental(&dir, BUILT, &day()));
+	drop(absorb(&index, &meta, &incremental(&dir, BUILT, &day())).unwrap());
 
 	let credited: i64 = one(
 		&index,
@@ -92,14 +92,14 @@ fn a_fresh_recording_carries_the_artists_it_was_credited_to() {
 	);
 
 	assert_eq!(credited, 1);
-	let _ = fs::remove_dir_all(&dir);
+	fs::remove_dir_all(&dir).unwrap();
 }
 
 #[test]
 fn own_listens_never_reach_the_absorbed_index() {
 	let (dir, index, meta) = built("own");
 
-	let _ = absorb(&index, &meta, &incremental(&dir, BUILT, &day()));
+	drop(absorb(&index, &meta, &incremental(&dir, BUILT, &day())).unwrap());
 
 	assert_eq!(
 		one::<i64>(
@@ -108,7 +108,7 @@ fn own_listens_never_reach_the_absorbed_index() {
 		),
 		0
 	);
-	let _ = fs::remove_dir_all(&dir);
+	fs::remove_dir_all(&dir).unwrap();
 }
 
 #[test]
@@ -116,7 +116,7 @@ fn the_pool_the_index_was_built_with_takes_in_nobody_new() {
 	let (dir, index, meta) = built("pool");
 	let held: i64 = one(&index, "select count(*)::bigint from user_stat");
 
-	let _ = absorb(&index, &meta, &incremental(&dir, BUILT, &day()));
+	drop(absorb(&index, &meta, &incremental(&dir, BUILT, &day())).unwrap());
 
 	assert_eq!(
 		one::<i64>(&index, "select count(*)::bigint from user_stat"),
@@ -129,14 +129,14 @@ fn the_pool_the_index_was_built_with_takes_in_nobody_new() {
 		),
 		0
 	);
-	let _ = fs::remove_dir_all(&dir);
+	fs::remove_dir_all(&dir).unwrap();
 }
 
 #[test]
 fn a_listener_whose_repeats_grew_carries_a_stat_read_off_them() {
 	let (dir, index, meta) = built("stat");
 
-	let _ = absorb(&index, &meta, &incremental(&dir, BUILT, &day()));
+	drop(absorb(&index, &meta, &incremental(&dir, BUILT, &day())).unwrap());
 
 	let library: i64 = one(
 		&index,
@@ -148,41 +148,44 @@ fn a_listener_whose_repeats_grew_carries_a_stat_read_off_them() {
 	);
 
 	assert_eq!(library, listen, "a stat counts the listens it was read off");
-	let _ = fs::remove_dir_all(&dir);
+	fs::remove_dir_all(&dir).unwrap();
 }
 
 #[test]
 fn the_index_reaches_what_the_dump_it_absorbed_ends_on() {
 	let (dir, index, meta) = built("reached");
 
-	let _ = absorb(&index, &meta, &incremental(&dir, BUILT, &day()));
-	let meta = index::meta::read(&index).unwrap_or_else(|_| unreachable!());
+	drop(absorb(&index, &meta, &incremental(&dir, BUILT, &day())).unwrap());
+	let absorbed = index::meta::read(&index).unwrap();
 
-	assert_eq!(meta.covered(), NEXT);
-	assert_eq!(meta.absorbed, 1);
+	assert_eq!(absorbed.covered(), NEXT);
+	assert_eq!(absorbed.absorbed, 1);
 	assert_eq!(
-		meta.dump, BUILT,
+		absorbed.dump, BUILT,
 		"the baseline it was built from never moves"
 	);
-	assert!(meta.gap.is_empty());
-	let _ = fs::remove_dir_all(&dir);
+	assert!(absorbed.gap.is_empty());
+	fs::remove_dir_all(&dir).unwrap();
 }
 
 #[test]
 fn a_window_no_dump_covers_is_recorded_as_a_gap() {
 	let (dir, index, meta) = built("gap");
 
-	let _ = absorb(&index, &meta, &incremental(&dir, AFTER_A_HOLE, &day()));
-	let meta = index::meta::read(&index).unwrap_or_else(|_| unreachable!());
+	drop(absorb(&index, &meta, &incremental(&dir, AFTER_A_HOLE, &day())).unwrap());
+	let absorbed = index::meta::read(&index).unwrap();
 
-	assert_eq!(meta.gap.len(), 1);
-	assert_eq!(meta.gap.first().map(|gap| gap.from.as_str()), Some(BUILT));
+	assert_eq!(absorbed.gap.len(), 1);
 	assert_eq!(
-		meta.gap.first().map(|gap| gap.to.as_str()),
+		absorbed.gap.first().map(|gap| gap.from.as_str()),
+		Some(BUILT)
+	);
+	assert_eq!(
+		absorbed.gap.first().map(|gap| gap.to.as_str()),
 		Some(AFTER_A_HOLE)
 	);
-	assert_eq!(meta.covered(), NEXT);
-	let _ = fs::remove_dir_all(&dir);
+	assert_eq!(absorbed.covered(), NEXT);
+	fs::remove_dir_all(&dir).unwrap();
 }
 
 #[test]
@@ -198,8 +201,8 @@ fn an_absorb_that_dies_partway_leaves_the_index_it_would_have_replaced() {
 		one::<i64>(&index, "select count(*)::bigint from recording"),
 		recording
 	);
-	let now = index::meta::read(&index).unwrap_or_else(|_| unreachable!());
+	let now = index::meta::read(&index).unwrap();
 	assert_eq!(now.covered(), meta.covered());
 	assert_eq!(now.absorbed, 0);
-	let _ = fs::remove_dir_all(&dir);
+	fs::remove_dir_all(&dir).unwrap();
 }

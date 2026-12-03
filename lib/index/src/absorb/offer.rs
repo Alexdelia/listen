@@ -1,5 +1,6 @@
+use std::io::Write;
+
 use console::style;
-use listen_terminal::Complaint;
 
 use super::{
 	super::{
@@ -9,25 +10,32 @@ use super::{
 	work::Reach,
 };
 
-pub(super) fn left<'a>(pending: &'a [Pending], reach: &Reach) -> miette::Result<Vec<&'a Pending>> {
+pub(super) fn left<'pending>(
+	pending: &'pending [Pending],
+	reach: &Reach,
+) -> miette::Result<Vec<&'pending Pending>> {
 	let reached = dump::reach(&reach.covered)?;
 
 	Ok(pending
 		.iter()
-		.filter(|pending| pending.past(reached, reach.through))
+		.filter(|waiting| waiting.past(reached, reach.through))
 		.collect())
 }
 
-pub(super) fn resuming(pending: &[Pending], left: &[&Pending]) -> miette::Result<()> {
+pub(super) fn resuming(
+	pending: &[Pending],
+	left: &[&Pending],
+	err: &mut dyn Write,
+) -> miette::Result<()> {
 	if left.len() == pending.len() {
 		return Ok(());
 	}
 
 	progress::say(
-		&mut Complaint,
+		err,
 		format!(
 			"{}{}{}{}",
-			style(pending.len() - left.len()).dim().bold(),
+			style(pending.len().saturating_sub(left.len())).dim().bold(),
 			style(" of them already absorbed by a previous run, ").dim(),
 			style(left.len()).dim().bold(),
 			style(" left").dim()

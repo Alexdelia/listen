@@ -1,8 +1,10 @@
-use listen_clock::Wall;
+use std::time::SystemTime;
+
+use listen_clock::test_support::Manual;
 
 use crate::{
 	absorb::stage::{PLAN, Stage},
-	board::{Board, Chain, ONCE, Planned},
+	board::{Board, Chain, ONCE, Planned as _},
 	index::layout::BUCKET,
 	progress::{Measure, WIDTH},
 };
@@ -16,10 +18,13 @@ fn chain() -> Chain {
 
 #[test]
 fn the_whole_absorb_is_on_one_board_before_the_first_byte_is_fetched() {
-	let board = Board::of(&Wall, &PLAN, &chain()).unwrap_or_else(|_| unreachable!());
+	let clock = Manual::at(SystemTime::UNIX_EPOCH);
+	let board = Board::of(&clock, &PLAN, &chain()).unwrap();
 
 	for stage in PLAN {
-		assert!(board.start(stage).is_ok(), "{}", stage.title());
+		let running = board.start(stage).unwrap();
+
+		assert!(!running.is_finished(), "{}", stage.title());
 	}
 }
 

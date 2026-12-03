@@ -18,7 +18,7 @@ pub(super) fn of(
 		Stage::Credit,
 		&merge.into.join(RECORDING_ARTIST),
 		&format!(
-			r"
+			"
 select distinct recording_id, artist_mbid
 from (
 	select recording_id, artist_mbid from read_parquet('{held}')

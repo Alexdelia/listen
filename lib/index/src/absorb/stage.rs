@@ -4,20 +4,6 @@ use super::super::{
 	progress::Measure,
 };
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum Stage {
-	Download,
-	Verify,
-	Unpack,
-	Fold,
-	Recording,
-	Credit,
-	Listen,
-	Listener,
-	Stat,
-	UserStat,
-}
-
 pub(super) const PLAN: [Stage; 10] = [
 	Stage::Download,
 	Stage::Verify,
@@ -31,8 +17,31 @@ pub(super) const PLAN: [Stage; 10] = [
 	Stage::UserStat,
 ];
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Stage {
+	Credit,
+	Download,
+	Fold,
+	Listen,
+	Listener,
+	Recording,
+	Stat,
+	Unpack,
+	UserStat,
+	Verify,
+}
+
 impl Planned for Stage {
 	type Cost = Chain;
+
+	fn measure(self, cost: &Chain) -> Measure {
+		match self {
+			Self::Download | Self::Unpack => Measure::Byte(cost.byte),
+			Self::Verify | Self::Fold => Measure::Step(cost.dump),
+			Self::Listen | Self::Stat => Measure::Step(u64::from(BUCKET)),
+			Self::Recording | Self::Credit | Self::Listener | Self::UserStat => Measure::Step(ONCE),
+		}
+	}
 
 	fn title(self) -> &'static str {
 		match self {
@@ -46,15 +55,6 @@ impl Planned for Stage {
 			Self::Listener => "listener",
 			Self::Stat => "stat",
 			Self::UserStat => "user stat",
-		}
-	}
-
-	fn measure(self, chain: &Chain) -> Measure {
-		match self {
-			Self::Download | Self::Unpack => Measure::Byte(chain.byte),
-			Self::Verify | Self::Fold => Measure::Step(chain.dump),
-			Self::Listen | Self::Stat => Measure::Step(u64::from(BUCKET)),
-			Self::Recording | Self::Credit | Self::Listener | Self::UserStat => Measure::Step(ONCE),
 		}
 	}
 }

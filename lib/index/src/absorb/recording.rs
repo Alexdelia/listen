@@ -19,7 +19,7 @@ pub(super) fn of(
 		Stage::Recording,
 		&into,
 		&format!(
-			r"
+			"
 with held as (
 	select * from read_parquet('{held}')
 ),

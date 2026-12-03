@@ -1,7 +1,6 @@
-use std::path::Path;
+use std::{io::Write, path::Path};
 
 use console::style;
-use listen_terminal::Complaint;
 
 use super::{
 	super::{
@@ -18,8 +17,9 @@ pub(super) fn taken(
 	work: &Path,
 	reach: &mut Reach,
 	incremental: &Incremental,
+	err: &mut dyn Write,
 ) -> miette::Result<()> {
-	walked(db, work, reach, incremental)?;
+	walked(db, work, reach, incremental, err)?;
 
 	reach.through = Some(incremental.number);
 
@@ -31,29 +31,30 @@ fn walked(
 	work: &Path,
 	reach: &mut Reach,
 	incremental: &Incremental,
+	err: &mut dyn Write,
 ) -> miette::Result<()> {
 	let covered = dump::reach(&reach.covered)?;
 	let start = dump::reach(&incremental.start)?;
 
 	if start < covered {
-		return overlapping(reach, incremental, covered);
+		return overlapping(reach, incremental, covered, err);
 	}
 
 	if start > covered {
-		lost(reach, &incremental.start)?;
+		lost(reach, &incremental.start, err)?;
 	}
 
 	delta::fold(db, work, incremental)?;
 
 	reach.covered.clone_from(&incremental.end);
-	reach.absorbed += 1;
+	reach.absorbed = reach.absorbed.saturating_add(1);
 
 	Ok(())
 }
 
-fn lost(reach: &mut Reach, start: &str) -> miette::Result<()> {
+fn lost(reach: &mut Reach, start: &str, err: &mut dyn Write) -> miette::Result<()> {
 	progress::say(
-		&mut Complaint,
+		err,
 		format!(
 			"{}{}{}{}{}",
 			style("nothing published covers ").yellow(),
@@ -70,15 +71,20 @@ fn lost(reach: &mut Reach, start: &str) -> miette::Result<()> {
 
 	reach.gap.push(Gap {
 		from: reach.covered.clone(),
-		to: start.to_string(),
+		to: start.to_owned(),
 	});
 
 	Ok(())
 }
 
-fn overlapping(reach: &mut Reach, incremental: &Incremental, covered: u64) -> miette::Result<()> {
+fn overlapping(
+	reach: &mut Reach,
+	incremental: &Incremental,
+	covered: u64,
+	err: &mut dyn Write,
+) -> miette::Result<()> {
 	progress::say(
-		&mut Complaint,
+		err,
 		format!(
 			"{}{}",
 			style(&incremental.name).bold().yellow(),
@@ -94,7 +100,7 @@ fn overlapping(reach: &mut Reach, incremental: &Incremental, covered: u64) -> mi
 		return Ok(());
 	}
 
-	lost(reach, &incremental.end)?;
+	lost(reach, &incremental.end, err)?;
 	reach.covered.clone_from(&incremental.end);
 
 	Ok(())

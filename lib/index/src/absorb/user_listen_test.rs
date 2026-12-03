@@ -1,7 +1,7 @@
 use crate::{absorb::user_listen::summed, play};
 
 fn sum(held: u32, delta: u32) -> u16 {
-	let db = duckdb::Connection::open_in_memory().unwrap_or_else(|_| unreachable!());
+	let db = duckdb::Connection::open_in_memory().unwrap();
 
 	db.query_row(
 		&format!(
@@ -11,7 +11,7 @@ fn sum(held: u32, delta: u32) -> u16 {
 		[],
 		|row| row.get(0),
 	)
-	.unwrap_or_else(|e| unreachable!("{e}"))
+	.unwrap()
 }
 
 #[test]

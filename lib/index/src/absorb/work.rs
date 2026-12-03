@@ -3,7 +3,7 @@ use std::{
 	path::{Path, PathBuf},
 };
 
-use miette::{IntoDiagnostic, WrapErr};
+use miette::{IntoDiagnostic as _, WrapErr as _};
 use serde::{Deserialize, Serialize};
 
 use super::super::{
@@ -24,17 +24,17 @@ const AT: &str = "at";
 
 pub(super) struct Merge {
 	pub index: PathBuf,
-	pub work: PathBuf,
 	pub into: PathBuf,
+	pub work: PathBuf,
 }
 
 #[derive(Clone, Deserialize, Serialize)]
 pub(super) struct Reach {
+	pub absorbed: u32,
 	pub covered: String,
+	pub gap: Vec<Gap>,
 	#[serde(default)]
 	pub through: Option<u32>,
-	pub gap: Vec<Gap>,
-	pub absorbed: u32,
 }
 
 pub(super) fn open(dir: &Path, from: &str) -> miette::Result<PathBuf> {
@@ -44,30 +44,30 @@ pub(super) fn open(dir: &Path, from: &str) -> miette::Result<PathBuf> {
 pub(super) fn merging(dir: &Path, work: &Path, covered: &str) -> miette::Result<Merge> {
 	Ok(Merge {
 		index: dir.to_path_buf(),
-		work: work.to_path_buf(),
 		into: work::opened(work, MERGE, AT, covered)?,
+		work: work.to_path_buf(),
 	})
 }
 
 pub(super) fn reach(work: &Path, meta: &Meta) -> Reach {
 	held(work).unwrap_or_else(|| Reach {
-		covered: meta.covered().to_string(),
-		through: meta.through,
-		gap: meta.gap.clone(),
 		absorbed: 0,
+		covered: meta.covered().to_owned(),
+		gap: meta.gap.clone(),
+		through: meta.through,
 	})
 }
 
 pub(super) fn reached(work: &Path, reach: &Reach) -> miette::Result<()> {
-	let content = serde_json::to_string(reach).into_diagnostic()?;
-
-	partial::write(&work.join(REACH), |partial| {
-		fs::write(partial, &content)
-			.into_diagnostic()
-			.wrap_err_with(|| format!("cannot write {}", partial.display()))?;
-
-		Ok(())
-	})
+	serde_json::to_string(reach)
+		.into_diagnostic()
+		.map_or_else(Err, |content| {
+			partial::write(&work.join(REACH), |partial| {
+				fs::write(partial, &content)
+					.into_diagnostic()
+					.wrap_err_with(|| format!("cannot write {}", partial.display()))
+			})
+		})
 }
 
 pub(super) fn delta(work: &Path, of: &str) -> PathBuf {

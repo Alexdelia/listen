@@ -1,6 +1,6 @@
 use std::{fs, path::Path};
 
-use miette::{IntoDiagnostic, WrapErr};
+use miette::{IntoDiagnostic as _, WrapErr as _};
 
 use super::{
 	super::{dump::Incremental, play, query, shard},
@@ -44,7 +44,7 @@ fn kept(
 
 fn artist(shard: &str) -> String {
 	format!(
-		r"
+		"
 select distinct
 	l.recording_mbid::uuid as mbid,
 	unnest(l.artist_credit_mbids)::uuid as artist_mbid

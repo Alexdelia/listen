@@ -1,12 +1,14 @@
-use std::path::Path;
+use std::io::Write;
 
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use console::style;
-use listen_terminal::Complaint;
+use listen_clock::Clock;
 
 use super::{
-	super::{board::Board, index::Meta, keep, progress, query},
-	artist, recording, recording_listener,
+	super::{board::Board, index::Meta, progress, query},
+	artist,
+	held::Held,
+	recording, recording_listener,
 	stage::Stage,
 	user_listen, user_stat,
 	work::{self, Reach},
@@ -15,14 +17,15 @@ use super::{
 pub(super) fn merge(
 	db: &duckdb::Connection,
 	board: &Board<'_, Stage>,
-	dir: &Path,
-	work: &Path,
-	held: &Meta,
+	held: &Held<'_>,
 	reach: Reach,
+	clock: &dyn Clock,
+	keep: bool,
+	err: &mut dyn Write,
 ) -> miette::Result<()> {
-	announce(&reach)?;
+	announce(err, &reach)?;
 
-	let merge = work::merging(dir, work, &reach.covered)?;
+	let merge = work::merging(held.index, held.work, &reach.covered)?;
 
 	let recording = recording::of(db, board, &merge)?;
 	artist::of(db, board, &merge, &recording)?;
@@ -31,36 +34,36 @@ pub(super) fn merge(
 	let user = user_stat::of(db, board, &merge)?;
 
 	let meta = Meta {
-		built: Utc::now().date_naive().to_string(),
-		dump: held.dump.clone(),
-		own: held.own,
+		built: DateTime::<Utc>::from(clock.system())
+			.date_naive()
+			.to_string(),
+		dump: held.meta.dump.clone(),
+		own: held.meta.own,
 		reached: Some(reach.covered),
 		through: reach.through,
 		gap: reach.gap,
-		absorbed: held.absorbed + reach.absorbed,
+		absorbed: held.meta.absorbed.saturating_add(reach.absorbed),
 		user,
 		recording: query::count(db, &recording)?,
 		user_listen: row,
 	};
 
-	work::publish(&merge.into, dir, &meta)?;
-	work::release(&mut Complaint, work, keep::requested())?;
+	work::publish(&merge.into, held.index, &meta)?;
+	work::release(err, held.work, keep)?;
 
 	progress::say(
-		&mut Complaint,
+		err,
 		format!(
 			"{}{}",
 			style("index absorbed up to ").green(),
 			style(meta.covered()).bold().green()
 		),
-	)?;
-
-	Ok(())
+	)
 }
 
-fn announce(reach: &Reach) -> miette::Result<()> {
+fn announce(err: &mut dyn Write, reach: &Reach) -> miette::Result<()> {
 	progress::say(
-		&mut Complaint,
+		err,
 		format!(
 			"\n{}{}{}\n",
 			style("merging ").dim(),
