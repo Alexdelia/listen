@@ -46,6 +46,7 @@ members = [
 	"lib/cache",
 	"lib/clock",
 	"lib/index",
+	"lib/process",
 	"lib/prompt",
 ]
 
@@ -67,6 +68,7 @@ listen_agent = { path = "lib/agent" }
 listen_cache = { path = "lib/cache" }
 listen_clock = { path = "lib/clock" }
 listen_index = { path = "lib/index" }
+listen_process = { path = "lib/process" }
 listen_prompt = { path = "lib/prompt" }
 miette = { version = "7", features = ["fancy"] }
 rustix = { version = "1", features = ["fs"] }
