@@ -41,7 +41,13 @@ workspace = true
 
 [workspace]
 resolver = "3"
-members = ["lib/agent", "lib/cache", "lib/index", "lib/prompt"]
+members = [
+	"lib/agent",
+	"lib/cache",
+	"lib/clock",
+	"lib/index",
+	"lib/prompt",
+]
 
 [workspace.package]
 version = "0.1.0"
@@ -59,6 +65,7 @@ duckdb = "1"
 indicatif = "0.18"
 listen_agent = { path = "lib/agent" }
 listen_cache = { path = "lib/cache" }
+listen_clock = { path = "lib/clock" }
 listen_index = { path = "lib/index" }
 listen_prompt = { path = "lib/prompt" }
 miette = { version = "7", features = ["fancy"] }
