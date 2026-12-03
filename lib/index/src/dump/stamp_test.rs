@@ -1,4 +1,4 @@
-use crate::dump::stamp::{key, published};
+use crate::dump::stamp::{key, published, reach};
 
 const PREFIX: &str = "listenbrainz-dump-";
 const FULL: &str = "-full";
@@ -34,16 +34,10 @@ fn text_that_is_not_a_timestamp_has_no_key() {
 
 #[test]
 fn a_published_name_yields_its_number_and_what_it_reaches() {
-	let published = published("listenbrainz-dump-2593-20260712-000004-full", PREFIX, FULL);
+	let name = published("listenbrainz-dump-2593-20260712-000004-full", PREFIX, FULL);
 
-	assert_eq!(
-		published.as_ref().map(|published| published.number),
-		Some(2593)
-	);
-	assert_eq!(
-		published.map(|published| published.reach),
-		Some(20_260_712_000_004)
-	);
+	assert_eq!(name.as_ref().map(|found| found.number), Some(2593));
+	assert_eq!(name.map(|found| found.reach), Some(20_260_712_000_004));
 }
 
 #[test]
@@ -79,4 +73,46 @@ fn a_name_of_the_other_kind_is_not_published_under_this_suffix() {
 		.is_none()
 	);
 	assert!(published("LATEST", PREFIX, FULL).is_none());
+}
+
+#[test]
+fn a_timestamp_reaches_its_key() {
+	assert_eq!(
+		reach("2026-07-12 00:00:04.001868+00:00").unwrap(),
+		20_260_712_000_004
+	);
+}
+
+#[test]
+fn a_timestamp_that_has_no_key_cannot_be_reached_and_says_how_to_start_over() {
+	let error = reach("LATEST").unwrap_err();
+
+	assert_eq!(error.to_string(), "cannot read the timestamp LATEST");
+	assert_eq!(
+		error.help().map(|help| help.to_string()),
+		Some("delete the index to build it again from a dump".to_owned())
+	);
+}
+
+#[test]
+fn a_name_whose_number_is_not_one_is_not_published() {
+	assert!(
+		published(
+			"listenbrainz-dump-latest-20260712-000004-full",
+			PREFIX,
+			FULL
+		)
+		.is_none()
+	);
+}
+
+#[test]
+fn a_name_cut_before_its_date_or_time_is_not_published() {
+	assert!(published("listenbrainz-dump-2593-full", PREFIX, FULL).is_none());
+	assert!(published("listenbrainz-dump-2593-20260712-full", PREFIX, FULL).is_none());
+}
+
+#[test]
+fn a_name_whose_date_and_time_are_not_digits_is_not_published() {
+	assert!(published("listenbrainz-dump-2593-2026071x-000004-full", PREFIX, FULL).is_none());
 }

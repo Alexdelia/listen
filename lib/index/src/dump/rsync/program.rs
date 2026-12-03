@@ -1,14 +1,18 @@
-use std::process::Command;
-
+use listen_process::{Call, Run};
 use miette::miette;
 
 pub(super) const PROGRAM: &str = "rsync";
 
-pub(super) fn ran(argument: &[&str], attempt: &str, url: &str) -> miette::Result<Vec<u8>> {
-	let out = Command::new(PROGRAM)
-		.args(argument)
-		.output()
-		.map_err(|e| missing_rsync(&e.to_string()))?;
+pub(super) fn ran(
+	run: &dyn Run,
+	argument: &[&str],
+	attempt: &str,
+	url: &str,
+) -> miette::Result<Vec<u8>> {
+	let call = Call::new(PROGRAM).argument_list(argument.iter().copied());
+	let out = run
+		.output(&call)
+		.map_err(|reason| missing_rsync(&reason.to_string()))?;
 
 	if !out.status.success() {
 		return Err(miette!(

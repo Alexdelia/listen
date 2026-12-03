@@ -1,0 +1,45 @@
+use std::path::Path;
+
+use duckdb::Connection;
+use miette::IntoDiagnostic as _;
+
+use super::super::super::partial;
+
+const ARTIST_COLUMN: &str = "['id','gid']";
+const LINK_COLUMN: &str = "['id','link','entity0','entity1']";
+const READ: &str = r"delim='\t', header=false, quote='', escape='', nullstr='\N', all_varchar=true";
+
+pub(super) fn load(table: &Path, link: &Path) -> miette::Result<()> {
+	Connection::open_in_memory()
+		.into_diagnostic()
+		.map_or_else(Err, |db| {
+			partial::write(link, |writing| relate(&db, table, writing))
+		})
+}
+
+fn relate(db: &Connection, table: &Path, into: &Path) -> miette::Result<()> {
+	db.execute_batch(&format!(
+		"
+copy (
+	with artist as (
+		select id, gid from read_csv('{table}/artist', {READ}, names={ARTIST_COLUMN})
+	),
+	link as (
+		select entity0, entity1 from read_csv('{table}/l_artist_artist', {READ}, names={LINK_COLUMN})
+	),
+	edge as (
+		select a.gid::uuid as artist_mbid, b.gid::uuid as related_mbid
+		from link l
+		join artist a on a.id = l.entity0
+		join artist b on b.id = l.entity1
+	)
+	select artist_mbid, related_mbid from edge
+	union
+	select related_mbid, artist_mbid from edge
+) to '{into}' (format parquet, compression zstd);
+",
+		table = table.display(),
+		into = into.display()
+	))
+	.into_diagnostic()
+}

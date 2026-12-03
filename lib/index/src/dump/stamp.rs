@@ -21,9 +21,10 @@ fn unreadable(timestamp: &str) -> miette::Report {
 }
 
 pub(super) fn key(timestamp: &str) -> Option<u64> {
-	let digit: String = timestamp
-		.split(SUB_SECOND)
-		.next()?
+	let whole = timestamp
+		.split_once(SUB_SECOND)
+		.map_or(timestamp, |(whole, _fraction)| whole);
+	let digit: String = whole
 		.chars()
 		.filter(char::is_ascii_digit)
 		.take(DIGIT)
@@ -42,7 +43,7 @@ pub(super) fn published(name: &str, prefix: &str, suffix: &str) -> Option<Publis
 		.strip_suffix(suffix)?
 		.split(FIELD);
 
-	let number = field.next()?.parse().ok()?;
+	let number = field.next().and_then(|first| first.parse().ok())?;
 	let date = field.next()?;
 	let time = field.next()?;
 

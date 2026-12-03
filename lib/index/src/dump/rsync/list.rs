@@ -1,3 +1,4 @@
+use listen_process::Run;
 use miette::miette;
 
 use super::program::ran;
@@ -7,12 +8,13 @@ pub(crate) struct Entry {
 	pub size: u64,
 }
 
-pub(crate) fn list(url: &str) -> miette::Result<Vec<Entry>> {
-	listed(&["--list-only", url], url)
+pub(crate) fn list(run: &dyn Run, url: &str) -> miette::Result<Vec<Entry>> {
+	listed(run, &["--list-only", url], url)
 }
 
-pub(crate) fn beneath(url: &str, pattern: &str) -> miette::Result<Vec<Entry>> {
+pub(crate) fn beneath(run: &dyn Run, url: &str, pattern: &str) -> miette::Result<Vec<Entry>> {
 	listed(
+		run,
 		&[
 			"--list-only",
 			"--recursive",
@@ -25,16 +27,16 @@ pub(crate) fn beneath(url: &str, pattern: &str) -> miette::Result<Vec<Entry>> {
 	)
 }
 
-pub(crate) fn biggest(url: &str, ext: &str) -> miette::Result<Entry> {
-	list(url)?
+pub(crate) fn biggest(run: &dyn Run, url: &str, ext: &str) -> miette::Result<Entry> {
+	list(run, url)?
 		.into_iter()
 		.filter(|entry| entry.name.ends_with(ext))
 		.max_by_key(|entry| entry.size)
 		.ok_or_else(|| miette!("no {ext} inside {url}"))
 }
 
-fn listed(argument: &[&str], url: &str) -> miette::Result<Vec<Entry>> {
-	let out = ran(argument, "list", url)?;
+fn listed(run: &dyn Run, argument: &[&str], url: &str) -> miette::Result<Vec<Entry>> {
+	let out = ran(run, argument, "list", url)?;
 
 	Ok(String::from_utf8_lossy(&out)
 		.lines()
@@ -55,7 +57,7 @@ pub(super) fn parse(line: &str) -> Option<Entry> {
 	}
 
 	Some(Entry {
-		name: name.to_string(),
+		name: name.to_owned(),
 		size,
 	})
 }

@@ -1,55 +1,18 @@
-use std::{
-	io::{self, Read},
-	os::unix::process::ExitStatusExt as _,
-	process::{ExitStatus, Output},
-};
+use std::{io::Read, os::unix::process::ExitStatusExt as _, process::ExitStatus};
 
 use indicatif::ProgressBar;
 use listen_process::{
-	Call, Run, Running, Stream,
+	Call, Stream,
 	test_support::{Reply, Script, Spawned},
 };
 
-use crate::progress::child::{complaint, follow, rsync, transferred};
+use crate::{
+	progress::child::{complaint, follow, rsync, transferred},
+	test_support::lost::Lost,
+};
 
 const EXIT_ONE: i32 = 1 << 8;
 const HELP: &str = "the transfer resumes where it stopped, run it again";
-
-struct Lost;
-
-struct Gone;
-
-impl Run for Lost {
-	fn output(&self, _: &Call) -> io::Result<Output> {
-		Err(io::Error::other("lost"))
-	}
-
-	fn spawn(&self, _: &Call) -> io::Result<Box<dyn Running>> {
-		Ok(Box::new(Gone))
-	}
-
-	fn status(&self, _: &Call) -> io::Result<ExitStatus> {
-		Err(io::Error::other("lost"))
-	}
-}
-
-impl Running for Gone {
-	fn stderr(&mut self) -> Option<Box<dyn Read + Send>> {
-		None
-	}
-
-	fn stdin(&mut self) -> Option<Box<dyn io::Write + Send>> {
-		None
-	}
-
-	fn stdout(&mut self) -> Option<Box<dyn Read + Send>> {
-		None
-	}
-
-	fn wait(&mut self) -> io::Result<ExitStatus> {
-		Err(io::Error::other("lost"))
-	}
-}
 
 fn spawned(status: i32, stdout: &[u8], stderr: &[u8]) -> Reply {
 	Reply::Spawn(Spawned {

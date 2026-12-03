@@ -1,16 +1,21 @@
+use std::io::Write;
+
 use console::style;
-use listen_terminal::Complaint;
 
 use crate::progress;
 
-pub(crate) fn listed<T>(read: miette::Result<T>, keeping: &str) -> miette::Result<Option<T>> {
+pub(crate) fn listed<T>(
+	err: &mut dyn Write,
+	read: miette::Result<T>,
+	keeping: &str,
+) -> miette::Result<Option<T>> {
 	match read {
-		Ok(read) => Ok(Some(read)),
-		Err(e) => {
+		Ok(published) => Ok(Some(published)),
+		Err(error) => {
 			progress::say(
-				&mut Complaint,
+				err,
 				format!(
-					"{}\n{e:?}",
+					"{}\n{error:?}",
 					style(format!("cannot read what is published, keeping {keeping}")).dim()
 				),
 			)?;

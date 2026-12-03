@@ -30,7 +30,7 @@ pub(crate) fn run(
 	pending: &[Pending],
 	decide: &dyn Decide,
 ) -> miette::Result<()> {
-	let root = dump::root()?;
+	let root = dump::root(&listen_cache::root()?)?;
 	let work = work::open(dir, meta.covered())?;
 	let mut reach = work::reach(&work, meta);
 

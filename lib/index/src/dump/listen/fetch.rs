@@ -6,6 +6,7 @@ use std::{
 use console::style;
 use indicatif::ProgressBar;
 use listen_clock::Wall;
+use listen_process::System;
 use listen_terminal::Complaint;
 use miette::{IntoDiagnostic, WrapErr, miette};
 
@@ -40,7 +41,7 @@ pub(crate) fn fetch_named(
 	decide: &dyn Decide,
 ) -> miette::Result<Option<Listen>> {
 	let url = format!("{host}/{MODULE}/{dump}/", host = rsync::HOST);
-	let archive = rsync::biggest(&url, EXT)?;
+	let archive = rsync::biggest(&System, &url, EXT)?;
 	let tar = root.join(&archive.name);
 
 	progress::say(
@@ -75,10 +76,22 @@ pub(crate) fn fetch_named(
 	let board = Board::of(&Wall, &stage::LISTEN, &archive.size)?;
 
 	board.run(Stage::Download, |bar| {
-		rsync::pull(&format!("{url}{name}", name = archive.name), &tar, bar)
+		rsync::pull(
+			&System,
+			&format!("{url}{name}", name = archive.name),
+			&tar,
+			bar,
+		)
 	})?;
 	board.run(Stage::Verify, |_| {
-		rsync::checked(&url, root, &rsync::checksum(&archive.name))
+		rsync::checked(
+			&System,
+			&mut Complaint,
+			keep::requested(),
+			&url,
+			root,
+			&rsync::checksum(&archive.name),
+		)
 	})?;
 
 	let dir = board.run(Stage::Unpack, |bar| unpack(&tar, root, bar))?;

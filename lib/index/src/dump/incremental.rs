@@ -4,6 +4,7 @@ use std::{
 };
 
 use indicatif::ProgressBar;
+use listen_process::System;
 use listen_terminal::Complaint;
 use miette::{IntoDiagnostic, WrapErr, miette};
 
@@ -46,7 +47,7 @@ pub(super) fn pending(covered: &str, through: Option<u32>) -> miette::Result<Vec
 	let url = format!("{host}/{MODULE}/", host = rsync::HOST);
 
 	Ok(chained(
-		&rsync::beneath(&url, &format!("{ARCHIVE}*{SUFFIX}{EXT}"))?,
+		&rsync::beneath(&System, &url, &format!("{ARCHIVE}*{SUFFIX}{EXT}"))?,
 		reached,
 		through,
 	))
@@ -96,11 +97,19 @@ pub(super) fn pull(
 	let url = url(&pending.name);
 
 	rsync::pull(
+		&System,
 		&format!("{url}{archive}", archive = pending.archive),
 		&root.join(&pending.archive),
 		downloading,
 	)?;
-	rsync::checked(&url, root, &rsync::checksum(&pending.archive))?;
+	rsync::checked(
+		&System,
+		&mut Complaint,
+		keep::requested(),
+		&url,
+		root,
+		&rsync::checksum(&pending.archive),
+	)?;
 	verifying.inc(1);
 
 	Ok(())

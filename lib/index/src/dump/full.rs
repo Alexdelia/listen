@@ -1,5 +1,7 @@
 use std::io::Write;
 
+use listen_cache as cache;
+
 use crate::decide::Decide;
 
 use super::{
@@ -18,7 +20,7 @@ const HOLED: Offer = Offer {
 };
 
 pub(crate) fn listen(decide: &dyn Decide) -> miette::Result<Listen> {
-	let root = root()?;
+	let root = root(&cache::root()?)?;
 
 	match listen::find(&root)? {
 		Some(listen) => Ok(listen),
@@ -27,7 +29,7 @@ pub(crate) fn listen(decide: &dyn Decide) -> miette::Result<Listen> {
 }
 
 pub(crate) fn unpacked() -> miette::Result<Option<Listen>> {
-	listen::find(&root()?)
+	listen::find(&root(&cache::root()?)?)
 }
 
 pub(crate) fn discard(err: &mut dyn Write, listen: &Listen, keep: bool) -> miette::Result<()> {
@@ -35,7 +37,7 @@ pub(crate) fn discard(err: &mut dyn Write, listen: &Listen, keep: bool) -> miett
 }
 
 pub(crate) fn repairable(baseline: &str) -> miette::Result<Option<String>> {
-	let root = root()?;
+	let root = root(&cache::root()?)?;
 
 	let Some(dump) = listen::newer_than(baseline)? else {
 		return Ok(None);
@@ -49,7 +51,7 @@ pub(crate) fn repairable(baseline: &str) -> miette::Result<Option<String>> {
 }
 
 pub(crate) fn repair(dump: &str, decide: &dyn Decide) -> miette::Result<Option<Listen>> {
-	let root = root()?;
+	let root = root(&cache::root()?)?;
 	let taken = listen::fetch_named(&root, dump, &HOLED, decide)?;
 
 	if taken.is_none() {

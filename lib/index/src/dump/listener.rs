@@ -1,6 +1,7 @@
 use std::io::{BufRead, BufReader, Read};
 
 use listen_clock::Wall;
+use listen_process::System;
 use miette::{IntoDiagnostic, miette};
 use serde::Deserialize;
 
@@ -85,10 +86,11 @@ pub(super) fn unread(published: &Published, past: Option<u64>) -> bool {
 fn latest() -> miette::Result<Vec<Published>> {
 	let url = format!("{host}/{MODULE}/", host = rsync::HOST);
 
-	let mut found: Vec<Published> = rsync::beneath(&url, &format!("{ARCHIVE}*{SUFFIX}{EXT}"))?
-		.iter()
-		.filter_map(published_of)
-		.collect();
+	let mut found: Vec<Published> =
+		rsync::beneath(&System, &url, &format!("{ARCHIVE}*{SUFFIX}{EXT}"))?
+			.iter()
+			.filter_map(published_of)
+			.collect();
 
 	found.sort_by_key(|published| std::cmp::Reverse(published.reach));
 	found.truncate(AT_MOST);

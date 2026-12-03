@@ -39,7 +39,8 @@ pub fn fresh(
 		return Ok(());
 	}
 
-	let Some(pending) = dump::listed(dump::pending(reached, through), STANDING)? else {
+	let Some(pending) = dump::listed(&mut Complaint, dump::pending(reached, through), STANDING)?
+	else {
 		return Ok(());
 	};
 	let pending: Vec<&Pending> = pending.iter().collect();
@@ -48,7 +49,7 @@ pub fn fresh(
 		return Ok(());
 	}
 
-	let root = dump::root()?;
+	let root = dump::root(&listen_cache::root()?)?;
 	dump::room(&root, &pending, dump::AT_ONCE)?;
 
 	fold::run(

@@ -1,3 +1,5 @@
+use listen_process::System;
+
 use super::super::{rsync, stamp};
 
 pub(super) const MODULE: &str = "listenbrainz/fullexport";
@@ -11,7 +13,7 @@ pub(crate) fn newer_than(baseline: &str) -> miette::Result<Option<String>> {
 }
 
 pub(super) fn newest() -> miette::Result<Option<String>> {
-	let published = rsync::list(&format!("{host}/{MODULE}/", host = rsync::HOST))?;
+	let published = rsync::list(&System, &format!("{host}/{MODULE}/", host = rsync::HOST))?;
 
 	Ok(newest_of(published.into_iter().map(|entry| entry.name)))
 }

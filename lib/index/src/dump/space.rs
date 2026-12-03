@@ -1,6 +1,7 @@
 use std::{fs, path::Path};
 
 use miette::miette;
+use rustix::fs::statvfs;
 
 use super::super::progress;
 
@@ -26,9 +27,9 @@ fn resumed(archive: &Path) -> u64 {
 }
 
 pub(super) fn free(dir: &Path) -> miette::Result<u64> {
-	let stat = rustix::fs::statvfs(dir).map_err(|e| {
+	let stat = statvfs(dir).map_err(|reason| {
 		miette!(
-			"could not measure the free space of {dir}\n{e}",
+			"could not measure the free space of {dir}\n{reason}",
 			dir = dir.display()
 		)
 	})?;
