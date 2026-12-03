@@ -1,4 +1,4 @@
-use listen_index::own;
+use listen_index::{keep, own};
 
 use super::{
 	super::{cache, fetch::Listen},
@@ -11,11 +11,11 @@ pub(super) fn scanned(username: &str, carried: Option<Carried>) -> miette::Resul
 	say::reading();
 
 	let Some(own) = own::played(
-		&own::Source {
+		&listen_index::Source {
 			cache: &listen_cache::root()?,
 			clock: &listen_clock::Wall,
-			keep: own::keep_requested(),
-			over: own::OVER,
+			keep: keep::requested(),
+			over: listen_index::OVER,
 			run: &listen_process::System,
 		},
 		&mut listen_terminal::Complaint,

@@ -1,6 +1,5 @@
-use std::{fs, path::Path};
+use std::{fs, io::Write, path::Path};
 
-use listen_terminal::Complaint;
 use miette::{IntoDiagnostic as _, WrapErr as _};
 
 use super::keep;
@@ -9,12 +8,14 @@ pub(super) const EXT: &str = "writing";
 
 pub(super) fn write(
 	into: &Path,
+	keep: bool,
+	err: &mut dyn Write,
 	produce: impl FnOnce(&Path) -> miette::Result<()>,
 ) -> miette::Result<()> {
 	let partial = into.with_extension(EXT);
 
 	if let Err(failure) = produce(&partial) {
-		drop(keep::discard(&mut Complaint, &partial, keep::requested()));
+		drop(keep::discard(err, &partial, keep));
 		return Err(failure);
 	}
 

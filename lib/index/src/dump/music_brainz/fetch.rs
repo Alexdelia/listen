@@ -44,7 +44,7 @@ pub(super) fn fetched(
 	})?;
 
 	let table = board.run(Stage::Unpack, |bar| unpack(run, root, bar))?;
-	board.run(Stage::Relation, |_| load(&table, link))?;
+	board.run(Stage::Relation, |_| load(&table, link, keep, err))?;
 
 	keep::discard(err, &archive::path(root), keep)?;
 	keep::discard(err, &table, keep)

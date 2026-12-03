@@ -1728,7 +1728,6 @@ dependencies = [
  "listen_cache",
  "listen_clock",
  "listen_process",
- "listen_terminal",
  "miette",
  "rustix 1.1.4",
  "serde",

@@ -36,7 +36,16 @@ fn a_step_writes_what_its_query_selects() {
 	let clock = Manual::at(SystemTime::UNIX_EPOCH);
 	let board = Board::of(&clock, &[Stage], &()).unwrap();
 
-	step(&db(), &board, Stage, &into, "select 1 as one").unwrap();
+	step(
+		&db(),
+		&board,
+		Stage,
+		&into,
+		"select 1 as one",
+		false,
+		&mut Vec::new(),
+	)
+	.unwrap();
 
 	assert!(into.exists());
 	fs::remove_dir_all(&dir).unwrap();
@@ -49,9 +58,27 @@ fn a_step_that_was_already_written_is_not_written_again() {
 	let clock = Manual::at(SystemTime::UNIX_EPOCH);
 	let board = Board::of(&clock, &[Stage], &()).unwrap();
 	let db = db();
-	step(&db, &board, Stage, &into, "select 1 as one").unwrap();
+	step(
+		&db,
+		&board,
+		Stage,
+		&into,
+		"select 1 as one",
+		false,
+		&mut Vec::new(),
+	)
+	.unwrap();
 
-	step(&db, &board, Stage, &into, "select nonexistent_column").unwrap();
+	step(
+		&db,
+		&board,
+		Stage,
+		&into,
+		"select nonexistent_column",
+		false,
+		&mut Vec::new(),
+	)
+	.unwrap();
 
 	assert!(into.exists());
 	fs::remove_dir_all(&dir).unwrap();
@@ -64,7 +91,16 @@ fn a_step_whose_query_fails_fails() {
 	let clock = Manual::at(SystemTime::UNIX_EPOCH);
 	let board = Board::of(&clock, &[Stage], &()).unwrap();
 
-	let failed = step(&db(), &board, Stage, &into, "select nonexistent_column").unwrap_err();
+	let failed = step(
+		&db(),
+		&board,
+		Stage,
+		&into,
+		"select nonexistent_column",
+		false,
+		&mut Vec::new(),
+	)
+	.unwrap_err();
 
 	assert!(
 		failed.to_string().contains("nonexistent_column"),
@@ -82,9 +118,15 @@ fn a_bucketed_part_writes_one_shard_per_bucket() {
 	let clock = Manual::at(SystemTime::UNIX_EPOCH);
 	let board = Board::of(&clock, &[Stage], &()).unwrap();
 
-	bucketed(&db(), &board, Stage, &into, &|bucket| {
-		format!("select {bucket} as bucket")
-	})
+	bucketed(
+		&db(),
+		&board,
+		Stage,
+		&into,
+		&|bucket| format!("select {bucket} as bucket"),
+		false,
+		&mut Vec::new(),
+	)
 	.unwrap();
 
 	for bucket in 0..BUCKET {
@@ -100,14 +142,26 @@ fn a_bucketed_part_leaves_the_shards_it_already_wrote_alone() {
 	let clock = Manual::at(SystemTime::UNIX_EPOCH);
 	let board = Board::of(&clock, &[Stage], &()).unwrap();
 	let db = db();
-	bucketed(&db, &board, Stage, &into, &|bucket| {
-		format!("select {bucket} as bucket")
-	})
+	bucketed(
+		&db,
+		&board,
+		Stage,
+		&into,
+		&|bucket| format!("select {bucket} as bucket"),
+		false,
+		&mut Vec::new(),
+	)
 	.unwrap();
 
-	bucketed(&db, &board, Stage, &into, &|_| {
-		"select nonexistent_column".to_owned()
-	})
+	bucketed(
+		&db,
+		&board,
+		Stage,
+		&into,
+		&|_| "select nonexistent_column".to_owned(),
+		false,
+		&mut Vec::new(),
+	)
 	.unwrap();
 
 	fs::remove_dir_all(&dir).unwrap();
@@ -121,9 +175,15 @@ fn a_bucketed_part_whose_directory_cannot_be_created_says_where() {
 	let clock = Manual::at(SystemTime::UNIX_EPOCH);
 	let board = Board::of(&clock, &[Stage], &()).unwrap();
 
-	let failed = bucketed(&db(), &board, Stage, &file.join("listen"), &|_| {
-		"select 1 as one".to_owned()
-	})
+	let failed = bucketed(
+		&db(),
+		&board,
+		Stage,
+		&file.join("listen"),
+		&|_| "select 1 as one".to_owned(),
+		false,
+		&mut Vec::new(),
+	)
 	.unwrap_err();
 
 	assert_eq!(
@@ -139,9 +199,15 @@ fn a_bucketed_part_whose_query_fails_fails() {
 	let clock = Manual::at(SystemTime::UNIX_EPOCH);
 	let board = Board::of(&clock, &[Stage], &()).unwrap();
 
-	let failed = bucketed(&db(), &board, Stage, &dir.join("listen"), &|_| {
-		"select nonexistent_column".to_owned()
-	})
+	let failed = bucketed(
+		&db(),
+		&board,
+		Stage,
+		&dir.join("listen"),
+		&|_| "select nonexistent_column".to_owned(),
+		false,
+		&mut Vec::new(),
+	)
 	.unwrap_err();
 
 	assert!(

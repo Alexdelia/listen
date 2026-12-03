@@ -1,5 +1,7 @@
 mod artist;
 mod chain;
+#[cfg(test)]
+mod chain_test;
 mod delta;
 #[cfg(test)]
 mod delta_test;
@@ -25,7 +27,7 @@ mod stage;
 #[cfg(test)]
 mod stage_test;
 #[cfg(test)]
-mod test_support;
+pub(crate) mod test_support;
 mod user_listen;
 #[cfg(test)]
 mod user_listen_test;

@@ -1,27 +1,14 @@
 use std::path::Path;
 
-use crate::dump::Listen;
+use crate::{
+	dump::Listen,
+	test_support::listen_dump::{self, DECLARED, OTHER_RECORDING, OWN, dump, listen},
+};
 
-use super::dump::{DECLARED, DUMP, OTHER_RECORDING, OWN, POOL_USER, SHARED, dump, listen};
+pub(crate) const DUMP: &str = "20260712-000004";
 
 pub(crate) fn whole(dir: &Path) -> Listen {
-	let mut row = Vec::new();
-	for recording in 0..DECLARED {
-		row.push(listen(OWN, recording, 5));
-	}
-	for recording in DECLARED..DECLARED + OTHER_RECORDING {
-		row.push(listen(OWN, recording, 3));
-	}
-	for user in OWN + 1..OWN + 1 + POOL_USER {
-		for recording in 0..SHARED {
-			row.push(listen(user, recording, 4));
-		}
-		for recording in DECLARED..DECLARED + OTHER_RECORDING {
-			row.push(listen(user, recording, 3));
-		}
-	}
-
-	dump(dir, DUMP, &row)
+	listen_dump::whole(dir, DUMP)
 }
 
 pub(in crate::build) fn nobody_declared(dir: &Path) -> Listen {

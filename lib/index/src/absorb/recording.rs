@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::{io::Write, path::PathBuf};
 
 use super::{
 	super::{board::Board, index::layout::RECORDING, part},
@@ -10,6 +10,8 @@ pub(super) fn of(
 	db: &duckdb::Connection,
 	board: &Board<'_, Stage>,
 	merge: &Merge,
+	keep: bool,
+	err: &mut dyn Write,
 ) -> miette::Result<PathBuf> {
 	let into = merge.into.join(RECORDING);
 
@@ -43,6 +45,8 @@ from fresh f
 			held = merge.index.join(RECORDING).display(),
 			library = work::read(&merge.work, LIBRARY)
 		),
+		keep,
+		err,
 	)?;
 
 	Ok(into)

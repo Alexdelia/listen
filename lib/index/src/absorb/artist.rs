@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::{io::Write, path::Path};
 
 use super::{
 	super::{board::Board, index::layout::RECORDING_ARTIST, part},
@@ -11,6 +11,8 @@ pub(super) fn of(
 	board: &Board<'_, Stage>,
 	merge: &Merge,
 	recording: &Path,
+	keep: bool,
+	err: &mut dyn Write,
 ) -> miette::Result<()> {
 	part::step(
 		db,
@@ -32,5 +34,7 @@ from (
 			artist = work::read(&merge.work, ARTIST),
 			recording = recording.display()
 		),
+		keep,
+		err,
 	)
 }

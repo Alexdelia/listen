@@ -1,4 +1,4 @@
-use std::{fs, path::Path};
+use std::{fs, io::Write, path::Path};
 
 use miette::{IntoDiagnostic as _, WrapErr as _};
 
@@ -11,14 +11,32 @@ pub(super) fn fold(
 	db: &duckdb::Connection,
 	work: &Path,
 	incremental: &Incremental,
+	keep: bool,
+	err: &mut dyn Write,
 ) -> miette::Result<()> {
 	let Some(held) = shard::held(&incremental.dir)? else {
 		return Ok(());
 	};
 	let shard = shard::quoted(&held.path);
 
-	kept(db, work, LIBRARY, &incremental.name, &play::counted(&shard))?;
-	kept(db, work, ARTIST, &incremental.name, &artist(&shard))
+	kept(
+		db,
+		work,
+		LIBRARY,
+		&incremental.name,
+		&play::counted(&shard),
+		keep,
+		err,
+	)?;
+	kept(
+		db,
+		work,
+		ARTIST,
+		&incremental.name,
+		&artist(&shard),
+		keep,
+		err,
+	)
 }
 
 fn kept(
@@ -27,6 +45,8 @@ fn kept(
 	of: &str,
 	name: &str,
 	select: &str,
+	keep: bool,
+	err: &mut dyn Write,
 ) -> miette::Result<()> {
 	let dir = work::delta(work, of);
 	fs::create_dir_all(&dir)
@@ -39,7 +59,7 @@ fn kept(
 		return Ok(());
 	}
 
-	query::copy(db, &into, select)
+	query::copy(db, &into, select, keep, err)
 }
 
 fn artist(shard: &str) -> String {

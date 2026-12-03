@@ -24,6 +24,7 @@ fn a_chain_that_folded_nothing_still_records_the_window_it_skipped() {
 		&work,
 		&mut reach,
 		&incremental(&dir, BEFORE_THE_INDEX, &day()),
+		false,
 		&mut Vec::new(),
 	)
 	.unwrap();
@@ -50,7 +51,15 @@ fn a_chain_of_listenless_dumps_still_carries_the_index_through_them() {
 	let db = index::session::of(&work).unwrap();
 	let mut reach = work::reach(&work, &meta);
 
-	taken(&db, &work, &mut reach, &listenless(&dir), &mut Vec::new()).unwrap();
+	taken(
+		&db,
+		&work,
+		&mut reach,
+		&listenless(&dir),
+		false,
+		&mut Vec::new(),
+	)
+	.unwrap();
 
 	assert!(!work::folded(&work, LIBRARY));
 	skipped(&index, &meta, &reach, &mut Vec::new()).unwrap();
@@ -92,6 +101,7 @@ fn a_chain_that_skipped_a_window_says_it_is_recorded_on_the_index() {
 		&opened.work,
 		&mut opened.reach,
 		&incremental(&opened.dir, BEFORE_THE_INDEX, &day()),
+		false,
 		&mut Vec::new(),
 	)
 	.unwrap();
@@ -114,6 +124,7 @@ fn a_chain_of_listenless_dumps_records_its_reach_without_naming_a_window() {
 		&opened.work,
 		&mut opened.reach,
 		&listenless(&opened.dir),
+		false,
 		&mut Vec::new(),
 	)
 	.unwrap();
@@ -133,6 +144,7 @@ fn a_chain_that_cannot_say_nothing_was_absorbed_fails_before_recording_anything(
 		&opened.work,
 		&mut opened.reach,
 		&listenless(&opened.dir),
+		false,
 		&mut Vec::new(),
 	)
 	.unwrap();
@@ -161,6 +173,7 @@ fn a_chain_that_cannot_say_which_window_it_recorded_fails_after_recording_it() {
 		&opened.work,
 		&mut opened.reach,
 		&incremental(&opened.dir, BEFORE_THE_INDEX, &day()),
+		false,
 		&mut Vec::new(),
 	)
 	.unwrap();
@@ -186,6 +199,7 @@ fn an_index_that_cannot_record_what_the_chain_reached_is_named_in_the_error() {
 		&opened.work,
 		&mut opened.reach,
 		&listenless(&opened.dir),
+		false,
 		&mut Vec::new(),
 	)
 	.unwrap();

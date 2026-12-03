@@ -22,7 +22,7 @@ pub(in crate::absorb) fn absorb(
 	let clock = fixed();
 	let board = board(&clock);
 
-	taken(&db, &work, &mut reach, incremental, &mut Vec::new())?;
+	taken(&db, &work, &mut reach, incremental, false, &mut Vec::new())?;
 
 	let held = reach.clone();
 

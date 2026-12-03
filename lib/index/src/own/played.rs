@@ -1,13 +1,12 @@
 use std::io::Write;
 
-use crate::index;
-
 use super::{
 	listened_as::listened_as,
 	scan::{self, Play},
-	source::Source,
 	unpacked::dumped,
 };
+
+use crate::{Source, index};
 
 #[derive(Debug)]
 pub struct Own {

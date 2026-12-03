@@ -14,7 +14,7 @@ const LOW_QUANTILE: f32 = 0.05;
 const CENTER_QUANTILE: f32 = 0.5;
 const HIGH_QUANTILE: f32 = 0.99;
 
-pub(super) fn derive(err: &mut dyn Write, dir: &Path) -> miette::Result<()> {
+pub(super) fn derive(dir: &Path, keep: bool, err: &mut dyn Write) -> miette::Result<()> {
 	if !index::predates_stat(dir) {
 		return Ok(());
 	}
@@ -38,6 +38,8 @@ pub(super) fn derive(err: &mut dyn Write, dir: &Path) -> miette::Result<()> {
 			"read_parquet('{dir}/{USER_LISTEN}/*.parquet')",
 			dir = dir.display()
 		)),
+		keep,
+		err,
 	)
 }
 

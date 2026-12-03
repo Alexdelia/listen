@@ -1,12 +1,13 @@
 use std::{io::Write, sync::Mutex};
 
 use crate::{
+	Source,
 	board::Board,
 	dump::{self, Pending, Shared},
 	index,
 };
 
-use super::{Fold, bar::Started, source::Source, stage, taken::taken};
+use super::{Fold, bar::Started, stage, taken::taken};
 
 pub(super) fn run(
 	source: &Source<'_>,

@@ -7,8 +7,7 @@ use crate::{
 	own::{
 		Fold, fresh,
 		test_support::{
-			AAAA, BBBB, OWN, Scripted, WINDOW, first, known, listen, listing, planted, pulled,
-			second,
+			AAAA, BBBB, OWN, WINDOW, first, known, listen, listing, planted, pulled, second,
 		},
 	},
 	test_support::{
@@ -16,6 +15,7 @@ use crate::{
 		refusing::Refusing,
 		reply::{failed, printed},
 		said::said,
+		scripted::Scripted,
 		unable::Unable,
 	},
 };

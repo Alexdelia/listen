@@ -57,7 +57,7 @@ fn an_index_predating_the_listener_count_counts_from_the_listen_it_holds() {
 	scanned(&dir, &LISTEN_LIST);
 	let mut err = Vec::new();
 
-	derive(&mut err, &dir).unwrap();
+	derive(&dir, false, &mut err).unwrap();
 
 	assert_eq!(stored(&dir, REPEATED, "listener"), 2);
 	assert_eq!(stored(&dir, REPEATED, "plays"), 201);
@@ -74,7 +74,7 @@ fn an_index_already_counting_its_listeners_is_left_as_it_is() {
 	fs::write(dir.join(RECORDING_LISTENER), "counted").unwrap();
 	let mut err = Vec::new();
 
-	derive(&mut err, &dir).unwrap();
+	derive(&dir, false, &mut err).unwrap();
 
 	assert_eq!(
 		fs::read_to_string(dir.join(RECORDING_LISTENER)).unwrap(),
@@ -88,7 +88,7 @@ fn a_directory_that_is_no_index_is_left_as_it_is() {
 	let dir = scratch::of("listener", "bare");
 	let mut err = Vec::new();
 
-	derive(&mut err, &dir).unwrap();
+	derive(&dir, false, &mut err).unwrap();
 
 	assert!(!dir.join(RECORDING_LISTENER).exists());
 	assert_eq!(said(&err), "");
@@ -99,7 +99,12 @@ fn a_notice_the_writer_refuses_stops_the_derivation_before_it_writes() {
 	let dir = scratch::of("listener", "refused");
 	scanned(&dir, &LISTEN_LIST);
 
-	let error = derive(&mut Refusing::to_say("predates the listener count"), &dir).unwrap_err();
+	let error = derive(
+		&dir,
+		false,
+		&mut Refusing::to_say("predates the listener count"),
+	)
+	.unwrap_err();
 
 	assert_eq!(
 		error.to_string(),
@@ -114,7 +119,7 @@ fn an_index_whose_session_cannot_spill_is_not_derived() {
 	scanned(&dir, &LISTEN_LIST);
 	fs::write(dir.join("spill"), "a file").unwrap();
 
-	let error = derive(&mut Vec::new(), &dir).unwrap_err();
+	let error = derive(&dir, false, &mut Vec::new()).unwrap_err();
 
 	assert_eq!(
 		error.to_string(),
@@ -128,7 +133,7 @@ fn listens_that_cannot_be_read_leave_the_index_without_its_listener_count() {
 	scanned(&dir, &LISTEN_LIST);
 	fs::write(dir.join(USER_LISTEN).join(shard(3)), "not parquet").unwrap();
 
-	drop(derive(&mut Vec::new(), &dir).unwrap_err());
+	drop(derive(&dir, false, &mut Vec::new()).unwrap_err());
 
 	assert!(!dir.join(RECORDING_LISTENER).exists());
 }

@@ -30,13 +30,21 @@ pub(crate) fn run(
 
 	announce(err, declared.len())?;
 
-	let scan = Scan::of(&work, &dump.dir, clock, err)?;
+	let scan = Scan::of(&work, &dump.dir, clock, keep, &mut *err)?;
 
 	let library = prepared(&scan, declared)?;
 
 	let (recording, pool) = parallel::both(
 		|| recording::of(&scan, &work, &library),
-		|| pool::of(&scan, &library, declared.len(), listener, err),
+		|| {
+			pool::of(
+				&scan,
+				&library,
+				declared.len(),
+				listener,
+				&mut scan.shared(),
+			)
+		},
 	)?;
 
 	work::exclude(&work, pool.own)?;

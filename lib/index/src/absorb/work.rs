@@ -1,5 +1,6 @@
 use std::{
 	fs,
+	io::Write,
 	path::{Path, PathBuf},
 };
 
@@ -58,11 +59,16 @@ pub(super) fn reach(work: &Path, meta: &Meta) -> Reach {
 	})
 }
 
-pub(super) fn reached(work: &Path, reach: &Reach) -> miette::Result<()> {
+pub(super) fn reached(
+	work: &Path,
+	reach: &Reach,
+	keep: bool,
+	err: &mut dyn Write,
+) -> miette::Result<()> {
 	serde_json::to_string(reach)
 		.into_diagnostic()
 		.map_or_else(Err, |content| {
-			partial::write(&work.join(REACH), |partial| {
+			partial::write(&work.join(REACH), keep, err, |partial| {
 				fs::write(partial, &content)
 					.into_diagnostic()
 					.wrap_err_with(|| format!("cannot write {}", partial.display()))

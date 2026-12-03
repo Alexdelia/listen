@@ -9,10 +9,9 @@ use crate::{
 	test_support::scratch,
 };
 
-pub(in crate::dump) const ARCHIVE: &str = "listens.tar";
+pub(in crate::dump) use crate::test_support::full_dump::{ARCHIVE, DUMP, SIZE};
+
 pub(in crate::dump) const CHECKSUM: &str = "listens.tar.sha256";
-pub(in crate::dump) const DUMP: &str = "listenbrainz-dump-2593-20260712-000004-full";
-pub(in crate::dump) const SIZE: u64 = 2048;
 pub(in crate::dump) const STAMP_VALUE: &str = "20260712-000004";
 const INSIDE: &str = "listenbrainz-listens-dump";
 

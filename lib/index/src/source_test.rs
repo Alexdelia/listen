@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use crate::own::{OVER, Source, test_support::Scripted};
+use crate::{OVER, Source, test_support::scripted::Scripted};
 
 #[test]
 fn a_source_shows_where_it_reads_and_not_what_it_reads_through() {

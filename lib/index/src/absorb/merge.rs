@@ -26,11 +26,11 @@ pub(super) fn merge(
 
 	let merge = work::merging(held.index, held.work, &reach.covered)?;
 
-	let recording = recording::of(db, board, &merge)?;
-	artist::of(db, board, &merge, &recording)?;
-	let row = user_listen::of(db, board, &merge, &recording)?;
-	recording_listener::of(db, board, &merge)?;
-	let user = user_stat::of(db, board, &merge)?;
+	let recording = recording::of(db, board, &merge, keep, err)?;
+	artist::of(db, board, &merge, &recording, keep, err)?;
+	let row = user_listen::of(db, board, &merge, &recording, keep, err)?;
+	recording_listener::of(db, board, &merge, keep, err)?;
+	let user = user_stat::of(db, board, &merge, keep, err)?;
 
 	let meta = Meta {
 		built: today(clock),

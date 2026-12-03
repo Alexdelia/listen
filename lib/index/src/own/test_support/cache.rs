@@ -4,12 +4,6 @@ use crate::index::{self, test_support::meta};
 
 use super::{listen::Listen, shard::plant};
 
-pub(in crate::own) fn known(cache: &Path, name: &str, id: u32) {
-	let dir = cache.join("listener");
-	fs::create_dir_all(&dir).unwrap();
-	fs::write(dir.join(format!("{name}.json")), format!("{{\"id\":{id}}}")).unwrap();
-}
-
 pub(in crate::own) fn indexed(cache: &Path) {
 	let dir = index::dir(cache);
 	fs::create_dir_all(&dir).unwrap();

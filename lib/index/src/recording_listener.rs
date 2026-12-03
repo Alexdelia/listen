@@ -21,7 +21,7 @@ group by 1
 	)
 }
 
-pub(super) fn derive(err: &mut dyn Write, dir: &Path) -> miette::Result<()> {
+pub(super) fn derive(dir: &Path, keep: bool, err: &mut dyn Write) -> miette::Result<()> {
 	if !index::predates_listener(dir) {
 		return Ok(());
 	}
@@ -35,5 +35,5 @@ pub(super) fn derive(err: &mut dyn Write, dir: &Path) -> miette::Result<()> {
 
 	let db = index::session::of(dir)?;
 
-	query::copy(&db, &dir.join(RECORDING_LISTENER), &counted(dir))
+	query::copy(&db, &dir.join(RECORDING_LISTENER), &counted(dir), keep, err)
 }

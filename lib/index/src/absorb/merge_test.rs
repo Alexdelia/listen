@@ -87,17 +87,19 @@ fn a_merge_left_half_done_is_redone_over_a_dump_folded_after_it() {
 		&work,
 		&mut reach,
 		&incremental(&dir, BUILT, &day()),
+		false,
 		&mut Vec::new(),
 	)
 	.unwrap();
 	let staged = work::merging(&index, &work, &reach.covered).unwrap();
-	drop(recording::of(&db, &board, &staged).unwrap());
+	drop(recording::of(&db, &board, &staged, false, &mut Vec::new()).unwrap());
 
 	taken(
 		&db,
 		&work,
 		&mut reach,
 		&following(&dir, &morrow()),
+		false,
 		&mut Vec::new(),
 	)
 	.unwrap();

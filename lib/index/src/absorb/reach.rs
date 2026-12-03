@@ -17,13 +17,12 @@ pub(super) fn taken(
 	work: &Path,
 	reach: &mut Reach,
 	incremental: &Incremental,
+	keep: bool,
 	err: &mut dyn Write,
 ) -> miette::Result<()> {
-	walked(db, work, reach, incremental, err)?;
-
+	walked(db, work, reach, incremental, keep, err)?;
 	reach.through = Some(incremental.number);
-
-	work::reached(work, reach)
+	work::reached(work, reach, keep, err)
 }
 
 fn walked(
@@ -31,6 +30,7 @@ fn walked(
 	work: &Path,
 	reach: &mut Reach,
 	incremental: &Incremental,
+	keep: bool,
 	err: &mut dyn Write,
 ) -> miette::Result<()> {
 	let covered = dump::reach(&reach.covered)?;
@@ -44,7 +44,7 @@ fn walked(
 		lost(reach, &incremental.start, err)?;
 	}
 
-	delta::fold(db, work, incremental)?;
+	delta::fold(db, work, incremental, keep, err)?;
 
 	reach.covered.clone_from(&incremental.end);
 	reach.absorbed = reach.absorbed.saturating_add(1);

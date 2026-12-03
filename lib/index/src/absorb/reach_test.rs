@@ -73,7 +73,7 @@ fn absorbing_the_same_dump_again_never_counts_it_twice() {
 	let mut reach = work::reach(&work, &absorbed);
 	let again = incremental(&dir, BUILT, &day());
 
-	taken(&db, &work, &mut reach, &again, &mut Vec::new()).unwrap();
+	taken(&db, &work, &mut reach, &again, false, &mut Vec::new()).unwrap();
 
 	assert_eq!(
 		reach.absorbed, 0,
@@ -102,6 +102,7 @@ fn a_dump_leaving_a_hole_says_which_window_nobody_published() {
 		&opened.work,
 		&mut opened.reach,
 		&incremental(&opened.dir, AFTER_A_HOLE, &day()),
+		false,
 		&mut out,
 	)
 	.unwrap();
@@ -126,6 +127,7 @@ fn a_dump_reaching_back_says_it_is_skipped_and_names_the_window_it_leaves() {
 		&opened.work,
 		&mut opened.reach,
 		&skipped,
+		false,
 		&mut out,
 	)
 	.unwrap();
@@ -151,6 +153,7 @@ fn a_dump_that_adjoins_the_index_says_nothing() {
 		&opened.work,
 		&mut opened.reach,
 		&incremental(&opened.dir, BUILT, &day()),
+		false,
 		&mut out,
 	)
 	.unwrap();
@@ -169,6 +172,7 @@ fn an_index_reaching_a_timestamp_nobody_can_read_folds_nothing() {
 		&opened.work,
 		&mut opened.reach,
 		&incremental(&opened.dir, BUILT, &day()),
+		false,
 		&mut Vec::new(),
 	)
 	.unwrap_err();
@@ -186,6 +190,7 @@ fn a_dump_starting_at_a_timestamp_nobody_can_read_folds_nothing() {
 		&opened.work,
 		&mut opened.reach,
 		&incremental(&opened.dir, "whenever", &day()),
+		false,
 		&mut Vec::new(),
 	)
 	.unwrap_err();
@@ -206,6 +211,7 @@ fn a_dump_reaching_back_and_ending_at_a_timestamp_nobody_can_read_stops_after_sa
 		&opened.work,
 		&mut opened.reach,
 		&skipped,
+		false,
 		&mut out,
 	)
 	.unwrap_err();
@@ -224,6 +230,7 @@ fn a_hole_that_cannot_be_said_stops_the_fold() {
 		&opened.work,
 		&mut opened.reach,
 		&incremental(&opened.dir, AFTER_A_HOLE, &day()),
+		false,
 		&mut Refusing::to_say("nothing published covers"),
 	)
 	.unwrap_err();
@@ -245,6 +252,7 @@ fn a_skip_that_cannot_be_said_stops_the_fold() {
 		&opened.work,
 		&mut opened.reach,
 		&incremental(&opened.dir, BEFORE_THE_INDEX, &day()),
+		false,
 		&mut Refusing::to_say("reaches back"),
 	)
 	.unwrap_err();
@@ -263,6 +271,7 @@ fn a_hole_left_by_a_skip_that_cannot_be_said_stops_the_fold() {
 		&opened.work,
 		&mut opened.reach,
 		&incremental(&opened.dir, BEFORE_THE_INDEX, &day()),
+		false,
 		&mut Refusing::to_say("nothing published covers"),
 	)
 	.unwrap_err();

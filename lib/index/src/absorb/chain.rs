@@ -1,13 +1,10 @@
-use std::path::Path;
-
-use listen_process::System;
-use listen_terminal::Complaint;
+use std::{io::Write, path::Path, sync::Mutex};
 
 use super::{
 	super::{
+		Source,
 		board::Board,
-		dump::{self, Incremental, Pending},
-		keep,
+		dump::{self, Incremental, Pending, Shared},
 	},
 	stage::Stage,
 };
@@ -16,17 +13,20 @@ pub(super) fn each(
 	board: &Board<'_, Stage>,
 	root: &Path,
 	pending: &[&Pending],
-	mut fold: impl FnMut(&Incremental) -> miette::Result<()>,
+	source: &Source<'_>,
+	err: &mut (dyn Write + Send),
+	fold: &mut dyn FnMut(&Incremental, &mut dyn Write) -> miette::Result<()>,
 ) -> miette::Result<()> {
 	let downloading = board.start(Stage::Download)?;
 	let verifying = board.start(Stage::Verify)?;
 	let unpacking = board.start(Stage::Unpack)?;
 	let folding = board.start(Stage::Fold)?;
+	let writer = Mutex::new(err);
 
 	dump::each(
-		&System,
-		&mut Complaint,
-		keep::requested(),
+		source.run,
+		&mut Shared::new(&writer),
+		source.keep,
 		root,
 		pending,
 		&dump::Bar {
@@ -35,6 +35,6 @@ pub(super) fn each(
 			unpacking: &unpacking,
 			folding: &folding,
 		},
-		&mut fold,
+		&mut |incremental| fold(incremental, &mut Shared::new(&writer)),
 	)
 }

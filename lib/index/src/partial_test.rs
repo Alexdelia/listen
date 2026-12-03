@@ -1,10 +1,10 @@
-use std::{cell::RefCell, fs, path::Path};
+use std::{cell::RefCell, fs, io::Write, path::Path};
 
 use miette::{IntoDiagnostic as _, WrapErr as _, miette};
 
 use crate::{
 	partial::{EXT, write},
-	test_support::{locked::Locked, scratch},
+	test_support::{locked::Locked, refusing::Refusing, said::said, scratch},
 };
 
 #[derive(Clone, Copy)]
@@ -27,7 +27,18 @@ fn produced(
 	outcome: Outcome,
 	locked: &RefCell<Option<Locked>>,
 ) -> miette::Result<()> {
-	write(into, |partial| match outcome {
+	said_while_producing(dir, into, outcome, locked, false, &mut Vec::new())
+}
+
+fn said_while_producing(
+	dir: &Path,
+	into: &Path,
+	outcome: Outcome,
+	locked: &RefCell<Option<Locked>>,
+	keep: bool,
+	err: &mut dyn Write,
+) -> miette::Result<()> {
+	write(into, keep, err, |partial| match outcome {
 		Outcome::Half => {
 			written(partial, b"half")?;
 
@@ -94,5 +105,71 @@ fn a_produced_file_that_cannot_be_moved_says_where() {
 		done.unwrap_err().to_string(),
 		format!("cannot move into {}", into.display())
 	);
+	fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_half_written_file_is_kept_and_said_when_asked_to() {
+	let dir = scratch::of("partial", "kept");
+	let into = dir.join("out.parquet");
+	let mut out = Vec::new();
+
+	let done = said_while_producing(
+		&dir,
+		&into,
+		Outcome::Half,
+		&RefCell::new(None),
+		true,
+		&mut out,
+	);
+
+	assert_eq!(done.unwrap_err().to_string(), "interrupted");
+	assert_eq!(fs::read(into.with_extension(EXT)).unwrap(), b"half");
+	assert_eq!(
+		said(&out),
+		format!(
+			"DECLARATIVE_LISTEN_KEEP is set, keeping {}\n",
+			into.with_extension(EXT).display()
+		)
+	);
+	fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_failure_is_still_the_one_reported_when_the_kept_file_cannot_be_said() {
+	let dir = scratch::of("partial", "kept_unsaid");
+	let into = dir.join("out.parquet");
+
+	let done = said_while_producing(
+		&dir,
+		&into,
+		Outcome::Half,
+		&RefCell::new(None),
+		true,
+		&mut Refusing::to_say("keeping"),
+	);
+
+	assert_eq!(done.unwrap_err().to_string(), "interrupted");
+	assert!(into.with_extension(EXT).exists());
+	fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn a_half_written_file_is_removed_without_a_word_when_not_asked_to_keep() {
+	let dir = scratch::of("partial", "removed_unsaid");
+	let into = dir.join("out.parquet");
+	let mut out = Vec::new();
+
+	drop(said_while_producing(
+		&dir,
+		&into,
+		Outcome::Half,
+		&RefCell::new(None),
+		false,
+		&mut out,
+	));
+
+	assert_eq!(said(&out), "");
+	assert!(!into.with_extension(EXT).exists());
 	fs::remove_dir_all(&dir).unwrap();
 }

@@ -56,6 +56,7 @@ pub(in crate::absorb) fn folded(name: &str) -> Opened {
 		&opened.work,
 		&mut opened.reach,
 		&incremental(&opened.dir, BUILT, &day()),
+		false,
 		&mut Vec::new(),
 	)
 	.unwrap();

@@ -1,11 +1,17 @@
-use std::path::Path;
+use std::{io::Write, path::Path};
 
 use miette::IntoDiagnostic as _;
 
 use super::partial;
 
-pub(super) fn copy(db: &duckdb::Connection, into: &Path, select: &str) -> miette::Result<()> {
-	partial::write(into, |partial| {
+pub(super) fn copy(
+	db: &duckdb::Connection,
+	into: &Path,
+	select: &str,
+	keep: bool,
+	err: &mut dyn Write,
+) -> miette::Result<()> {
+	partial::write(into, keep, err, |partial| {
 		db.execute_batch(&format!(
 			"
 copy ({select}) to '{partial}' (format parquet, compression zstd);

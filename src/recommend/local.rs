@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use listen_index as index;
+use listen_index::{self as index, keep};
 
 use miette::miette;
 
@@ -17,19 +17,31 @@ pub(super) struct Local {
 }
 
 pub(super) fn ready() -> bool {
-	index::ready()
+	listen_cache::root().is_ok_and(|cache| index::ready(&cache))
 }
 
 pub(super) fn open(path: &Path) -> miette::Result<Local> {
 	let entry = parse::parse(path)?;
-	let index = index::ensure(&declared::seed(&entry), &ask::Terminal)?;
+	let cache = listen_cache::root()?;
+	let index = index::ensure(
+		&declared::seed(&entry),
+		&index::Source {
+			cache: &cache,
+			clock: &listen_clock::Wall,
+			keep: keep::requested(),
+			over: index::OVER,
+			run: &listen_process::System,
+		},
+		&mut listen_terminal::Complaint,
+		&ask::Terminal,
+	)?;
 
 	Ok(Local { entry, index })
 }
 
 pub(super) fn standing(path: &Path) -> miette::Result<Local> {
 	let entry = parse::parse(path)?;
-	let index = index::standing()?.ok_or_else(|| {
+	let index = index::standing(&listen_cache::root()?)?.ok_or_else(|| {
 		miette!(
 			help = "run once without --json to build or finish it",
 			"no index ready to read as it stands"

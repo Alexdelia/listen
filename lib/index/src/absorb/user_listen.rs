@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::{io::Write, path::Path};
 
 use super::{
 	super::{
@@ -18,12 +18,20 @@ pub(super) fn of(
 	board: &Board<'_, Stage>,
 	merge: &Merge,
 	recording: &Path,
+	keep: bool,
+	err: &mut dyn Write,
 ) -> miette::Result<u64> {
 	let into = merge.into.join(USER_LISTEN);
 
-	part::bucketed(db, board, Stage::Listen, &into, &|bucket| {
-		merged(merge, recording, bucket)
-	})?;
+	part::bucketed(
+		db,
+		board,
+		Stage::Listen,
+		&into,
+		&|bucket| merged(merge, recording, bucket),
+		keep,
+		err,
+	)?;
 
 	query::count(db, &into.join("*.parquet"))
 }

@@ -1,10 +1,9 @@
 use std::{
-	fs,
 	io::Write,
 	path::{Path, PathBuf},
 };
 
-use listen_process::test_support::{Reply, Script};
+use listen_process::test_support::Script;
 use miette::miette;
 
 use crate::{
@@ -18,11 +17,8 @@ use crate::{
 		stage::{MUSIC_BRAINZ, Stage},
 	},
 	test_support::{
-		clock::fixed,
-		refusing::Refusing,
-		reply::{printed, spawned},
-		said::said,
-		scratch,
+		archive::checksummed, clock::fixed, pulled::pulled, refusing::Refusing, reply::spawned,
+		said::said, scratch,
 	},
 };
 
@@ -46,11 +42,7 @@ fn staged(tag: &str) -> (PathBuf, [Pending; 2]) {
 			waiting.archive.trim_end_matches(".tar"),
 			&FILE_LIST,
 		);
-		fs::write(
-			root.join(format!("{}.sha256", waiting.archive)),
-			"0123  archive.tar\n",
-		)
-		.unwrap();
+		checksummed(&root, &waiting.archive);
 	}
 
 	(root, chain)
@@ -61,14 +53,6 @@ fn unarchived(tag: &str) -> (PathBuf, [Pending; 2]) {
 		scratch::of("chain", tag),
 		[pending(FIRST, 1), pending(SECOND, 1)],
 	)
-}
-
-fn pulled() -> Vec<Reply> {
-	vec![
-		spawned(0, "", ""),
-		printed(""),
-		printed("archive.tar: OK\n"),
-	]
 }
 
 fn walked(

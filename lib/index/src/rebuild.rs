@@ -1,51 +1,57 @@
 use std::{cmp::Ordering, io::Write, path::Path};
 
 use console::style;
-use listen_cache::{root, username};
-use listen_clock::{Clock, Wall};
-use listen_process::System;
-use listen_terminal::Complaint;
+use listen_cache::username;
 
 use crate::{
-	Decide, Seed, build,
+	Decide, Seed, Source, build,
 	dump::{self, Listen},
-	index, keep, listener, progress,
+	index, listener, progress,
 };
 
-pub(super) fn named() -> miette::Result<Option<u32>> {
-	let cache = root()?;
-
-	let Some(name) = username::read(&cache)? else {
+pub(super) fn named(source: &Source<'_>, err: &mut dyn Write) -> miette::Result<Option<u32>> {
+	let Some(name) = username::read(source.cache)? else {
 		return Ok(None);
 	};
 
-	listener::of(&System, &Wall, &mut Complaint, dump::OVER, &cache, &name)
+	listener::of(
+		source.run,
+		source.clock,
+		err,
+		source.over,
+		source.cache,
+		&name,
+	)
 }
 
-pub(super) fn to_build_from(dir: &Path, decide: &dyn Decide) -> miette::Result<Option<Listen>> {
+pub(super) fn to_build_from(
+	dir: &Path,
+	source: &Source<'_>,
+	err: &mut dyn Write,
+	decide: &dyn Decide,
+) -> miette::Result<Option<Listen>> {
 	if !index::scanned(dir) {
 		return dump::listen(
-			&System,
-			&Wall,
-			&mut Complaint,
-			keep::requested(),
-			&root()?,
+			source.run,
+			source.clock,
+			err,
+			source.keep,
+			source.cache,
 			decide,
 		)
 		.map(Some);
 	}
 
-	let Some(listen) = dump::unpacked(&root()?)? else {
+	let Some(listen) = dump::unpacked(source.cache)? else {
 		return Ok(None);
 	};
-
 	let built = index::meta::read(dir)?.dump;
 
 	let Some(reason) = worth_rebuilding(dir, &listen, &built) else {
 		return Ok(None);
 	};
 
-	Ok(asked(&listen, &reason, decide, &mut Complaint)?.then_some(listen))
+	Ok(asked(&listen, &reason, decide, err)?.then_some(listen))
 }
 
 pub(super) fn worth_rebuilding(dir: &Path, listen: &Listen, built: &str) -> Option<String> {
@@ -92,11 +98,10 @@ pub(super) fn rebuilt(
 	listen: &Listen,
 	declared: &[Seed],
 	named: Option<u32>,
-	clock: &dyn Clock,
-	keep: bool,
+	source: &Source<'_>,
 	err: &mut (dyn Write + Send),
 ) -> miette::Result<()> {
-	build::run(dir, listen, declared, named, clock, keep, err)?;
+	build::run(dir, listen, declared, named, source.clock, source.keep, err)?;
 
-	dump::discard(err, listen, keep)
+	dump::discard(err, listen, source.keep)
 }

@@ -1,4 +1,4 @@
-use std::path::Path;
+use std::{io::Write, path::Path};
 
 use duckdb::Connection;
 use miette::IntoDiagnostic as _;
@@ -9,11 +9,16 @@ const ARTIST_COLUMN: &str = "['id','gid']";
 const LINK_COLUMN: &str = "['id','link','entity0','entity1']";
 const READ: &str = r"delim='\t', header=false, quote='', escape='', nullstr='\N', all_varchar=true";
 
-pub(super) fn load(table: &Path, link: &Path) -> miette::Result<()> {
+pub(super) fn load(
+	table: &Path,
+	link: &Path,
+	keep: bool,
+	err: &mut dyn Write,
+) -> miette::Result<()> {
 	Connection::open_in_memory()
 		.into_diagnostic()
 		.map_or_else(Err, |db| {
-			partial::write(link, |writing| relate(&db, table, writing))
+			partial::write(link, keep, err, |writing| relate(&db, table, writing))
 		})
 }
 

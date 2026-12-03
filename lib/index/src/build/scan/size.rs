@@ -1,6 +1,7 @@
-use std::{io::Write, num::NonZeroUsize, thread};
+use std::{io::Write, num::NonZeroUsize, path::Path, thread};
 
 use console::style;
+use miette::IntoDiagnostic as _;
 
 use crate::progress;
 
@@ -19,6 +20,21 @@ pub(super) struct Size {
 }
 
 impl Size {
+	pub(super) fn applied(&self, db: &duckdb::Connection, work: &Path) -> miette::Result<()> {
+		db.execute_batch(&format!(
+			"
+set memory_limit='{memory}';
+set threads={thread};
+set temp_directory='{work}/spill';
+set preserve_insertion_order=false;
+",
+			memory = self.limit(),
+			thread = self.thread,
+			work = work.display()
+		))
+		.into_diagnostic()
+	}
+
 	pub(super) fn limit(&self) -> String {
 		format!("{mib}MiB", mib = self.memory.div_euclid(MIB).max(1))
 	}

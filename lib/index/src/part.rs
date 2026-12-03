@@ -1,4 +1,4 @@
-use std::{fs, path::Path};
+use std::{fs, io::Write, path::Path};
 
 use miette::{IntoDiagnostic as _, WrapErr as _};
 
@@ -14,13 +14,15 @@ pub(super) fn step<S>(
 	stage: S,
 	into: &Path,
 	select: &str,
+	keep: bool,
+	err: &mut dyn Write,
 ) -> miette::Result<()>
 where
 	S: Planned,
 {
 	board.run(stage, |bar| {
 		if !query::done(db, into) {
-			query::copy(db, into, select)?;
+			query::copy(db, into, select, keep, err)?;
 		}
 
 		bar.inc(1);
@@ -35,6 +37,8 @@ pub(super) fn bucketed<S>(
 	stage: S,
 	into: &Path,
 	select: &dyn Fn(u32) -> String,
+	keep: bool,
+	err: &mut dyn Write,
 ) -> miette::Result<()>
 where
 	S: Planned,
@@ -48,7 +52,7 @@ where
 			let shard = into.join(index::layout::shard(bucket));
 
 			if !query::done(db, &shard) {
-				query::copy(db, &shard, &select(bucket))?;
+				query::copy(db, &shard, &select(bucket), keep, err)?;
 			}
 
 			bar.inc(1);

@@ -4,7 +4,10 @@ use crate::test_support::clock::INDEX_BUILT_ON;
 
 use super::{
 	Meta,
-	layout::{BUCKET, META, RECORDING, RECORDING_ARTIST, USER_LISTEN, shard},
+	layout::{
+		ARTIST_LINK, BUCKET, META, RECORDING, RECORDING_ARTIST, RECORDING_LISTENER, USER_LISTEN,
+		USER_STAT, shard,
+	},
 };
 
 pub(crate) const BUILT_FROM: &str = "2026-08-21 00:00:03.155180+00:00";
@@ -23,6 +26,23 @@ pub(crate) fn meta() -> Meta {
 		user: 3,
 		user_listen: 5,
 	}
+}
+
+pub(crate) fn complete(dir: &Path) {
+	fs::create_dir_all(dir).unwrap();
+	scanned(dir, &[(OWN, 1, 3)]);
+
+	for part in [
+		RECORDING,
+		RECORDING_ARTIST,
+		RECORDING_LISTENER,
+		USER_STAT,
+		ARTIST_LINK,
+	] {
+		parquet(&dir.join(part));
+	}
+
+	super::meta::write(dir, &meta()).unwrap();
 }
 
 pub(crate) fn parquet(path: &Path) {

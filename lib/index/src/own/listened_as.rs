@@ -1,8 +1,6 @@
 use std::io::Write;
 
-use crate::{index, listener};
-
-use super::source::Source;
+use crate::{Source, index, listener};
 
 pub(super) fn listened_as(
 	source: &Source<'_>,

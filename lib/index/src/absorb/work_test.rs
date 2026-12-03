@@ -61,6 +61,8 @@ fn a_run_that_died_resumes_where_its_last_fold_reached() {
 			}],
 			through: Some(2620),
 		},
+		false,
+		&mut Vec::new(),
 	)
 	.unwrap();
 
@@ -81,7 +83,7 @@ fn a_reach_that_cannot_be_written_names_the_file_it_was_written_to() {
 	let partial = work.join("reach.writing");
 	fs::create_dir_all(&partial).unwrap();
 
-	let failure = reached(&work, &reaching_nothing()).unwrap_err();
+	let failure = reached(&work, &reaching_nothing(), false, &mut Vec::new()).unwrap_err();
 
 	assert_eq!(
 		failure.to_string(),

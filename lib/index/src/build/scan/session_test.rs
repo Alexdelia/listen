@@ -3,7 +3,11 @@ use std::{fs, path::PathBuf};
 use listen_clock::test_support::Manual;
 
 use crate::{
-	build::{scan::Scan, stage::Stage, test_support::whole},
+	build::{
+		scan::Scan,
+		stage::Stage,
+		test_support::{quiet, whole},
+	},
 	index::layout::BUCKET,
 	test_support::{clock::fixed, refusing::Refusing, said::said, scratch},
 };
@@ -14,7 +18,7 @@ fn opened<'clock>(clock: &'clock Manual, name: &str) -> (PathBuf, Scan<'clock>) 
 	fs::create_dir_all(&work).unwrap();
 	let listen = whole(&dir);
 
-	let scan = Scan::of(&work, &listen.dir, clock, &mut Vec::new()).unwrap();
+	let scan = Scan::of(&work, &listen.dir, clock, false, quiet()).unwrap();
 
 	(dir, scan)
 }
@@ -31,9 +35,10 @@ fn a_scan_holds_the_shards_of_the_dump_and_says_how_it_sized_itself() {
 	let clock = fixed();
 	let mut out = Vec::new();
 
-	let scan = Scan::of(&work, &listen.dir, &clock, &mut out).unwrap();
+	let scan = Scan::of(&work, &listen.dir, &clock, false, &mut out).unwrap();
 
 	assert_eq!(scan.work(), work);
+	drop(scan);
 	let said = said(&out);
 	assert!(said.contains(" thread, "), "{said}");
 	assert!(
@@ -48,7 +53,7 @@ fn a_dump_holding_no_shard_cannot_be_scanned() {
 	let empty = dir.join("empty");
 	fs::create_dir_all(&empty).unwrap();
 
-	let failure = Scan::of(&dir.join("work"), &empty, &fixed(), &mut Vec::new())
+	let failure = Scan::of(&dir.join("work"), &empty, &fixed(), false, quiet())
 		.err()
 		.unwrap();
 
@@ -64,9 +69,15 @@ fn a_work_directory_whose_name_holds_a_quote_cannot_be_scanned() {
 	let listen = whole(&dir);
 	let mut out = Vec::new();
 
-	let failure = Scan::of(&dir.join("it's work"), &listen.dir, &fixed(), &mut out)
-		.err()
-		.unwrap();
+	let failure = Scan::of(
+		&dir.join("it's work"),
+		&listen.dir,
+		&fixed(),
+		false,
+		&mut out,
+	)
+	.err()
+	.unwrap();
 
 	assert!(
 		format!("{failure:?}").contains("syntax error"),
@@ -84,6 +95,7 @@ fn a_writer_refusing_the_sizing_stops_the_scan() {
 		&dir.join("work"),
 		&listen.dir,
 		&fixed(),
+		false,
 		&mut Refusing::to_say(" thread, "),
 	)
 	.err()

@@ -1,3 +1,5 @@
+use std::io::Write;
+
 use super::{
 	super::{
 		board::Board,
@@ -15,19 +17,29 @@ pub(super) fn of(
 	db: &duckdb::Connection,
 	board: &Board<'_, Stage>,
 	merge: &Merge,
+	keep: bool,
+	err: &mut dyn Write,
 ) -> miette::Result<u64> {
 	let partial = merge.into.join(STAT);
 
-	part::bucketed(db, board, Stage::Stat, &partial, &|bucket| {
-		user_stat::stat(&format!(
-			"read_parquet('{listen}')",
-			listen = merge
-				.into
-				.join(USER_LISTEN)
-				.join(index::layout::shard(bucket))
-				.display()
-		))
-	})?;
+	part::bucketed(
+		db,
+		board,
+		Stage::Stat,
+		&partial,
+		&|bucket| {
+			user_stat::stat(&format!(
+				"read_parquet('{listen}')",
+				listen = merge
+					.into
+					.join(USER_LISTEN)
+					.join(index::layout::shard(bucket))
+					.display()
+			))
+		},
+		keep,
+		err,
+	)?;
 
 	let into = merge.into.join(USER_STAT);
 
@@ -40,6 +52,8 @@ pub(super) fn of(
 			"select * from read_parquet('{partial}/*.parquet')",
 			partial = partial.display()
 		),
+		keep,
+		err,
 	)?;
 
 	query::count(db, &into)

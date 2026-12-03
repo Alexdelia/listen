@@ -7,7 +7,7 @@ use crate::{
 	listener::{
 		cache::{Named, read, write},
 		lookup::of,
-		test_support::{ID, NAME, REACH, archive_of, line, listed},
+		test_support::{ID, NAME, REACH, archived, line, listed},
 	},
 	test_support::{
 		clock::fixed,
@@ -49,8 +49,8 @@ fn a_name_already_cached_with_its_number_is_never_looked_up_again() {
 #[test]
 fn a_name_found_in_the_latest_dump_is_cached_and_told() {
 	let cache = scratch::of("lookup", "found");
-	let server = Server::answering(200, &archive_of(&line(ID, NAME))).unwrap();
-	let script = Script::new(vec![listed()]);
+	let server = Server::answering(200, &archived(&line(ID, NAME))).unwrap();
+	let script = Script::new(vec![listed(1 << 20)]);
 	let mut err = Vec::new();
 
 	let found = of(&script, &fixed(), &mut err, server.origin(), &cache, NAME).unwrap();
@@ -67,8 +67,8 @@ fn a_name_found_in_the_latest_dump_is_cached_and_told() {
 #[test]
 fn a_name_the_latest_dump_never_heard_of_is_cached_with_what_was_read() {
 	let cache = scratch::of("lookup", "unheard");
-	let server = Server::answering(200, &archive_of(&line(1, "someone"))).unwrap();
-	let script = Script::new(vec![listed()]);
+	let server = Server::answering(200, &archived(&line(1, "someone"))).unwrap();
+	let script = Script::new(vec![listed(1 << 20)]);
 	let mut err = Vec::new();
 
 	let found = of(&script, &fixed(), &mut err, server.origin(), &cache, NAME).unwrap();
@@ -94,8 +94,8 @@ fn a_dump_already_read_for_a_name_is_not_read_again() {
 		},
 	)
 	.unwrap();
-	let server = Server::answering(200, &archive_of(&line(ID, NAME))).unwrap();
-	let script = Script::new(vec![listed()]);
+	let server = Server::answering(200, &archived(&line(ID, NAME))).unwrap();
+	let script = Script::new(vec![listed(1 << 20)]);
 	let mut err = Vec::new();
 
 	let found = of(&script, &fixed(), &mut err, server.origin(), &cache, NAME).unwrap();
@@ -203,8 +203,8 @@ fn a_name_that_cannot_be_cached_stops_the_lookup() {
 #[test]
 fn a_name_found_that_the_writer_refuses_to_tell_is_an_error() {
 	let cache = scratch::of("lookup", "refused_told");
-	let server = Server::answering(200, &archive_of(&line(ID, NAME))).unwrap();
-	let script = Script::new(vec![listed()]);
+	let server = Server::answering(200, &archived(&line(ID, NAME))).unwrap();
+	let script = Script::new(vec![listed(1 << 20)]);
 
 	let error = of(
 		&script,

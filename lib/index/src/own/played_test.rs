@@ -3,9 +3,9 @@ use std::fs;
 use crate::{
 	own::{
 		played::played,
-		test_support::{AAAA, BBBB, OTHER, OWN, Scripted, indexed, known, listen, unpacked},
+		test_support::{AAAA, BBBB, OTHER, OWN, indexed, known, listen, unpacked},
 	},
-	test_support::{refusing::Refusing, reply::printed, said::said},
+	test_support::{refusing::Refusing, reply::printed, said::said, scripted::Scripted},
 };
 
 const NAME: &str = "Alexdelia";

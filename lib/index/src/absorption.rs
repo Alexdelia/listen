@@ -1,16 +1,18 @@
-use std::path::Path;
+use std::{io::Write, path::Path};
 
-use listen_process::System;
-use listen_terminal::Complaint;
+use crate::{Decide, Source, absorb, dump, index, standing::STANDING};
 
-use crate::{Decide, absorb, dump, index, standing::STANDING};
-
-pub(super) fn absorbed(dir: &Path, decide: &dyn Decide) -> miette::Result<()> {
+pub(super) fn absorbed(
+	dir: &Path,
+	source: &Source<'_>,
+	err: &mut (dyn Write + Send),
+	decide: &dyn Decide,
+) -> miette::Result<()> {
 	let meta = index::meta::read(dir)?;
 
 	let Some(pending) = dump::listed(
-		&mut Complaint,
-		dump::pending(&System, meta.covered(), meta.through),
+		err,
+		dump::pending(source.run, meta.covered(), meta.through),
 		STANDING,
 	)?
 	else {
@@ -21,5 +23,5 @@ pub(super) fn absorbed(dir: &Path, decide: &dyn Decide) -> miette::Result<()> {
 		return Ok(());
 	}
 
-	absorb::run(dir, &meta, &pending, decide)
+	absorb::run(dir, &meta, &pending, source, err, decide)
 }

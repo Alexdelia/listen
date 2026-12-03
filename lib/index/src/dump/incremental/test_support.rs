@@ -1,4 +1,4 @@
-use std::{fs, path::Path};
+pub(in crate::dump) use crate::test_support::archive::archived;
 
 use super::{
 	super::{listen, rsync},
@@ -33,25 +33,4 @@ pub(in crate::dump) fn pending(stem: &str, size: u64) -> Pending {
 
 pub(in crate::dump) fn archive_of(stem: &str) -> String {
 	format!("{ARCHIVE}{stem}{SUFFIX}{EXT}")
-}
-
-pub(in crate::dump) fn archived(
-	root: &Path,
-	archive: &str,
-	inside: &str,
-	file_list: &[(&str, &str)],
-) {
-	let mut builder = tar::Builder::new(fs::File::create(root.join(archive)).unwrap());
-
-	for &(name, content) in file_list {
-		let mut header = tar::Header::new_gnu();
-		header.set_size(u64::try_from(content.len()).unwrap());
-		header.set_mode(0o644);
-		header.set_cksum();
-		builder
-			.append_data(&mut header, format!("{inside}/{name}"), content.as_bytes())
-			.unwrap();
-	}
-
-	builder.finish().unwrap();
 }

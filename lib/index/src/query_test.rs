@@ -17,7 +17,7 @@ fn a_copy_lands_under_its_final_name() {
 	let (db, work) = fixture("copy");
 	let into = work.join("out.parquet");
 
-	copy(&db, &into, "select 1 as one").unwrap();
+	copy(&db, &into, "select 1 as one", false, &mut Vec::new()).unwrap();
 
 	assert!(into.exists());
 	assert_eq!(count(&db, &into).unwrap(), 1);
@@ -29,7 +29,7 @@ fn a_copy_leaves_no_half_written_file_behind() {
 	let (db, work) = fixture("atomic");
 	let into = work.join("out.parquet");
 
-	copy(&db, &into, "select 1 as one").unwrap();
+	copy(&db, &into, "select 1 as one", false, &mut Vec::new()).unwrap();
 
 	let left: Vec<PathBuf> = fs::read_dir(&work)
 		.into_iter()
@@ -50,7 +50,7 @@ fn a_copy_leaves_no_half_written_file_behind() {
 fn a_finished_copy_counts_as_done() {
 	let (db, work) = fixture("done");
 	let into = work.join("out.parquet");
-	copy(&db, &into, "select 1 as one").unwrap();
+	copy(&db, &into, "select 1 as one", false, &mut Vec::new()).unwrap();
 
 	assert!(done(&db, &into));
 	fs::remove_dir_all(&work).unwrap();
@@ -85,7 +85,14 @@ fn a_failed_copy_never_publishes_the_final_name() {
 	let (db, work) = fixture("failed");
 	let into = work.join("out.parquet");
 
-	let failed = copy(&db, &into, "select nonexistent_column").unwrap_err();
+	let failed = copy(
+		&db,
+		&into,
+		"select nonexistent_column",
+		false,
+		&mut Vec::new(),
+	)
+	.unwrap_err();
 
 	assert!(
 		failed.to_string().contains("nonexistent_column"),

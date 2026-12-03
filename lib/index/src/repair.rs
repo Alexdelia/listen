@@ -1,17 +1,18 @@
-use std::path::Path;
-
-use listen_clock::Wall;
-use listen_process::System;
-use listen_terminal::Complaint;
+use std::{io::Write, path::Path};
 
 use crate::{
-	Decide,
+	Decide, Source,
 	dump::{self, Listen},
-	index, keep,
+	index,
 	standing::STANDING,
 };
 
-pub(super) fn repaired(dir: &Path, decide: &dyn Decide) -> miette::Result<Option<Listen>> {
+pub(super) fn repaired(
+	dir: &Path,
+	source: &Source<'_>,
+	err: &mut dyn Write,
+	decide: &dyn Decide,
+) -> miette::Result<Option<Listen>> {
 	let meta = index::meta::read(dir)?;
 
 	if meta.gap.is_empty() {
@@ -19,8 +20,8 @@ pub(super) fn repaired(dir: &Path, decide: &dyn Decide) -> miette::Result<Option
 	}
 
 	let Some(dump) = dump::listed(
-		&mut Complaint,
-		listen_cache::root().and_then(|cache| dump::repairable(&System, &cache, &meta.dump)),
+		err,
+		dump::repairable(source.run, source.cache, &meta.dump),
 		STANDING,
 	)?
 	.flatten() else {
@@ -28,11 +29,11 @@ pub(super) fn repaired(dir: &Path, decide: &dyn Decide) -> miette::Result<Option
 	};
 
 	dump::repair(
-		&System,
-		&Wall,
-		&mut Complaint,
-		keep::requested(),
-		&listen_cache::root()?,
+		source.run,
+		source.clock,
+		err,
+		source.keep,
+		source.cache,
 		&dump,
 		decide,
 	)

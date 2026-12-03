@@ -2,10 +2,9 @@ use std::path::Path;
 
 use duckdb::types::FromSql;
 
-use super::{
-	super::super::index::layout::{RECORDING, RECORDING_LISTENER, USER_LISTEN, USER_STAT},
-	listen::mbid,
-};
+use crate::test_support::listen_dump::mbid;
+
+use super::super::super::index::layout::{RECORDING, RECORDING_LISTENER, USER_LISTEN, USER_STAT};
 
 pub(in crate::absorb) fn one<T>(index: &Path, select: &str) -> T
 where

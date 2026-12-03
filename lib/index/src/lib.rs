@@ -1,5 +1,7 @@
 mod absorb;
 mod absorption;
+#[cfg(test)]
+mod absorption_test;
 mod board;
 #[cfg(test)]
 mod board_test;
@@ -7,8 +9,10 @@ mod build;
 pub mod decide;
 mod dump;
 mod ensure;
+#[cfg(test)]
+mod ensure_test;
 mod index;
-mod keep;
+pub mod keep;
 #[cfg(test)]
 mod keep_test;
 mod listener;
@@ -34,11 +38,18 @@ mod recording_listener;
 #[cfg(test)]
 mod recording_listener_test;
 mod repair;
+#[cfg(test)]
+mod repair_test;
 mod seed;
 mod shard;
 #[cfg(test)]
 mod shard_test;
+mod source;
+#[cfg(test)]
+mod source_test;
 mod standing;
+#[cfg(test)]
+mod standing_test;
 #[cfg(test)]
 mod test_support;
 mod today;
@@ -52,7 +63,9 @@ mod work;
 mod work_test;
 
 pub use decide::Decide;
+pub use dump::OVER;
 pub use ensure::ensure;
 pub use index::{Gap, Index, Meta};
 pub use seed::Seed;
+pub use source::Source;
 pub use standing::{ready, standing};

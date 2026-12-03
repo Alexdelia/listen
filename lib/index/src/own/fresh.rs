@@ -1,14 +1,14 @@
 use std::io::Write;
 
 use crate::{
+	Source,
 	decide::Decide,
 	dump::{self, Pending},
 	index::Gap,
 };
 
 use super::{
-	fold, listened_as::listened_as, notice::counts_unreadable, scan::Play, source::Source,
-	unpacked::stamped,
+	fold, listened_as::listened_as, notice::counts_unreadable, scan::Play, unpacked::stamped,
 };
 
 const STANDING: &str = "the counts as they stand";

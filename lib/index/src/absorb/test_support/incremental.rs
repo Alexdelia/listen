@@ -3,10 +3,13 @@ use std::{
 	path::{Path, PathBuf},
 };
 
-use super::{
-	super::super::dump::Incremental,
-	shard::shard,
-	window::{BUILT, LATER, NEXT},
+use super::window::{BUILT, LATER, NEXT};
+use crate::{
+	dump::{Incremental, Pending},
+	test_support::{
+		chain::{staged, waiting},
+		listen_dump::shard,
+	},
 };
 
 const NAME: &str = "listenbrainz-dump-2594-20260713-000003-incremental";
@@ -61,4 +64,15 @@ fn over(into: PathBuf) -> Incremental {
 		start: BUILT.to_owned(),
 		end: NEXT.to_owned(),
 	}
+}
+
+pub(crate) fn pending() -> Pending {
+	waiting(2594, "20260713", "000003")
+}
+
+pub(crate) fn published(cache: &Path, pending: &Pending, row: &[String]) {
+	let root = cache.join("dump");
+	fs::create_dir_all(&root).unwrap();
+
+	staged(&root, pending, [BUILT, NEXT], &|stage| shard(stage, row));
 }
