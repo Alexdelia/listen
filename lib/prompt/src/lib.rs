@@ -5,6 +5,8 @@ mod check;
 #[cfg(test)]
 mod check_test;
 mod confirm;
+#[cfg(test)]
+mod confirm_test;
 mod line;
 #[cfg(test)]
 mod line_test;

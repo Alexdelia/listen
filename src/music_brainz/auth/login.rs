@@ -1,9 +1,11 @@
+use console::Term;
+
 use crate::{format, open, prompt};
 
 use super::{Client, SCOPE, token};
 
 pub(super) fn run(client: &Client) -> miette::Result<Option<token::Token>> {
-	let login = prompt::confirm("login to musicbrainz", true)?;
+	let login = prompt::confirm(&Term::stderr(), "login to musicbrainz", true)?;
 
 	if !login {
 		return Ok(None);

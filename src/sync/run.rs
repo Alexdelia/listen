@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use async_std::task::block_on;
+use console::Term;
 
 use crate::{
 	declaration::{Source, parse},
@@ -42,7 +43,7 @@ pub(crate) fn run(path: &Path, refresh_metadata: bool) -> miette::Result<()> {
 	let remove = report::report(&sync);
 
 	if remove {
-		let yes = prompt::confirm("proceed with update", true)?;
+		let yes = prompt::confirm(&Term::stderr(), "proceed with update", true)?;
 
 		if !yes {
 			return Ok(());

@@ -1,6 +1,7 @@
 use std::collections::VecDeque;
 
 use chrono::Utc;
+use console::Term;
 
 use crate::prompt;
 
@@ -149,7 +150,7 @@ impl Stream {
 			.map(|island| island.name.as_str())
 			.unwrap_or_default();
 
-		prompt::confirm(&format!("stay on {name}"), true)
+		prompt::confirm(&Term::stderr(), &format!("stay on {name}"), true)
 	}
 
 	fn next_living(&self, from: usize) -> usize {

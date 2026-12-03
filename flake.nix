@@ -44,7 +44,10 @@
       craneLib = (crane.mkLib dxPkgs).overrideToolchain (_: toolchain);
       isRustSource =
         path: type:
-        craneLib.filterCargoSources path type || lib.hasInfix "/maest" path || lib.hasSuffix ".log" path;
+        craneLib.filterCargoSources path type
+        || lib.hasInfix "/maest" path
+        || lib.hasSuffix ".log" path
+        || lib.hasSuffix "/listen.ron" path;
       rustSrc = lib.cleanSourceWith {
         src = ./.;
         filter = isRustSource;

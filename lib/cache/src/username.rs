@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use console::style;
+use console::{Term, style};
 use listen_prompt::{confirm, line};
 
 use crate::{root, text};
@@ -56,6 +56,7 @@ fn instead(remembered: &str, username: &str) -> miette::Result<bool> {
 	);
 
 	confirm(
+		&Term::stderr(),
 		&format!("remember {} instead", style(username).bold()),
 		false,
 	)

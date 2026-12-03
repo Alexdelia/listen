@@ -5,7 +5,7 @@ use std::{
 	process::{Command, Stdio},
 };
 
-use console::style;
+use console::{Term, style};
 use indicatif::ProgressBar;
 use listen_cache::text;
 use miette::{IntoDiagnostic, WrapErr, miette};
@@ -39,7 +39,7 @@ pub(super) fn ensure(dir: &Path) -> miette::Result<Option<PathBuf>> {
 	let planned = dry_run()?;
 	if planned.expected() > 0 {
 		announce(&planned);
-		if !prompt::confirm("build the tag suggestion model now", false)? {
+		if !prompt::confirm(&Term::stderr(), "build the tag suggestion model now", false)? {
 			return Ok(None);
 		}
 	}

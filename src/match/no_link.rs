@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use console::Term;
 use musicbrainz_rs::{MusicBrainzClient, entity::recording::Recording};
 
 use crate::{open, prompt};
@@ -21,7 +22,7 @@ pub(super) async fn run(
 	output::url(&found.url);
 	open::open(&found.url)?;
 
-	if !prompt::confirm("song match", true)? {
+	if !prompt::confirm(&Term::stderr(), "song match", true)? {
 		return Ok(Outcome::Declined);
 	}
 	output::musicbrainz(mbid, &found.url)?;

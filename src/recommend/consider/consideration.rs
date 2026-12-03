@@ -1,5 +1,7 @@
 use std::{ops::ControlFlow, path::Path};
 
+use console::Term;
+
 use crate::{r#match, prompt};
 
 use super::{
@@ -28,7 +30,7 @@ pub(in crate::recommend) async fn consider(
 	}
 
 	println!();
-	if prompt::confirm("continue", true)? {
+	if prompt::confirm(&Term::stderr(), "continue", true)? {
 		Ok(ControlFlow::Continue(()))
 	} else {
 		Ok(ControlFlow::Break(()))

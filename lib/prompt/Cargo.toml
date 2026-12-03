@@ -11,5 +11,8 @@ console.workspace = true
 dialoguer.workspace = true
 miette.workspace = true
 
+[dev-dependencies]
+rustix = { workspace = true, features = ["pty", "stdio"] }
+
 [lints]
 workspace = true
