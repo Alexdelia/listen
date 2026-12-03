@@ -1,68 +1,71 @@
 use std::{
-	ops::Deref,
-	sync::{Condvar, Mutex, MutexGuard, PoisonError},
+	iter,
+	sync::{Condvar, Mutex, MutexGuard, PoisonError, TryLockError},
 	thread,
 };
 
 use indicatif::ProgressBar;
-use miette::IntoDiagnostic;
+use miette::IntoDiagnostic as _;
 
-use super::super::super::parallel;
+use crate::parallel;
 
 pub(super) struct Lane {
-	free: Mutex<Vec<duckdb::Connection>>,
+	gate: Mutex<()>,
 	ready: Condvar,
+	slot: Vec<Mutex<duckdb::Connection>>,
 }
 
-pub(crate) struct Held<'a> {
-	lane: &'a Lane,
-	db: Option<duckdb::Connection>,
+struct Wake<'lane> {
+	gate: &'lane Mutex<()>,
+	ready: &'lane Condvar,
 }
 
 impl Lane {
-	pub(super) fn of(db: duckdb::Connection, width: usize) -> miette::Result<Self> {
-		let mut free = Vec::with_capacity(width.max(1));
-		for _ in 1..width {
-			free.push(db.try_clone().into_diagnostic()?);
-		}
-		free.push(db);
-
-		Ok(Self {
-			free: Mutex::new(free),
-			ready: Condvar::new(),
-		})
-	}
-
-	pub(super) fn take(&self) -> Held<'_> {
-		let mut free = self.pool();
+	fn idle(&self) -> MutexGuard<'_, duckdb::Connection> {
+		let mut gate = self.gate.lock().unwrap_or_else(PoisonError::into_inner);
 
 		loop {
-			if let Some(db) = free.pop() {
-				return Held {
-					lane: self,
-					db: Some(db),
-				};
+			if let Some(db) = self.slot.iter().find_map(unlocked) {
+				return db;
 			}
 
-			free = self
+			gate = self
 				.ready
-				.wait(free)
+				.wait(gate)
 				.unwrap_or_else(PoisonError::into_inner);
 		}
 	}
 
-	pub(super) fn spread<T: Sync>(
+	pub(super) fn of(db: duckdb::Connection, width: usize) -> miette::Result<Self> {
+		iter::repeat_with(|| db.try_clone().map(Mutex::new))
+			.take(width.saturating_sub(1))
+			.collect::<Result<Vec<_>, _>>()
+			.into_diagnostic()
+			.map(|clone| Self {
+				gate: Mutex::new(()),
+				ready: Condvar::new(),
+				slot: clone
+					.into_iter()
+					.chain(iter::once(Mutex::new(db)))
+					.collect(),
+			})
+	}
+
+	pub(super) fn spread<T>(
 		&self,
 		unit: &[T],
 		bar: &ProgressBar,
 		run: impl Fn(&duckdb::Connection, &T) -> miette::Result<()> + Sync,
-	) -> miette::Result<()> {
+	) -> miette::Result<()>
+	where
+		T: Sync,
+	{
 		thread::scope(|scope| {
 			let running: Vec<_> = unit
 				.iter()
-				.map(|unit| {
+				.map(|each| {
 					scope.spawn(|| {
-						let done = run(&self.take(), unit);
+						let done = self.with(|db| run(db, each));
 						bar.inc(1);
 
 						done
@@ -72,31 +75,35 @@ impl Lane {
 
 			running
 				.into_iter()
-				.map(|running| parallel::joined(running.join()))
+				.map(|joining| parallel::joined(joining.join()))
 				.collect::<miette::Result<Vec<()>>>()
-		})?;
-
-		Ok(())
+		})
+		.map(drop)
 	}
 
-	pub(super) fn pool(&self) -> MutexGuard<'_, Vec<duckdb::Connection>> {
-		self.free.lock().unwrap_or_else(PoisonError::into_inner)
-	}
-}
+	pub(super) fn with<T>(&self, run: impl FnOnce(&duckdb::Connection) -> T) -> T {
+		let _wake = Wake {
+			gate: &self.gate,
+			ready: &self.ready,
+		};
 
-impl Deref for Held<'_> {
-	type Target = duckdb::Connection;
+		let db = self.idle();
 
-	fn deref(&self) -> &Self::Target {
-		self.db.as_ref().unwrap_or_else(|| unreachable!())
+		run(&db)
 	}
 }
 
-impl Drop for Held<'_> {
+impl Drop for Wake<'_> {
 	fn drop(&mut self) {
-		if let Some(db) = self.db.take() {
-			self.lane.pool().push(db);
-			self.lane.ready.notify_one();
-		}
+		drop(self.gate.lock().unwrap_or_else(PoisonError::into_inner));
+		self.ready.notify_one();
+	}
+}
+
+fn unlocked(slot: &Mutex<duckdb::Connection>) -> Option<MutexGuard<'_, duckdb::Connection>> {
+	match slot.try_lock() {
+		Ok(db) => Some(db),
+		Err(TryLockError::Poisoned(poisoned)) => Some(poisoned.into_inner()),
+		Err(TryLockError::WouldBlock) => None,
 	}
 }

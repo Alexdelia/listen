@@ -41,6 +41,9 @@ mod shard_test;
 mod standing;
 #[cfg(test)]
 mod test_support;
+mod today;
+#[cfg(test)]
+mod today_test;
 pub mod user_stat;
 mod work;
 #[cfg(test)]

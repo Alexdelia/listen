@@ -1,11 +1,10 @@
 use std::io::Write;
 
-use chrono::{DateTime, Utc};
 use console::style;
 use listen_clock::Clock;
 
 use super::{
-	super::{board::Board, index::Meta, progress, query},
+	super::{board::Board, index::Meta, progress, query, today::today},
 	artist,
 	held::Held,
 	recording, recording_listener,
@@ -34,9 +33,7 @@ pub(super) fn merge(
 	let user = user_stat::of(db, board, &merge)?;
 
 	let meta = Meta {
-		built: DateTime::<Utc>::from(clock.system())
-			.date_naive()
-			.to_string(),
+		built: today(clock),
 		dump: held.meta.dump.clone(),
 		own: held.meta.own,
 		reached: Some(reach.covered),

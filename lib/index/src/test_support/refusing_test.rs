@@ -1,6 +1,6 @@
 use std::io::Write as _;
 
-use super::Refusing;
+use super::refusing::Refusing;
 
 #[test]
 fn a_writer_refuses_the_word_it_was_told_to_refuse() {

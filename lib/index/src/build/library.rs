@@ -12,25 +12,25 @@ use super::{
 
 pub(super) const BUCKETED: &str = "library_bucket";
 
-pub(super) fn of(scan: &Scan) -> miette::Result<PathBuf> {
-	let partial = scan.batched(Stage::Library, LIBRARY, &play::counted)?;
+pub(super) fn of(scan: &Scan<'_>) -> miette::Result<PathBuf> {
+	let into = scan.work().join(BUCKETED);
 
-	let into = scan.work.join(BUCKETED);
-
-	scan.bucketed(&into, Stage::Compact, &|bucket| {
-		format!(
-			r"
+	scan.batched(Stage::Library, LIBRARY, &play::counted)
+		.and_then(|partial| {
+			scan.bucketed(&into, Stage::Compact, &|bucket| {
+				format!(
+					"
 select user_id, mbid, least(sum(plays), {ceiling})::usmallint as plays
 from read_parquet('{partial}/*.parquet')
 where user_id % {BUCKET} = {bucket}
 group by 1, 2
 ",
-			ceiling = play::CEILING,
-			partial = partial.display()
-		)
-	})?;
-
-	Ok(into)
+					ceiling = play::CEILING,
+					partial = partial.display()
+				)
+			})
+		})
+		.map(|()| into)
 }
 
 pub(super) fn read(library: &Path) -> String {

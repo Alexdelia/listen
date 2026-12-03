@@ -1,16 +1,16 @@
 use std::io::{self, Write};
 
-pub(in crate::absorb) struct Refusing {
+pub(crate) struct Refusing {
 	accepted: Vec<u8>,
 	word: String,
 }
 
 impl Refusing {
-	pub(in crate::absorb) fn accepted(&self) -> &[u8] {
+	pub(crate) fn accepted(&self) -> &[u8] {
 		&self.accepted
 	}
 
-	pub(in crate::absorb) fn to_say(word: impl Into<String>) -> Self {
+	pub(crate) fn to_say(word: impl Into<String>) -> Self {
 		Self {
 			accepted: Vec::new(),
 			word: word.into(),

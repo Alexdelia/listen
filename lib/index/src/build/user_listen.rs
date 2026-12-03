@@ -3,7 +3,7 @@ use std::path::Path;
 use super::{super::index::layout::USER_LISTEN, library, pool::Pool, scan::Scan, stage::Stage};
 
 pub(super) fn of(
-	scan: &Scan,
+	scan: &Scan<'_>,
 	dir: &Path,
 	library: &Path,
 	pool: &Pool,
@@ -13,7 +13,7 @@ pub(super) fn of(
 
 	scan.bucketed(&into, Stage::Listen, &|bucket| {
 		format!(
-			r"
+			"
 select l.user_id, r.recording_id, l.plays
 from {library} l
 semi join {pool} u on u.user_id = l.user_id
@@ -23,7 +23,6 @@ join read_parquet('{recording}') r on r.mbid = l.mbid
 			pool = pool.read(),
 			recording = recording.display()
 		)
-	})?;
-
-	scan.count(&into.join("*.parquet"))
+	})
+	.map_or_else(Err, |()| scan.count(&into.join("*.parquet")))
 }

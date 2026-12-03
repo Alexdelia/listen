@@ -3,7 +3,7 @@ use std::{
 	path::{Path, PathBuf},
 };
 
-use crate::test_support::scratch;
+use crate::test_support::{clock::fixed, scratch};
 
 use super::{
 	super::super::{
@@ -20,7 +20,16 @@ pub(in crate::absorb) fn built(name: &str) -> (PathBuf, PathBuf, Meta) {
 	let index = dir.join("index");
 	fs::create_dir_all(&index).unwrap();
 
-	build::run(&index, &full_dump(&dir), &declaration()).unwrap();
+	build::run(
+		&index,
+		&full_dump(&dir),
+		&declaration(),
+		None,
+		&fixed(),
+		false,
+		&mut Vec::new(),
+	)
+	.unwrap();
 	let meta = index::meta::read(&index).unwrap();
 
 	(dir, index, meta)

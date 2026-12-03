@@ -10,7 +10,7 @@ pub(super) use work::{ARTIST, LIBRARY, STAT, publish, release};
 pub(super) const DIR: &str = "build";
 
 const DUMP: &str = "dump";
-const EXCLUDED: &str = "excluded";
+pub(super) const EXCLUDED: &str = "excluded";
 const FORMAT: u32 = 4;
 
 pub(super) fn open(dir: &Path, dump: &str) -> miette::Result<PathBuf> {
@@ -18,15 +18,15 @@ pub(super) fn open(dir: &Path, dump: &str) -> miette::Result<PathBuf> {
 }
 
 pub(super) fn exclude(work: &Path, own: u32) -> miette::Result<()> {
-	let own = &own.to_string();
+	let stamp = own.to_string();
 
-	if work::stamped(work, EXCLUDED).as_deref() != Some(own.as_str()) {
+	if work::stamped(work, EXCLUDED).as_deref() != Some(stamp.as_str()) {
 		for part in pooled() {
 			keep::removed(&work.join(part))?;
 		}
 	}
 
-	work::stamp(work, EXCLUDED, own)
+	work::stamp(work, EXCLUDED, &stamp)
 }
 
 const fn pooled() -> [&'static str; 4] {

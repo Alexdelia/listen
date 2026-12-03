@@ -4,21 +4,6 @@ use super::super::{
 	progress::Measure,
 };
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum Stage {
-	Library,
-	Compact,
-	Recording,
-	Own,
-	Pool,
-	Artist,
-	Credit,
-	Stat,
-	UserStat,
-	Listen,
-	Listener,
-}
-
 pub(super) const PLAN: [Stage; 11] = [
 	Stage::Library,
 	Stage::Compact,
@@ -33,27 +18,42 @@ pub(super) const PLAN: [Stage; 11] = [
 	Stage::Listener,
 ];
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Stage {
+	Artist,
+	Compact,
+	Credit,
+	Library,
+	Listen,
+	Listener,
+	Own,
+	Pool,
+	Recording,
+	Stat,
+	UserStat,
+}
+
 impl Planned for Stage {
 	type Cost = usize;
 
-	fn title(self) -> &'static str {
-		match self {
-			Self::Library => "library",
-			Self::Compact => "compact",
-			Self::Recording => "recording",
-			Self::Own => "own",
-			Self::Pool => "pool",
-			Self::Artist => "artist",
-			Self::Credit => "credit",
-			Self::Stat => "stat",
-			Self::UserStat => "user stat",
-			Self::Listen => "listen",
-			Self::Listener => "listener",
-		}
+	fn measure(self, cost: &usize) -> Measure {
+		Measure::Step(self.total(u64::try_from(*cost).unwrap_or(ONCE)))
 	}
 
-	fn measure(self, batch: &usize) -> Measure {
-		Measure::Step(self.total(u64::try_from(*batch).unwrap_or(ONCE)))
+	fn title(self) -> &'static str {
+		match self {
+			Self::Artist => "artist",
+			Self::Compact => "compact",
+			Self::Credit => "credit",
+			Self::Library => "library",
+			Self::Listen => "listen",
+			Self::Listener => "listener",
+			Self::Own => "own",
+			Self::Pool => "pool",
+			Self::Recording => "recording",
+			Self::Stat => "stat",
+			Self::UserStat => "user stat",
+		}
 	}
 }
 

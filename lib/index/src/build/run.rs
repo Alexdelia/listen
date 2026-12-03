@@ -1,35 +1,42 @@
-use std::path::Path;
-
-use chrono::Utc;
-
-use console::style;
-use listen_cache as cache;
-use listen_terminal::Complaint;
-
-use crate::{Seed, dump::Listen, index, keep, listener, parallel, progress};
-
-use super::{
-	artist, library, pool, recording, recording_listener, scan::Scan, seed, user_listen, user_stat,
-	work,
+use std::{
+	io::Write,
+	path::{Path, PathBuf},
 };
 
-pub(crate) fn run(dir: &Path, dump: &Listen, declared: &[Seed]) -> miette::Result<()> {
-	let listener = pool::Listener {
-		named: named()?,
+use console::style;
+use listen_clock::Clock;
+
+use crate::{Seed, dump::Listen, index, parallel, progress};
+
+use super::{
+	artist, library, meta, own::Listener, pool, recording, recording_listener, scan::Scan, seed,
+	user_listen, user_stat, work,
+};
+
+pub(crate) fn run(
+	dir: &Path,
+	dump: &Listen,
+	declared: &[Seed],
+	named: Option<u32>,
+	clock: &dyn Clock,
+	keep: bool,
+	err: &mut (dyn Write + Send),
+) -> miette::Result<()> {
+	let listener = Listener {
 		known: index::meta::own(dir),
+		named,
 	};
 	let work = work::open(dir, &dump.name)?;
 
-	announce(declared.len())?;
+	announce(err, declared.len())?;
 
-	let scan = Scan::of(&work, &dump.dir)?;
+	let scan = Scan::of(&work, &dump.dir, clock, err)?;
 
-	seed::declare(&scan, declared)?;
-	let library = library::of(&scan)?;
+	let library = prepared(&scan, declared)?;
 
 	let (recording, pool) = parallel::both(
 		|| recording::of(&scan, &work, &library),
-		|| pool::of(&scan, &library, declared.len(), listener),
+		|| pool::of(&scan, &library, declared.len(), listener, err),
 	)?;
 
 	work::exclude(&work, pool.own)?;
@@ -42,39 +49,22 @@ pub(crate) fn run(dir: &Path, dump: &Listen, declared: &[Seed]) -> miette::Resul
 
 	recording_listener::of(&scan, &work)?;
 
-	let meta = index::Meta {
-		built: Utc::now().date_naive().to_string(),
-		dump: dump.name.clone(),
-		own: Some(pool.own),
-		reached: None,
-		through: None,
-		gap: Vec::new(),
-		absorbed: 0,
-		user: scan.count(&pool.path)?,
-		recording: scan.count(&recording)?,
-		user_listen: row,
-	};
+	let counted = meta::of(&scan, clock, dump, &pool, &recording, row);
 
 	drop(scan);
-	work::publish(&work, dir, &meta)?;
-	work::release(&mut Complaint, &work, keep::requested())?;
+	counted.and_then(|built| work::publish(&work, dir, &built))?;
+	work::release(err, &work, keep)?;
 
-	progress::say(&mut Complaint, style("index built").green().to_string())?;
-
-	Ok(())
+	progress::say(err, style("index built").green().to_string())
 }
 
-fn named() -> miette::Result<Option<u32>> {
-	let Some(username) = cache::username::read(&cache::root()?)? else {
-		return Ok(None);
-	};
-
-	listener::of(&username)
+fn prepared(scan: &Scan<'_>, declared: &[Seed]) -> miette::Result<PathBuf> {
+	seed::declare(scan, declared).map_or_else(Err, |()| library::of(scan))
 }
 
-fn announce(declared: usize) -> miette::Result<()> {
+fn announce(err: &mut dyn Write, declared: usize) -> miette::Result<()> {
 	progress::say(
-		&mut Complaint,
+		err,
 		format!(
 			"\n{}{}{}\n",
 			style("building index from ").dim(),

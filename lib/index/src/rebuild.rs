@@ -1,13 +1,23 @@
-use std::{cmp::Ordering, path::Path};
+use std::{cmp::Ordering, io::Write, path::Path};
 
 use console::style;
+use listen_cache::{root, username};
+use listen_clock::Clock;
 use listen_terminal::Complaint;
 
 use crate::{
 	Decide, Seed, build,
 	dump::{self, Listen},
-	index, keep, progress,
+	index, listener, progress,
 };
+
+pub(super) fn named() -> miette::Result<Option<u32>> {
+	let Some(name) = username::read(&root()?)? else {
+		return Ok(None);
+	};
+
+	listener::of(&name)
+}
 
 pub(super) fn to_build_from(dir: &Path, decide: &dyn Decide) -> miette::Result<Option<Listen>> {
 	if !index::scanned(dir) {
@@ -24,7 +34,7 @@ pub(super) fn to_build_from(dir: &Path, decide: &dyn Decide) -> miette::Result<O
 		return Ok(None);
 	};
 
-	Ok(asked(&listen, &reason, decide)?.then_some(listen))
+	Ok(asked(&listen, &reason, decide, &mut Complaint)?.then_some(listen))
 }
 
 pub(super) fn worth_rebuilding(dir: &Path, listen: &Listen, built: &str) -> Option<String> {
@@ -43,9 +53,14 @@ pub(super) fn newer(listen: &Listen, built: &str) -> bool {
 	dump::compare(&listen.name, built).is_none_or(Ordering::is_gt)
 }
 
-fn asked(listen: &Listen, reason: &str, decide: &dyn Decide) -> miette::Result<bool> {
+pub(super) fn asked(
+	listen: &Listen,
+	reason: &str,
+	decide: &dyn Decide,
+	err: &mut dyn Write,
+) -> miette::Result<bool> {
 	progress::say(
-		&mut Complaint,
+		err,
 		format!(
 			"\n{}{}{}",
 			style("listen dump ").dim(),
@@ -61,8 +76,16 @@ fn asked(listen: &Listen, reason: &str, decide: &dyn Decide) -> miette::Result<b
 	progress::confirm(decide, "rebuild index", true)
 }
 
-pub(super) fn rebuilt(dir: &Path, listen: &Listen, declared: &[Seed]) -> miette::Result<()> {
-	build::run(dir, listen, declared)?;
+pub(super) fn rebuilt(
+	dir: &Path,
+	listen: &Listen,
+	declared: &[Seed],
+	named: Option<u32>,
+	clock: &dyn Clock,
+	keep: bool,
+	err: &mut (dyn Write + Send),
+) -> miette::Result<()> {
+	build::run(dir, listen, declared, named, clock, keep, err)?;
 
-	dump::discard(&mut Complaint, listen, keep::requested())
+	dump::discard(err, listen, keep)
 }

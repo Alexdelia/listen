@@ -1,14 +1,12 @@
 use std::{
 	fs,
 	path::PathBuf,
-	time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+	time::{Duration, Instant, SystemTime},
 };
 
 use listen_clock::{Clock, test_support::Manual};
 
-const NOON_ON_INDEX_BUILT_DAY: u64 = 1_786_795_200;
-
-pub(in crate::absorb) const INDEX_BUILT_ON: &str = "2026-08-15";
+use crate::test_support::clock::fixed;
 
 pub(in crate::absorb) struct Tripwire {
 	doomed: PathBuf,
@@ -38,12 +36,4 @@ impl Clock for Tripwire {
 
 		self.inner.system()
 	}
-}
-
-pub(in crate::absorb) fn fixed() -> Manual {
-	Manual::at(
-		UNIX_EPOCH
-			.checked_add(Duration::from_secs(NOON_ON_INDEX_BUILT_DAY))
-			.unwrap(),
-	)
 }

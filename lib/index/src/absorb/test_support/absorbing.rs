@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use crate::dump::Incremental;
+use crate::{dump::Incremental, test_support::clock::fixed};
 
 use super::{
 	super::{
@@ -11,7 +11,6 @@ use super::{
 		work::{self, LIBRARY, Reach},
 	},
 	board::board,
-	clock::fixed,
 };
 
 pub(in crate::absorb) fn absorb(

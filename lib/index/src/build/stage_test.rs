@@ -1,18 +1,18 @@
-use listen_clock::Wall;
-
 use crate::{
-	board::{Board, ONCE, Planned},
+	board::{Board, ONCE, Planned as _},
 	build::stage::{PLAN, Stage},
 	index::layout::BUCKET,
 	progress::WIDTH,
+	test_support::clock::fixed,
 };
 
 #[test]
 fn every_stage_of_a_build_is_on_the_board_before_the_first_one_runs() {
-	let board = Board::of(&Wall, &PLAN, &48usize).unwrap_or_else(|_| unreachable!());
+	let clock = fixed();
+	let board = Board::of(&clock, &PLAN, &48_usize).unwrap();
 
 	for stage in PLAN {
-		assert!(board.start(stage).is_ok(), "{}", stage.title());
+		drop(board.start(stage).unwrap());
 	}
 }
 

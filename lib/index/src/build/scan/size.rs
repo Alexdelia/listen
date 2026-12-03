@@ -1,9 +1,8 @@
-use std::num::NonZeroUsize;
+use std::{io::Write, num::NonZeroUsize, thread};
 
 use console::style;
-use listen_terminal::Complaint;
 
-use super::super::super::progress;
+use crate::progress;
 
 pub(super) const MIB: u64 = 1 << 20;
 pub(super) const GIB: u64 = 1 << 30;
@@ -13,32 +12,32 @@ pub(super) const LANE_MEMORY: u64 = 2 * GIB;
 pub(super) const CHUNK: u64 = 4 * GIB;
 
 pub(super) struct Size {
-	pub thread: usize,
-	pub lane: usize,
 	pub batch: usize,
-	pub(super) memory: u64,
+	pub lane: usize,
+	pub memory: u64,
+	pub thread: usize,
 }
 
 impl Size {
+	pub(super) fn limit(&self) -> String {
+		format!("{mib}MiB", mib = self.memory.div_euclid(MIB).max(1))
+	}
+
 	pub(super) fn of(offered: u64, dump: u64, shard: usize) -> Self {
-		let thread = thread();
-		let memory = offered * MEMORY_PERCENT / 100;
+		let thread = parallelism();
+		let memory = offered.saturating_mul(MEMORY_PERCENT).div_euclid(100);
 
 		Self {
-			thread,
-			lane: lane(memory, thread),
 			batch: batch(dump, shard),
+			lane: lane(memory, thread),
 			memory,
+			thread,
 		}
 	}
 
-	pub(super) fn limit(&self) -> String {
-		format!("{mib}MiB", mib = (self.memory / MIB).max(1))
-	}
-
-	pub(super) fn tell(&self) -> miette::Result<()> {
+	pub(super) fn tell(&self, err: &mut dyn Write) -> miette::Result<()> {
 		progress::say(
-			&mut Complaint,
+			err,
 			format!(
 				"{}{}{}{}{}{}{}{}",
 				style(self.thread).dim().bold(),
@@ -68,12 +67,12 @@ pub(super) fn offered(db: &duckdb::Connection) -> u64 {
 	parse(&said).unwrap_or(LANE_MEMORY)
 }
 
-fn thread() -> usize {
-	std::thread::available_parallelism().map_or(1, NonZeroUsize::get)
+fn parallelism() -> usize {
+	thread::available_parallelism().map_or(1, NonZeroUsize::get)
 }
 
 pub(super) fn lane(memory: u64, thread: usize) -> usize {
-	usize::try_from(memory / LANE_MEMORY)
+	usize::try_from(memory.div_euclid(LANE_MEMORY))
 		.unwrap_or(thread)
 		.clamp(1, thread)
 }
@@ -85,21 +84,21 @@ pub(super) fn batch(dump: u64, shard: usize) -> usize {
 }
 
 pub(super) fn parse(said: &str) -> Option<u64> {
-	let cut = said.find(|c: char| !c.is_ascii_digit() && c != '.')?;
+	let cut = said.find(|each: char| !each.is_ascii_digit() && each != '.')?;
 	let (amount, unit) = said.split_at(cut);
-	let scale = scale(unit.trim())?;
+	let factor = scale(unit.trim())?;
 
 	let (whole, fraction) = amount.split_once('.').unwrap_or((amount, ""));
-	let whole: u64 = whole.parse().ok()?;
+	let whole_part: u64 = whole.parse().ok()?;
 	let tenth: u64 = match fraction.get(..1) {
-		Some(tenth) => tenth.parse().ok()?,
+		Some(first) => first.parse().ok()?,
 		None => 0,
 	};
 
 	Some(
-		whole
-			.saturating_mul(scale)
-			.saturating_add(tenth * scale / 10),
+		whole_part
+			.saturating_mul(factor)
+			.saturating_add(tenth.saturating_mul(factor).div_euclid(10)),
 	)
 }
 
