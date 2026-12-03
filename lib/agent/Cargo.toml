@@ -8,7 +8,11 @@ description = "the single http agent declarative_listen identifies itself with"
 
 [dependencies]
 const_format.workspace = true
+listen_clock.workspace = true
 ureq.workspace = true
+
+[dev-dependencies]
+tiny_http.workspace = true
 
 [lints]
 workspace = true

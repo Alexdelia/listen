@@ -1,24 +1,36 @@
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock};
 
-use crate::{hold, identity::USER_AGENT};
+use listen_clock::{Clock, Wall};
+use ureq::{Agent, config::ConfigBuilder, typestate::AgentScope};
 
-static SHARED: LazyLock<ureq::Agent> = LazyLock::new(|| identified().build().into());
+use crate::{gate::gate, identity::USER_AGENT};
 
-static STATUS_KEPT: LazyLock<ureq::Agent> =
-	LazyLock::new(|| identified().http_status_as_error(false).build().into());
+static SHARED: LazyLock<Agent> = LazyLock::new(|| agent_on(Arc::new(Wall)));
+
+static STATUS_KEPT: LazyLock<Agent> = LazyLock::new(|| status_kept_agent_on(Arc::new(Wall)));
 
 #[must_use]
-pub fn shared() -> &'static ureq::Agent {
+pub fn shared() -> &'static Agent {
 	&SHARED
 }
 
 #[must_use]
-pub fn status_kept() -> &'static ureq::Agent {
+pub fn status_kept() -> &'static Agent {
 	&STATUS_KEPT
 }
 
-fn identified() -> ureq::config::ConfigBuilder<ureq::typestate::AgentScope> {
-	ureq::Agent::config_builder()
+#[must_use]
+pub(crate) fn agent_on(clock: Arc<dyn Clock>) -> Agent {
+	identified(clock).build().into()
+}
+
+#[must_use]
+pub(crate) fn status_kept_agent_on(clock: Arc<dyn Clock>) -> Agent {
+	identified(clock).http_status_as_error(false).build().into()
+}
+
+fn identified(clock: Arc<dyn Clock>) -> ConfigBuilder<AgentScope> {
+	Agent::config_builder()
 		.user_agent(USER_AGENT)
-		.middleware(hold::gate)
+		.middleware(gate(clock))
 }

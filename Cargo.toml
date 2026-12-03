@@ -20,6 +20,7 @@ id3 = "1"
 indicatif.workspace = true
 listen_agent.workspace = true
 listen_cache.workspace = true
+listen_clock.workspace = true
 listen_index.workspace = true
 listen_prompt.workspace = true
 miette.workspace = true
@@ -78,6 +79,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tar = "0.4"
 thiserror = "2"
+tiny_http = "0.12"
 ureq = "3"
 uuid = { version = "1", features = ["serde"] }
 zstd = "0.14"

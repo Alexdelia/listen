@@ -16,8 +16,7 @@ use ureq::{
 	http::{HeaderMap, Response, StatusCode},
 };
 
-#[allow(clippy::unwrap_used, reason = "1 is valid NonZeroU32")]
-const PER_SECOND: NonZeroU32 = NonZeroU32::new(1).unwrap();
+const PER_SECOND: NonZeroU32 = NonZeroU32::MIN;
 
 pub(super) const RETRY: u8 = 4;
 
@@ -88,7 +87,7 @@ pub(super) fn sent(
 			let named = said(response.headers()).and_then(asked);
 			let wait = taken.wait(named);
 
-			listen_agent::hold(url, held(wait));
+			listen_agent::hold(&listen_clock::Wall, url, held(wait));
 
 			if let Some(named) = named.filter(|named| too_long(*named)) {
 				return Err(gave_up_on(failure, GaveUp::AskedForLonger(named)));
