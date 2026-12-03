@@ -1,9 +1,8 @@
-use listen_clock::Wall;
-
 use crate::{
-	board::{Board, Chain, Planned},
+	board::{Board, Chain, Planned as _},
 	own::stage::{PLAN, Stage},
 	progress::{Measure, WIDTH},
+	test_support::clock::fixed,
 };
 
 fn chain() -> Chain {
@@ -15,10 +14,15 @@ fn chain() -> Chain {
 
 #[test]
 fn the_whole_fold_is_on_one_board_before_the_first_byte_is_fetched() {
-	let board = Board::of(&Wall, &PLAN, &chain()).unwrap_or_else(|_| unreachable!());
+	let clock = fixed();
+	let board = Board::of(&clock, &PLAN, &chain()).unwrap();
 
 	for stage in PLAN {
-		assert!(board.start(stage).is_ok(), "{}", stage.title());
+		drop(
+			board
+				.start(stage)
+				.unwrap_or_else(|error| panic!("{}: {error}", stage.title())),
+		);
 	}
 }
 
@@ -29,6 +33,14 @@ fn a_fetch_stage_is_measured_over_every_pending_dump_not_one() {
 	assert!(matches!(
 		Stage::Download.measure(&chain),
 		Measure::Byte(byte) if byte == chain.byte
+	));
+	assert!(matches!(
+		Stage::Unpack.measure(&chain),
+		Measure::Byte(byte) if byte == chain.byte
+	));
+	assert!(matches!(
+		Stage::Verify.measure(&chain),
+		Measure::Step(step) if step == chain.dump
 	));
 	assert!(matches!(
 		Stage::Listen.measure(&chain),

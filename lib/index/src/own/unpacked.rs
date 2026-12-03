@@ -1,22 +1,20 @@
-use console::style;
-use listen_terminal::Complaint;
+use std::{io::Write, path::Path};
 
-use crate::{
-	dump::{self, Listen},
-	progress,
-};
+use crate::dump::{self, Listen};
 
-pub fn unpacked() -> miette::Result<Option<String>> {
-	Ok(dumped()?.map(|listen| listen.name))
+use super::notice::unpacked_unstamped;
+
+pub fn unpacked(err: &mut dyn Write, cache: &Path) -> miette::Result<Option<String>> {
+	Ok(dumped(err, cache)?.map(|listen| listen.name))
 }
 
-pub(super) fn dumped() -> miette::Result<Option<Listen>> {
-	let Some(listen) = dump::unpacked(&listen_cache::root()?)? else {
+pub(super) fn dumped(err: &mut dyn Write, cache: &Path) -> miette::Result<Option<Listen>> {
+	let Some(listen) = dump::unpacked(cache)? else {
 		return Ok(None);
 	};
 
 	if !stamped(&listen.name) {
-		unstamped(&listen.name)?;
+		unpacked_unstamped(err, &listen.name)?;
 		return Ok(None);
 	}
 
@@ -26,20 +24,4 @@ pub(super) fn dumped() -> miette::Result<Option<Listen>> {
 #[must_use]
 pub fn stamped(name: &str) -> bool {
 	dump::reach(name).is_ok()
-}
-
-fn unstamped(name: &str) -> miette::Result<()> {
-	progress::say(
-		&mut Complaint,
-		format!(
-			"{}{}{}",
-			style("the unpacked dump ").yellow(),
-			style(name).bold().yellow(),
-			style(
-				" carries no readable timestamp, \
-		its listens stay out of the counts until it is fetched again"
-			)
-			.yellow()
-		),
-	)
 }

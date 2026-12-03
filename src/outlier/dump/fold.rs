@@ -12,11 +12,20 @@ use super::{
 
 pub(super) fn folded(username: &str, held: &mut Held) -> miette::Result<()> {
 	let reached = held.reach().to_string();
+	let cache = listen_cache::root()?;
 
 	own::fresh(
 		username,
 		&reached,
 		held.through,
+		&own::Source {
+			cache: &cache,
+			clock: &listen_clock::Wall,
+			keep: own::keep_requested(),
+			over: own::OVER,
+			run: &listen_process::System,
+		},
+		&mut listen_terminal::Complaint,
 		&ask::Terminal,
 		&mut |fold| {
 			absorbed(held, fold);

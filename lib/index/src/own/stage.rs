@@ -3,18 +3,25 @@ use super::super::{
 	progress::Measure,
 };
 
+pub(super) const PLAN: [Stage; 4] = [Stage::Download, Stage::Verify, Stage::Unpack, Stage::Listen];
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Stage {
 	Download,
-	Verify,
-	Unpack,
 	Listen,
+	Unpack,
+	Verify,
 }
-
-pub(super) const PLAN: [Stage; 4] = [Stage::Download, Stage::Verify, Stage::Unpack, Stage::Listen];
 
 impl Planned for Stage {
 	type Cost = Chain;
+
+	fn measure(self, cost: &Chain) -> Measure {
+		match self {
+			Self::Download | Self::Unpack => Measure::Byte(cost.byte),
+			Self::Verify | Self::Listen => Measure::Step(cost.dump),
+		}
+	}
 
 	fn title(self) -> &'static str {
 		match self {
@@ -22,13 +29,6 @@ impl Planned for Stage {
 			Self::Verify => "verify",
 			Self::Unpack => "unpack",
 			Self::Listen => "listen",
-		}
-	}
-
-	fn measure(self, chain: &Chain) -> Measure {
-		match self {
-			Self::Download | Self::Unpack => Measure::Byte(chain.byte),
-			Self::Verify | Self::Listen => Measure::Step(chain.dump),
 		}
 	}
 }

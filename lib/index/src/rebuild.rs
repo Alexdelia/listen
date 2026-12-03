@@ -13,11 +13,13 @@ use crate::{
 };
 
 pub(super) fn named() -> miette::Result<Option<u32>> {
-	let Some(name) = username::read(&root()?)? else {
+	let cache = root()?;
+
+	let Some(name) = username::read(&cache)? else {
 		return Ok(None);
 	};
 
-	listener::of(&name)
+	listener::of(&System, &Wall, &mut Complaint, dump::OVER, &cache, &name)
 }
 
 pub(super) fn to_build_from(dir: &Path, decide: &dyn Decide) -> miette::Result<Option<Listen>> {

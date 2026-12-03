@@ -1,7 +1,6 @@
-use std::path::Path;
+use std::{io::Write, path::Path};
 
 use console::style;
-use listen_terminal::Complaint;
 
 use super::{
 	index::{
@@ -11,13 +10,17 @@ use super::{
 	progress, query,
 };
 
-pub(super) fn derive(dir: &Path) -> miette::Result<()> {
+const LOW_QUANTILE: f32 = 0.05;
+const CENTER_QUANTILE: f32 = 0.5;
+const HIGH_QUANTILE: f32 = 0.99;
+
+pub(super) fn derive(err: &mut dyn Write, dir: &Path) -> miette::Result<()> {
 	if !index::predates_stat(dir) {
 		return Ok(());
 	}
 
 	progress::say(
-		&mut Complaint,
+		err,
 		style(
 			"index predates listener stat, derived from its listen, \
 		rebuild from a dump to fix",
@@ -38,14 +41,10 @@ pub(super) fn derive(dir: &Path) -> miette::Result<()> {
 	)
 }
 
-const LOW_QUANTILE: f32 = 0.05;
-const CENTER_QUANTILE: f32 = 0.5;
-const HIGH_QUANTILE: f32 = 0.99;
-
 #[must_use]
 pub fn stat(source: &str) -> String {
 	format!(
-		r"
+		"
 with occurrence as (
 	select user_id, plays, count(*)::bigint as recording
 	from {source}

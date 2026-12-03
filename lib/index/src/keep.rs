@@ -12,7 +12,8 @@ use super::progress;
 
 const KEEP: &str = "DECLARATIVE_LISTEN_KEEP";
 
-pub(super) fn requested() -> bool {
+#[must_use]
+pub fn requested() -> bool {
 	flag::enabled(KEEP)
 }
 

@@ -13,7 +13,8 @@ use crate::{
 };
 
 pub fn ensure(declared: &[Seed], decide: &dyn Decide) -> miette::Result<Index> {
-	let dir = index::dir()?;
+	let cache = listen_cache::root()?;
+	let dir = index::dir(&cache);
 
 	if let Some(listen) = to_build_from(&dir, decide)? {
 		rebuilt(
@@ -26,7 +27,7 @@ pub fn ensure(declared: &[Seed], decide: &dyn Decide) -> miette::Result<Index> {
 			&mut Complaint,
 		)?;
 	} else {
-		user_stat::derive(&dir)?;
+		user_stat::derive(&mut Complaint, &dir)?;
 
 		if let Some(listen) = repaired(&dir, decide)? {
 			rebuilt(
@@ -42,14 +43,14 @@ pub fn ensure(declared: &[Seed], decide: &dyn Decide) -> miette::Result<Index> {
 	}
 
 	absorbed(&dir, decide)?;
-	recording_listener::derive(&dir)?;
+	recording_listener::derive(&mut Complaint, &dir)?;
 
 	dump::artist_link(
 		&System,
 		&Wall,
 		&mut Complaint,
 		keep::requested(),
-		&listen_cache::root()?,
+		&cache,
 		&dir.join(index::layout::ARTIST_LINK),
 		decide,
 	)?;

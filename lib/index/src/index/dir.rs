@@ -1,9 +1,7 @@
-use std::path::PathBuf;
-
-use listen_cache as cache;
+use std::path::{Path, PathBuf};
 
 use super::layout::DIR;
 
-pub(crate) fn dir() -> miette::Result<PathBuf> {
-	Ok(cache::root()?.join(DIR))
+pub(crate) fn dir(cache: &Path) -> PathBuf {
+	cache.join(DIR)
 }

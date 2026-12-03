@@ -38,7 +38,7 @@ mod stamp_test;
 mod test_support;
 
 pub(super) use artist_link::artist_link;
-pub(super) use chain::{AT_ONCE, Bar, each};
+pub(super) use chain::{AT_ONCE, Bar, Shared, each};
 pub(super) use full::{discard, listen, repair, repairable, unpacked};
 #[cfg(test)]
 pub(super) use incremental::weight;
@@ -46,7 +46,8 @@ pub(super) use incremental::{Incremental, Pending, pending, room};
 pub(super) use listed::listed;
 pub(super) use listen::Listen;
 pub(super) use listener::Search;
-pub(super) use named::{OVER, named};
+pub use named::OVER;
+pub(super) use named::named;
 pub(super) use pending::{chain, offered};
 pub(super) use reach::{compare, reach};
 pub(super) use root::root;

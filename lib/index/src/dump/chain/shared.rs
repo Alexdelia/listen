@@ -6,7 +6,7 @@ use std::{
 
 pub(super) type Writer<'writer> = Mutex<&'writer mut (dyn Write + Send)>;
 
-pub(super) struct Shared<'lock, 'writer> {
+pub(crate) struct Shared<'lock, 'writer> {
 	writer: &'lock Writer<'writer>,
 }
 
@@ -15,7 +15,7 @@ impl<'lock, 'writer> Shared<'lock, 'writer> {
 		self.writer.lock().unwrap_or_else(PoisonError::into_inner)
 	}
 
-	pub(super) const fn new(writer: &'lock Writer<'writer>) -> Self {
+	pub(crate) const fn new(writer: &'lock Writer<'writer>) -> Self {
 		Self { writer }
 	}
 }

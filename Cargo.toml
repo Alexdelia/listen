@@ -22,6 +22,7 @@ listen_agent.workspace = true
 listen_cache.workspace = true
 listen_clock.workspace = true
 listen_index.workspace = true
+listen_process.workspace = true
 listen_prompt.workspace = true
 listen_terminal.workspace = true
 miette.workspace = true

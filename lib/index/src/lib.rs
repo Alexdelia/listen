@@ -45,6 +45,8 @@ mod today;
 #[cfg(test)]
 mod today_test;
 pub mod user_stat;
+#[cfg(test)]
+mod user_stat_test;
 mod work;
 #[cfg(test)]
 mod work_test;

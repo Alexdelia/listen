@@ -1,86 +1,55 @@
-use console::style;
-use listen_process::System;
-use listen_terminal::Complaint;
+use std::io::Write;
 
 use crate::{
 	decide::Decide,
 	dump::{self, Pending},
-	index::{self, Gap},
-	progress,
+	index::Gap,
 };
 
-use super::{fold, listened_as::listened_as, scan::Play, unpacked::stamped};
+use super::{
+	fold, listened_as::listened_as, notice::counts_unreadable, scan::Play, source::Source,
+	unpacked::stamped,
+};
 
 const STANDING: &str = "the counts as they stand";
 const PUBLISHED: &str = "incremental dump published since those counts were read";
 
+#[derive(Debug)]
 pub struct Fold {
+	pub covered: i64,
+	pub gap: Vec<Gap>,
+	pub play: Vec<Play>,
 	pub reached: String,
 	pub through: u32,
-	pub covered: i64,
-	pub play: Vec<Play>,
-	pub gap: Vec<Gap>,
 }
 
 pub fn fresh(
 	username: &str,
 	reached: &str,
 	through: Option<u32>,
+	source: &Source<'_>,
+	err: &mut (dyn Write + Send),
 	decide: &dyn Decide,
-	keep: &mut impl FnMut(Fold) -> miette::Result<()>,
+	on_fold: &mut dyn FnMut(Fold) -> miette::Result<()>,
 ) -> miette::Result<()> {
-	let dir = index::dir()?;
-
-	let Some(own) = listened_as(&dir, username)? else {
+	let Some(own) = listened_as(source, err, username)? else {
 		return Ok(());
 	};
 
 	if !stamped(reached) {
-		unreadable(reached)?;
+		counts_unreadable(err, reached)?;
 		return Ok(());
 	}
 
-	let Some(pending) = dump::listed(
-		&mut Complaint,
-		dump::pending(&System, reached, through),
-		STANDING,
-	)?
+	let Some(published) = dump::listed(err, dump::pending(source.run, reached, through), STANDING)?
 	else {
 		return Ok(());
 	};
-	let pending: Vec<&Pending> = pending.iter().collect();
+	let pending: Vec<&Pending> = published.iter().collect();
 
-	if pending.is_empty() || !dump::offered(&mut Complaint, &pending, PUBLISHED, decide)? {
+	if pending.is_empty() || !dump::offered(err, &pending, PUBLISHED, decide)? {
 		return Ok(());
 	}
 
-	let root = dump::root(&listen_cache::root()?)?;
-	dump::room(&root, &pending, dump::AT_ONCE)?;
-
-	fold::run(
-		&index::session::of(&dir)?,
-		&root,
-		&pending,
-		own,
-		reached,
-		keep,
-	)
-}
-
-fn unreadable(reached: &str) -> miette::Result<()> {
-	progress::say(
-		&mut Complaint,
-		format!(
-			"{}{}{}{}{}",
-			style("the counts stop at ").yellow(),
-			style(reached).bold().yellow(),
-			style(
-				", which is no timestamp to hold a dump against, \
-		nothing is folded onto them, "
-			)
-			.yellow(),
-			style("--refresh").bold().yellow(),
-			style(" reads the dump up again to clear it").yellow()
-		),
-	)
+	fold::run(source, err, &pending, own, reached, on_fold)
 }

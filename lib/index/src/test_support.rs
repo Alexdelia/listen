@@ -3,6 +3,8 @@ pub(crate) mod argument;
 pub(crate) mod clock;
 pub(crate) mod locked;
 pub(crate) mod lost;
+#[cfg(test)]
+mod lost_test;
 pub(crate) mod recording_term;
 #[cfg(test)]
 mod recording_term_test;

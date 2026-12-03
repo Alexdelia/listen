@@ -1,183 +1,250 @@
-use std::{fs, path::PathBuf};
+use std::fs;
+
+use miette::miette;
 
 use crate::{
-	dump::Incremental,
+	dump::Pending,
 	own::{
 		Fold,
-		fold::taken,
-		test_support::{AAAA, OWN, dump, listen},
+		fold::run,
+		test_support::{AAAA, BBBB, OWN, Scripted, WINDOW, first, listen, planted, pulled, second},
 	},
+	test_support::{refusing::Refusing, reply::spawned, said::said},
 };
 
-fn incremental(name: &str, start: &str, end: &str, dir: PathBuf) -> Incremental {
-	Incremental {
-		dir,
-		name: name.to_string(),
-		number: NUMBER,
-		start: start.to_string(),
-		end: end.to_string(),
+const SECOND_END: &str = "2026-08-23 00:00:02.000000+00:00";
+
+const WINDOW_LIST: [[&str; 2]; 2] = [WINDOW, [WINDOW[1], SECOND_END]];
+const LISTEN_LIST: [(&str, &str); 2] =
+	[(AAAA, "2026-08-21 10:00:00"), (BBBB, "2026-08-22 10:00:00")];
+
+fn staged(tag: &str, pending_list: &[&Pending]) -> Scripted {
+	let replies = pending_list.iter().flat_map(|_| pulled()).collect();
+	let scripted = Scripted::new(tag, replies);
+	let root = scripted.cache().join("dump");
+	fs::create_dir_all(&root).unwrap();
+
+	for (index, pending) in pending_list.iter().enumerate() {
+		let (mbid, at) = LISTEN_LIST[index];
+
+		planted(&root, pending, WINDOW_LIST[index], &[listen(OWN, mbid, at)]);
 	}
+
+	scripted
 }
 
-const NUMBER: u32 = 2636;
-const NO_WINDOW: [(String, String); 0] = [];
-
-fn take(reached: &str, incremental: &Incremental) -> Fold {
-	let db = duckdb::Connection::open_in_memory().unwrap_or_else(|_| unreachable!());
-
-	taken(&db, incremental, OWN, reached).unwrap_or_else(|e| unreachable!("{e}"))
-}
-
-fn window(fold: &Fold) -> Vec<(String, String)> {
-	fold.gap
-		.iter()
-		.map(|gap| (gap.from.clone(), gap.to.clone()))
-		.collect()
+fn summary(fold: &Fold) -> (u32, String, usize, usize) {
+	(
+		fold.through,
+		fold.reached.clone(),
+		fold.play.len(),
+		fold.gap.len(),
+	)
 }
 
 #[test]
-fn a_dump_starting_where_the_count_stopped_adds_what_it_holds_of_ours() {
-	let dir = dump("folded", &[listen(OWN, AAAA, "2026-08-21 10:00:00")]);
+fn every_pending_dump_is_pulled_unpacked_and_folded_onto_the_count_it_reached_in_order() {
+	let (first, second) = (first(), second());
+	let scripted = staged("whole", &[&first, &second]);
+	let mut err = Vec::new();
+	let mut folded = Vec::new();
 
-	let taken = take(
-		"2026-08-21 00:00:03.155180+00:00",
-		&incremental(
-			"listenbrainz-dump-2026-08-22",
-			"2026-08-21 00:00:03.155180+00:00",
-			"2026-08-22 00:00:02.641933+00:00",
-			dir.clone(),
-		),
-	);
+	run(
+		&scripted.source(),
+		&mut err,
+		&[&first, &second],
+		OWN,
+		WINDOW[0],
+		&mut |fold| {
+			folded.push(summary(&fold));
 
-	assert_eq!(taken.play.len(), 1);
-	assert_eq!(taken.reached, "2026-08-22 00:00:02.641933+00:00");
-	assert_eq!(taken.through, NUMBER);
-	assert_eq!(window(&taken), NO_WINDOW);
-	let _ = fs::remove_dir_all(&dir);
-}
+			Ok(())
+		},
+	)
+	.unwrap();
 
-#[test]
-fn a_dump_holding_no_listen_at_all_carries_the_count_to_its_end() {
-	let dir = crate::test_support::scratch::of("own", "listenless");
-
-	let taken = take(
-		"2026-09-22 00:00:03.049829+00:00",
-		&incremental(
-			"listenbrainz-dump-2673-20260922-000002-incremental",
-			"2026-09-22 00:00:03.049829+00:00",
-			"2026-09-22 00:00:02.910209+00:00",
-			dir.clone(),
-		),
-	);
-
-	assert!(taken.play.is_empty());
-	assert_eq!(taken.reached, "2026-09-22 00:00:02.910209+00:00");
-	assert_eq!(window(&taken), NO_WINDOW);
-	let _ = fs::remove_dir_all(&dir);
-}
-
-#[test]
-fn a_dump_reaching_no_further_than_the_count_is_read_through_rather_than_counted_twice() {
-	let dir = dump("twice", &[listen(OWN, AAAA, "2026-07-11 10:00:00")]);
-
-	let taken = take(
-		"2026-07-12 00:00:04.001868+00:00",
-		&incremental(
-			"listenbrainz-dump-2026-07-12",
-			"2026-07-11 00:00:02.000000+00:00",
-			"2026-07-12 00:00:02.000000+00:00",
-			dir.clone(),
-		),
-	);
-
-	assert!(taken.play.is_empty());
-	assert_eq!(taken.reached, "2026-07-12 00:00:04.001868+00:00");
-	assert_eq!(taken.through, NUMBER);
-	assert_eq!(window(&taken), NO_WINDOW);
-	let _ = fs::remove_dir_all(&dir);
-}
-
-#[test]
-fn a_dump_reaching_back_into_the_count_and_past_it_leaves_its_whole_window_out() {
-	let dir = dump("straddle", &[listen(OWN, AAAA, "2026-07-12 10:00:00")]);
-
-	let taken = take(
-		"2026-07-12 00:00:04.001868+00:00",
-		&incremental(
-			"listenbrainz-dump-2026-07-13",
-			"2026-07-12 00:00:02.000000+00:00",
-			"2026-07-13 00:00:02.000000+00:00",
-			dir.clone(),
-		),
-	);
-
-	assert!(taken.play.is_empty());
-	assert_eq!(taken.reached, "2026-07-13 00:00:02.000000+00:00");
 	assert_eq!(
-		window(&taken),
-		[(
-			"2026-07-12 00:00:04.001868+00:00".to_string(),
-			"2026-07-13 00:00:02.000000+00:00".to_string()
-		)]
+		folded,
+		[
+			(2636, WINDOW[1].to_owned(), 1, 0),
+			(2637, SECOND_END.to_owned(), 1, 0)
+		]
 	);
-	let _ = fs::remove_dir_all(&dir);
+	assert_eq!(scripted.script().calls().len(), 6);
+	assert!(!scripted.cache().join("dump").join("incremental").exists());
+	assert_eq!(said(&err), "");
 }
 
 #[test]
-fn a_dump_whose_window_carries_no_timestamp_is_left_out_rather_than_stopping_the_count_dead() {
-	let dir = dump("unstamped", &[listen(OWN, AAAA, "2026-08-21 10:00:00")]);
-
-	let taken = take(
-		"2026-08-21 00:00:03.155180+00:00",
-		&incremental(
-			"listenbrainz-dump-2026-08-22",
-			"2026-08-21 00:00:03.155180+00:00",
-			"END_TIMESTAMP",
-			dir.clone(),
-		),
+fn what_the_fold_and_the_pipeline_say_reaches_the_one_writer() {
+	let first = first();
+	let scripted = staged("kept", &[&first]);
+	planted(
+		&scripted.cache().join("dump"),
+		&first,
+		[WINDOW[0], "END_TIMESTAMP"],
+		&[],
 	);
+	let mut err = Vec::new();
 
-	assert!(taken.play.is_empty());
-	assert_eq!(taken.reached, "2026-08-21 00:00:03.155180+00:00");
-	assert_eq!(taken.through, NUMBER);
+	run(
+		&scripted.kept(),
+		&mut err,
+		&[&first],
+		OWN,
+		WINDOW[0],
+		&mut |_| Ok(()),
+	)
+	.unwrap();
 
-	let taken = take(
-		"2026-08-21 00:00:03.155180+00:00",
-		&incremental(
-			"listenbrainz-dump-2026-08-22",
-			"START_TIMESTAMP",
-			"2026-08-22 00:00:02.641933+00:00",
-			dir.clone(),
-		),
-	);
-
-	assert!(taken.play.is_empty());
-	assert_eq!(taken.reached, "2026-08-21 00:00:03.155180+00:00");
-	let _ = fs::remove_dir_all(&dir);
-}
-
-#[test]
-fn a_window_no_dump_covers_is_written_down_as_a_hole_in_the_count() {
-	let dir = dump("holed", &[listen(OWN, AAAA, "2026-07-23 10:00:00")]);
-
-	let taken = take(
-		"2026-07-12 00:00:04.001868+00:00",
-		&incremental(
-			"listenbrainz-dump-2026-07-24",
-			"2026-07-23 00:00:03.690928+00:00",
-			"2026-07-24 00:00:02.000000+00:00",
-			dir.clone(),
-		),
-	);
-
-	assert_eq!(taken.play.len(), 1);
-	assert_eq!(taken.reached, "2026-07-24 00:00:02.000000+00:00");
+	let said = said(&err);
+	assert_eq!(said.lines().count(), 4, "{said}");
 	assert_eq!(
-		window(&taken),
-		[(
-			"2026-07-12 00:00:04.001868+00:00".to_string(),
-			"2026-07-23 00:00:03.690928+00:00".to_string()
-		)]
+		said.lines()
+			.filter(|line| line.starts_with("DECLARATIVE_LISTEN_KEEP is set, keeping "))
+			.count(),
+		3
 	);
-	let _ = fs::remove_dir_all(&dir);
+	assert!(said.contains(&format!("{} carries no timestamp", first.name)));
+}
+
+#[test]
+fn a_fold_that_fails_still_releases_its_dump_and_stops_the_count() {
+	let (first, second) = (first(), second());
+	let scripted = staged("failing", &[&first, &second]);
+	let mut folded = 0_usize;
+
+	let error = run(
+		&scripted.source(),
+		&mut Vec::new(),
+		&[&first, &second],
+		OWN,
+		WINDOW[0],
+		&mut |_| {
+			folded += 1;
+
+			Err(miette!("stopped"))
+		},
+	)
+	.unwrap_err();
+
+	assert_eq!(error.to_string(), "stopped");
+	assert_eq!(folded, 1);
+	assert!(!scripted.cache().join("dump").join("incremental").exists());
+}
+
+#[test]
+fn a_dump_that_cannot_be_pulled_stops_the_count_before_it_is_folded() {
+	let first = first();
+	let scripted = Scripted::new("fold_unpulled", vec![spawned(23, "", "no such module")]);
+	let mut folded = 0_usize;
+
+	let error = run(
+		&scripted.source(),
+		&mut Vec::new(),
+		&[&first],
+		OWN,
+		WINDOW[0],
+		&mut |_| {
+			folded += 1;
+
+			Ok(())
+		},
+	)
+	.unwrap_err();
+
+	assert_eq!(error.to_string(), "rsync failed\nno such module");
+	assert_eq!(folded, 0);
+}
+
+#[test]
+fn a_window_notice_the_writer_refuses_stops_the_count() {
+	let first = first();
+	let scripted = staged("refused", &[&first]);
+	planted(
+		&scripted.cache().join("dump"),
+		&first,
+		[WINDOW[0], "END_TIMESTAMP"],
+		&[],
+	);
+
+	let error = run(
+		&scripted.source(),
+		&mut Refusing::to_say("carries no timestamp"),
+		&[&first],
+		OWN,
+		WINDOW[0],
+		&mut |_| Ok(()),
+	)
+	.unwrap_err();
+
+	assert_eq!(error.to_string(), "refused to say carries no timestamp");
+}
+
+#[test]
+fn a_dump_too_big_for_the_disk_stops_the_count_before_anything_is_pulled() {
+	let mut first = first();
+	first.size = u64::MAX;
+	let scripted = Scripted::new("fold_roomless", Vec::new());
+
+	let error = run(
+		&scripted.source(),
+		&mut Vec::new(),
+		&[&first],
+		OWN,
+		WINDOW[0],
+		&mut |_| Ok(()),
+	)
+	.unwrap_err();
+
+	assert!(error.to_string().starts_with("the dump needs "), "{error}");
+	assert_eq!(scripted.script().calls(), Vec::new());
+}
+
+#[test]
+fn a_cache_whose_dump_directory_cannot_be_made_stops_the_count() {
+	let first = first();
+	let scripted = Scripted::new("fold_blocked_root", Vec::new());
+	fs::write(scripted.cache().join("dump"), "a file").unwrap();
+
+	let error = run(
+		&scripted.source(),
+		&mut Vec::new(),
+		&[&first],
+		OWN,
+		WINDOW[0],
+		&mut |_| Ok(()),
+	)
+	.unwrap_err();
+
+	assert_eq!(
+		error.to_string(),
+		format!("cannot create {}", scripted.cache().join("dump").display())
+	);
+}
+
+#[test]
+fn an_index_directory_that_cannot_be_made_stops_the_count_before_anything_is_pulled() {
+	let first = first();
+	let scripted = Scripted::new("fold_blocked_index", Vec::new());
+	fs::write(scripted.cache().join("index"), "a file").unwrap();
+
+	let error = run(
+		&scripted.source(),
+		&mut Vec::new(),
+		&[&first],
+		OWN,
+		WINDOW[0],
+		&mut |_| Ok(()),
+	)
+	.unwrap_err();
+
+	assert_eq!(
+		error.to_string(),
+		format!(
+			"cannot create {}",
+			scripted.cache().join("index").join("spill").display()
+		)
+	);
+	assert_eq!(scripted.script().calls(), Vec::new());
 }

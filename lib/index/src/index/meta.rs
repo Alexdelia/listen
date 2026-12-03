@@ -1,32 +1,32 @@
 use std::{fs, path::Path};
 
-use miette::{IntoDiagnostic, WrapErr, miette};
+use miette::{IntoDiagnostic as _, WrapErr as _, miette};
 use serde::{Deserialize, Serialize};
 
 use super::layout::META;
 
-#[derive(Clone, Deserialize, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Gap {
 	pub from: String,
 	pub to: String,
 }
 
-#[derive(Clone, Deserialize, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Meta {
+	#[serde(default)]
+	pub absorbed: u32,
 	pub built: String,
 	pub dump: String,
+	#[serde(default)]
+	pub gap: Vec<Gap>,
 	#[serde(default)]
 	pub own: Option<u32>,
 	#[serde(default)]
 	pub reached: Option<String>,
+	pub recording: u64,
 	#[serde(default)]
 	pub through: Option<u32>,
-	#[serde(default)]
-	pub gap: Vec<Gap>,
-	#[serde(default)]
-	pub absorbed: u32,
 	pub user: u64,
-	pub recording: u64,
 	pub user_listen: u64,
 }
 
@@ -38,7 +38,7 @@ impl Meta {
 }
 
 pub(crate) fn own(dir: &Path) -> Option<u32> {
-	read(dir).ok().and_then(|meta| meta.own)
+	read(dir).ok()?.own
 }
 
 pub(crate) fn forget(dir: &Path) -> miette::Result<()> {
@@ -50,20 +50,19 @@ pub(crate) fn forget(dir: &Path) -> miette::Result<()> {
 
 	fs::remove_file(&path)
 		.into_diagnostic()
-		.wrap_err_with(|| format!("cannot remove {}", path.display()))?;
-
-	Ok(())
+		.wrap_err_with(|| format!("cannot remove {}", path.display()))
 }
 
 pub(crate) fn write(dir: &Path, meta: &Meta) -> miette::Result<()> {
 	let path = dir.join(META);
-	let content = serde_json::to_string(meta).into_diagnostic()?;
 
-	fs::write(&path, content)
+	serde_json::to_string(meta)
 		.into_diagnostic()
-		.wrap_err_with(|| format!("cannot write {}", path.display()))?;
-
-	Ok(())
+		.map_or_else(Err, |content| {
+			fs::write(&path, content)
+				.into_diagnostic()
+				.wrap_err_with(|| format!("cannot write {}", path.display()))
+		})
 }
 
 pub(crate) fn read(dir: &Path) -> miette::Result<Meta> {
@@ -72,10 +71,10 @@ pub(crate) fn read(dir: &Path) -> miette::Result<Meta> {
 		.into_diagnostic()
 		.wrap_err_with(|| format!("cannot read {}", path.display()))?;
 
-	serde_json::from_str(&content).map_err(|e| {
+	serde_json::from_str(&content).map_err(|error| {
 		miette!(
 			help = "delete it to rebuild the index",
-			"cannot read {}\n{e}",
+			"cannot read {}\n{error}",
 			path.display()
 		)
 	})

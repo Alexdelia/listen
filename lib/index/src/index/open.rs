@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use miette::IntoDiagnostic;
+use miette::IntoDiagnostic as _;
 
 use super::{
 	layout::{
@@ -10,6 +10,7 @@ use super::{
 	session,
 };
 
+#[derive(Debug)]
 pub struct Index {
 	pub db: duckdb::Connection,
 	pub meta: Meta,
@@ -20,7 +21,7 @@ pub(crate) fn open(dir: &Path) -> miette::Result<Index> {
 	let db = session::of(dir)?;
 
 	db.execute_batch(&format!(
-		r"
+		"
 create view recording as select * from read_parquet('{dir}/{RECORDING}');
 create view recording_artist as select * from read_parquet('{dir}/{RECORDING_ARTIST}');
 create view recording_listener as select * from read_parquet('{dir}/{RECORDING_LISTENER}');

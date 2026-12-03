@@ -10,7 +10,18 @@ use super::{
 pub(super) fn scanned(username: &str, carried: Option<Carried>) -> miette::Result<Option<Held>> {
 	say::reading();
 
-	let Some(own) = own::played(username)? else {
+	let Some(own) = own::played(
+		&own::Source {
+			cache: &listen_cache::root()?,
+			clock: &listen_clock::Wall,
+			keep: own::keep_requested(),
+			over: own::OVER,
+			run: &listen_process::System,
+		},
+		&mut listen_terminal::Complaint,
+		username,
+	)?
+	else {
 		return Ok(None);
 	};
 

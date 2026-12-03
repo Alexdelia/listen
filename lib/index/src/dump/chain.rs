@@ -9,3 +9,4 @@ mod shared;
 mod shared_test;
 
 pub(crate) use each::{AT_ONCE, Bar, each};
+pub(crate) use shared::Shared;

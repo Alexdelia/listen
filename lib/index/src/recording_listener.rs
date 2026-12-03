@@ -1,7 +1,6 @@
-use std::path::Path;
+use std::{io::Write, path::Path};
 
 use console::style;
-use listen_terminal::Complaint;
 
 use super::{
 	index::{
@@ -13,7 +12,7 @@ use super::{
 
 pub(super) fn counted(holding: &Path) -> String {
 	format!(
-		r"
+		"
 select recording_id, count(*)::uinteger as listener, sum(plays)::ubigint as plays
 from read_parquet('{listen}/*.parquet')
 group by 1
@@ -22,13 +21,13 @@ group by 1
 	)
 }
 
-pub(super) fn derive(dir: &Path) -> miette::Result<()> {
+pub(super) fn derive(err: &mut dyn Write, dir: &Path) -> miette::Result<()> {
 	if !index::predates_listener(dir) {
 		return Ok(());
 	}
 
 	progress::say(
-		&mut Complaint,
+		err,
 		style("index predates the listener count, counted from the listen it holds")
 			.dim()
 			.to_string(),

@@ -3,7 +3,7 @@ use listen_process::Run;
 
 use super::listener::{self, Search};
 
-pub(crate) const OVER: &str = "https://data.metabrainz.org/pub/musicbrainz";
+pub const OVER: &str = "https://data.metabrainz.org/pub/musicbrainz";
 
 pub(crate) fn named(
 	run: &dyn Run,

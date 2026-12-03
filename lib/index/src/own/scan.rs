@@ -1,33 +1,49 @@
 use std::path::Path;
 
-use miette::IntoDiagnostic;
+use miette::IntoDiagnostic as _;
 use uuid::Uuid;
 
-use super::super::{play, shard};
+use super::super::{
+	play,
+	shard::{self, Shard},
+};
 
+#[derive(Debug)]
 pub struct Play {
+	pub artist: String,
 	pub mbid: Uuid,
 	pub plays: u32,
 	pub track: String,
-	pub artist: String,
 }
 
 pub(super) struct Scanned {
-	pub play: Vec<Play>,
 	pub covered: i64,
+	pub play: Vec<Play>,
+}
+
+struct Tally {
+	artist: Option<String>,
+	covered: i64,
+	mbid: String,
+	plays: u32,
+	track: Option<String>,
 }
 
 pub(super) fn of(db: &duckdb::Connection, dump: &Path, own: u32) -> miette::Result<Scanned> {
-	let Some(held) = shard::held(dump)? else {
-		return Ok(Scanned {
-			play: Vec::new(),
-			covered: 0,
-		});
-	};
+	shard::held(dump)?.map_or_else(
+		|| {
+			Ok(Scanned {
+				covered: 0,
+				play: Vec::new(),
+			})
+		},
+		|held| tallied(db, &held, own).into_diagnostic().map(scanned),
+	)
+}
 
-	let mut statement = db
-		.prepare(&format!(
-			r"
+fn tallied(db: &duckdb::Connection, held: &Shard, own: u32) -> duckdb::Result<Vec<Tally>> {
+	db.prepare(&format!(
+		"
 select
 	l.recording_mbid,
 	arg_max(l.recording_name, l.listened_at),
@@ -38,35 +54,55 @@ from read_parquet({shard}) l
 where l.user_id = {own} and l.recording_mbid is not null
 group by 1
 ",
-			ceiling = play::CEILING,
-			shard = shard::quoted(&held.path)
-		))
-		.into_diagnostic()?;
+		ceiling = play::CEILING,
+		shard = shard::quoted(&held.path)
+	))
+	.map_or_else(Err, |mut statement| {
+		statement
+			.query_map([], tally)
+			.map_or_else(Err, Iterator::collect)
+	})
+}
 
-	let mut row = statement.query([]).into_diagnostic()?;
-	let mut play = Vec::new();
-	let mut covered = 0;
+fn tally(of: &duckdb::Row<'_>) -> duckdb::Result<Tally> {
+	of.get(0).map_or_else(Err, |mbid| {
+		names(of).map_or_else(Err, |(track, artist)| {
+			counts(of).map(|(plays, covered)| Tally {
+				artist,
+				covered,
+				mbid,
+				plays,
+				track,
+			})
+		})
+	})
+}
 
-	while let Some(row) = row.next().into_diagnostic()? {
-		covered = covered.max(row.get::<_, i64>(4).into_diagnostic()?);
+fn names(of: &duckdb::Row<'_>) -> duckdb::Result<(Option<String>, Option<String>)> {
+	of.get(1)
+		.map_or_else(Err, |track| of.get(2).map(|artist| (track, artist)))
+}
 
-		let Ok(mbid) = row.get::<_, String>(0).into_diagnostic()?.parse() else {
-			continue;
-		};
+fn counts(of: &duckdb::Row<'_>) -> duckdb::Result<(u32, i64)> {
+	of.get(3)
+		.map_or_else(Err, |plays| of.get(4).map(|covered| (plays, covered)))
+}
 
-		play.push(Play {
-			mbid,
-			plays: row.get(3).into_diagnostic()?,
-			track: row
-				.get::<_, Option<String>>(1)
-				.into_diagnostic()?
-				.unwrap_or_default(),
-			artist: row
-				.get::<_, Option<String>>(2)
-				.into_diagnostic()?
-				.unwrap_or_default(),
-		});
+fn scanned(tally_list: Vec<Tally>) -> Scanned {
+	Scanned {
+		covered: tally_list
+			.iter()
+			.map(|tally| tally.covered)
+			.fold(0, i64::max),
+		play: tally_list.into_iter().filter_map(played).collect(),
 	}
+}
 
-	Ok(Scanned { play, covered })
+fn played(tally: Tally) -> Option<Play> {
+	tally.mbid.parse().ok().map(|mbid| Play {
+		artist: tally.artist.unwrap_or_default(),
+		mbid,
+		plays: tally.plays,
+		track: tally.track.unwrap_or_default(),
+	})
 }

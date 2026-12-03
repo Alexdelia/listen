@@ -872,6 +872,7 @@ dependencies = [
  "listen_cache",
  "listen_clock",
  "listen_index",
+ "listen_process",
  "listen_prompt",
  "listen_terminal",
  "miette",
