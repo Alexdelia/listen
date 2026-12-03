@@ -17,7 +17,7 @@ pub(super) fn declare(scan: &Scan, declared: &[Seed]) -> miette::Result<()> {
 	let mut appender = db.appender(NAME).into_diagnostic()?;
 	for entry in declared {
 		appender
-			.append_row(duckdb::params![entry.mbid.to_string(), entry.q])
+			.append_row(duckdb::params![entry.mbid.to_string(), entry.quality])
 			.into_diagnostic()?;
 	}
 	appender.flush().into_diagnostic()?;

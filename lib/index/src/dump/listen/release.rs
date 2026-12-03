@@ -1,4 +1,4 @@
-use std::{fs, path::Path};
+use std::{fs, io::Write, path::Path};
 
 use console::style;
 
@@ -7,24 +7,27 @@ use super::{
 	Listen,
 };
 
-pub(crate) fn discard(listen: &Listen) -> miette::Result<()> {
+pub(crate) fn discard(err: &mut dyn Write, listen: &Listen, keep: bool) -> miette::Result<()> {
 	if !listen.dir.is_dir() {
 		return Ok(());
 	}
 
-	if !keep::requested() {
-		progress::say(format!(
-			"{}{}{}",
-			style("index built, releasing its ").dim(),
-			style(progress::bytes(weight(&listen.dir)))
-				.dim()
-				.bold()
-				.yellow(),
-			style(" dump").dim()
-		));
+	if !keep {
+		progress::say(
+			err,
+			format!(
+				"{}{}{}",
+				style("index built, releasing its ").dim(),
+				style(progress::bytes(weight(&listen.dir)))
+					.dim()
+					.bold()
+					.yellow(),
+				style(" dump").dim()
+			),
+		)?;
 	}
 
-	keep::discard(&listen.dir)
+	keep::discard(err, &listen.dir, keep)
 }
 
 fn weight(dir: &Path) -> u64 {

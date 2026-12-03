@@ -1,3 +1,5 @@
+use listen_clock::Wall;
+
 use crate::{
 	absorb::stage::{PLAN, Stage},
 	board::{Board, Chain, ONCE, Planned},
@@ -14,7 +16,7 @@ fn chain() -> Chain {
 
 #[test]
 fn the_whole_absorb_is_on_one_board_before_the_first_byte_is_fetched() {
-	let board = Board::of(&PLAN, &chain()).unwrap_or_else(|_| unreachable!());
+	let board = Board::of(&Wall, &PLAN, &chain()).unwrap_or_else(|_| unreachable!());
 
 	for stage in PLAN {
 		assert!(board.start(stage).is_ok(), "{}", stage.title());

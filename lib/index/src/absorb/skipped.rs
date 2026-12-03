@@ -1,6 +1,7 @@
 use std::path::Path;
 
 use console::style;
+use listen_terminal::Complaint;
 
 use super::{
 	super::{
@@ -11,7 +12,7 @@ use super::{
 };
 
 pub(super) fn skipped(dir: &Path, held: &Meta, reach: &Reach) -> miette::Result<()> {
-	progress::say(style("nothing absorbed").dim().to_string());
+	progress::say(&mut Complaint, style("nothing absorbed").dim().to_string())?;
 
 	if reach.through == held.through && reach.gap.len() == held.gap.len() {
 		return Ok(());
@@ -33,10 +34,11 @@ pub(super) fn skipped(dir: &Path, held: &Meta, reach: &Reach) -> miette::Result<
 	}
 
 	progress::say(
+		&mut Complaint,
 		style("the window those dumps left uncovered is recorded on the index")
 			.yellow()
 			.to_string(),
-	);
+	)?;
 
 	Ok(())
 }

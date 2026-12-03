@@ -5,6 +5,7 @@ use std::{
 };
 
 use console::style;
+use listen_terminal::Complaint;
 use miette::{IntoDiagnostic, WrapErr, miette};
 
 use super::super::super::progress;
@@ -22,12 +23,15 @@ pub(super) fn verify(dir: &Path, sums: &str) -> miette::Result<()> {
 	let path = dir.join(sums);
 
 	if !path.exists() {
-		progress::say(format!(
-			"{}{}{}",
-			style("no ").dim(),
-			style(sums).dim().bold(),
-			style(" alongside the archive, verification skipped").dim()
-		));
+		progress::say(
+			&mut Complaint,
+			format!(
+				"{}{}{}",
+				style("no ").dim(),
+				style(sums).dim().bold(),
+				style(" alongside the archive, verification skipped").dim()
+			),
+		)?;
 		return Ok(());
 	}
 

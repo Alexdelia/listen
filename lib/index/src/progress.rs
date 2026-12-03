@@ -10,6 +10,8 @@ mod eta;
 #[cfg(test)]
 mod eta_test;
 mod screen;
+#[cfg(test)]
+mod screen_test;
 
 #[cfg(test)]
 pub(super) use bar::WIDTH;

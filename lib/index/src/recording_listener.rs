@@ -1,6 +1,7 @@
 use std::path::Path;
 
 use console::style;
+use listen_terminal::Complaint;
 
 use super::{
 	index::{
@@ -27,10 +28,11 @@ pub(super) fn derive(dir: &Path) -> miette::Result<()> {
 	}
 
 	progress::say(
+		&mut Complaint,
 		style("index predates the listener count, counted from the listen it holds")
 			.dim()
 			.to_string(),
-	);
+	)?;
 
 	let db = index::session::of(dir)?;
 

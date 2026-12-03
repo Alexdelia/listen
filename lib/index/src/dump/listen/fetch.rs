@@ -5,6 +5,8 @@ use std::{
 
 use console::style;
 use indicatif::ProgressBar;
+use listen_clock::Wall;
+use listen_terminal::Complaint;
 use miette::{IntoDiagnostic, WrapErr, miette};
 
 use super::{
@@ -41,25 +43,28 @@ pub(crate) fn fetch_named(
 	let archive = rsync::biggest(&url, EXT)?;
 	let tar = root.join(&archive.name);
 
-	progress::say(format!(
-		"\n{}{}{}{}{}{}{}",
-		style("listen dump ").dim(),
-		style(dump).dim().bold(),
-		style(": ").dim(),
-		style(progress::bytes(archive.size)).dim().bold().yellow(),
-		style(", ").dim(),
-		style(format!("+{size}", size = progress::bytes(archive.size)))
-			.dim()
-			.bold()
-			.yellow(),
-		style(
-			" unpacked, \
+	progress::say(
+		&mut Complaint,
+		format!(
+			"\n{}{}{}{}{}{}{}",
+			style("listen dump ").dim(),
+			style(dump).dim().bold(),
+			style(": ").dim(),
+			style(progress::bytes(archive.size)).dim().bold().yellow(),
+			style(", ").dim(),
+			style(format!("+{size}", size = progress::bytes(archive.size)))
+				.dim()
+				.bold()
+				.yellow(),
+			style(
+				" unpacked, \
 		deleted once index built"
-		)
-		.dim()
-	));
+			)
+			.dim()
+		),
+	)?;
 
-	progress::say(style(offer.reason).dim().to_string());
+	progress::say(&mut Complaint, style(offer.reason).dim().to_string())?;
 
 	if !progress::confirm(decide, "download", offer.default)? {
 		return Ok(None);
@@ -67,7 +72,7 @@ pub(crate) fn fetch_named(
 
 	space::require(root, space::unpacking(&tar, archive.size))?;
 
-	let board = Board::of(&stage::LISTEN, &archive.size)?;
+	let board = Board::of(&Wall, &stage::LISTEN, &archive.size)?;
 
 	board.run(Stage::Download, |bar| {
 		rsync::pull(&format!("{url}{name}", name = archive.name), &tar, bar)
@@ -77,7 +82,7 @@ pub(crate) fn fetch_named(
 	})?;
 
 	let dir = board.run(Stage::Unpack, |bar| unpack(&tar, root, bar))?;
-	keep::discard(&tar)?;
+	keep::discard(&mut Complaint, &tar, keep::requested())?;
 
 	Ok(Some(Listen {
 		name: name_of(&dir),

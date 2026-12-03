@@ -15,7 +15,7 @@ use super::{
 
 pub(super) fn of(
 	db: &duckdb::Connection,
-	board: &Board<Stage>,
+	board: &Board<'_, Stage>,
 	merge: &Merge,
 	recording: &Path,
 ) -> miette::Result<u64> {

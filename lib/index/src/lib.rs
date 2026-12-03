@@ -17,6 +17,8 @@ mod parallel;
 #[cfg(test)]
 mod parallel_test;
 mod part;
+#[cfg(test)]
+mod part_test;
 mod partial;
 #[cfg(test)]
 mod partial_test;

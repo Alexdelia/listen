@@ -1,11 +1,12 @@
 use std::{cmp::Ordering, path::Path};
 
 use console::style;
+use listen_terminal::Complaint;
 
 use crate::{
 	Decide, Seed, build,
 	dump::{self, Listen},
-	index, progress,
+	index, keep, progress,
 };
 
 pub(super) fn to_build_from(dir: &Path, decide: &dyn Decide) -> miette::Result<Option<Listen>> {
@@ -43,16 +44,19 @@ pub(super) fn newer(listen: &Listen, built: &str) -> bool {
 }
 
 fn asked(listen: &Listen, reason: &str, decide: &dyn Decide) -> miette::Result<bool> {
-	progress::say(format!(
-		"\n{}{}{}",
-		style("listen dump ").dim(),
-		style(&listen.name).dim().bold(),
-		style(format!(
-			" unpacked, {reason}, \
+	progress::say(
+		&mut Complaint,
+		format!(
+			"\n{}{}{}",
+			style("listen dump ").dim(),
+			style(&listen.name).dim().bold(),
+			style(format!(
+				" unpacked, {reason}, \
 		rebuilding replaces the index, resets what it absorbed and may be long"
-		))
-		.dim()
-	));
+			))
+			.dim()
+		),
+	)?;
 
 	progress::confirm(decide, "rebuild index", true)
 }
@@ -60,5 +64,5 @@ fn asked(listen: &Listen, reason: &str, decide: &dyn Decide) -> miette::Result<b
 pub(super) fn rebuilt(dir: &Path, listen: &Listen, declared: &[Seed]) -> miette::Result<()> {
 	build::run(dir, listen, declared)?;
 
-	dump::discard(listen)
+	dump::discard(&mut Complaint, listen, keep::requested())
 }

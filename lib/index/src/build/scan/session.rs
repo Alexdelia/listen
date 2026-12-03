@@ -3,6 +3,7 @@ use std::{
 	path::{Path, PathBuf},
 };
 
+use listen_clock::Wall;
 use miette::{IntoDiagnostic, WrapErr};
 
 use crate::{
@@ -26,7 +27,7 @@ pub(in crate::build) struct Scan {
 	pub work: PathBuf,
 	pub shard: Vec<String>,
 	lane: Lane,
-	board: Board<Stage>,
+	board: Board<'static, Stage>,
 	batch: usize,
 }
 
@@ -49,11 +50,11 @@ set preserve_insertion_order=false;
 		))
 		.into_diagnostic()?;
 
-		size.tell();
+		size.tell()?;
 
 		Ok(Self {
 			lane: Lane::of(db, size.lane)?,
-			board: Board::of(&stage::PLAN, &size.batch)?,
+			board: Board::of(&Wall, &stage::PLAN, &size.batch)?,
 			work: work.to_path_buf(),
 			shard: shard.path,
 			batch: size.batch,

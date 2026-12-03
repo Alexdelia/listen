@@ -4,8 +4,9 @@ use chrono::Utc;
 
 use console::style;
 use listen_cache as cache;
+use listen_terminal::Complaint;
 
-use crate::{Seed, dump::Listen, index, listener, parallel, progress};
+use crate::{Seed, dump::Listen, index, keep, listener, parallel, progress};
 
 use super::{
 	artist, library, pool, recording, recording_listener, scan::Scan, seed, user_listen, user_stat,
@@ -19,7 +20,7 @@ pub(crate) fn run(dir: &Path, dump: &Listen, declared: &[Seed]) -> miette::Resul
 	};
 	let work = work::open(dir, &dump.name)?;
 
-	announce(declared.len());
+	announce(declared.len())?;
 
 	let scan = Scan::of(&work, &dump.dir)?;
 
@@ -56,9 +57,9 @@ pub(crate) fn run(dir: &Path, dump: &Listen, declared: &[Seed]) -> miette::Resul
 
 	drop(scan);
 	work::publish(&work, dir, &meta)?;
-	work::release(&work);
+	work::release(&mut Complaint, &work, keep::requested())?;
 
-	progress::say(style("index built").green().to_string());
+	progress::say(&mut Complaint, style("index built").green().to_string())?;
 
 	Ok(())
 }
@@ -71,15 +72,18 @@ fn named() -> miette::Result<Option<u32>> {
 	listener::of(&username)
 }
 
-fn announce(declared: usize) {
-	progress::say(format!(
-		"\n{}{}{}\n",
-		style("building index from ").dim(),
-		style(declared).dim().bold(),
-		style(
-			" declared recording, \
+fn announce(declared: usize) -> miette::Result<()> {
+	progress::say(
+		&mut Complaint,
+		format!(
+			"\n{}{}{}\n",
+			style("building index from ").dim(),
+			style(declared).dim().bold(),
+			style(
+				" declared recording, \
 		may be long, once per dump"
-		)
-		.dim()
-	));
+			)
+			.dim()
+		),
+	)
 }

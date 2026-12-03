@@ -1,3 +1,5 @@
+use std::io::Write;
+
 use crate::decide::Decide;
 
 use super::{
@@ -28,8 +30,8 @@ pub(crate) fn unpacked() -> miette::Result<Option<Listen>> {
 	listen::find(&root()?)
 }
 
-pub(crate) fn discard(listen: &Listen) -> miette::Result<()> {
-	listen::discard(listen)
+pub(crate) fn discard(err: &mut dyn Write, listen: &Listen, keep: bool) -> miette::Result<()> {
+	listen::discard(err, listen, keep)
 }
 
 pub(crate) fn repairable(baseline: &str) -> miette::Result<Option<String>> {

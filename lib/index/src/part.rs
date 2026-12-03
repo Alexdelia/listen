@@ -1,6 +1,6 @@
 use std::{fs, path::Path};
 
-use miette::{IntoDiagnostic, WrapErr};
+use miette::{IntoDiagnostic as _, WrapErr as _};
 
 use super::{
 	board::{Board, Planned},
@@ -8,13 +8,16 @@ use super::{
 	query,
 };
 
-pub(super) fn step<S: Planned>(
+pub(super) fn step<S>(
 	db: &duckdb::Connection,
-	board: &Board<S>,
+	board: &Board<'_, S>,
 	stage: S,
 	into: &Path,
 	select: &str,
-) -> miette::Result<()> {
+) -> miette::Result<()>
+where
+	S: Planned,
+{
 	board.run(stage, |bar| {
 		if !query::done(db, into) {
 			query::copy(db, into, select)?;
@@ -26,13 +29,16 @@ pub(super) fn step<S: Planned>(
 	})
 }
 
-pub(super) fn bucketed<S: Planned>(
+pub(super) fn bucketed<S>(
 	db: &duckdb::Connection,
-	board: &Board<S>,
+	board: &Board<'_, S>,
 	stage: S,
 	into: &Path,
 	select: &dyn Fn(u32) -> String,
-) -> miette::Result<()> {
+) -> miette::Result<()>
+where
+	S: Planned,
+{
 	fs::create_dir_all(into)
 		.into_diagnostic()
 		.wrap_err_with(|| format!("cannot create {}", into.display()))?;

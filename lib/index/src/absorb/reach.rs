@@ -1,6 +1,7 @@
 use std::path::Path;
 
 use console::style;
+use listen_terminal::Complaint;
 
 use super::{
 	super::{
@@ -39,7 +40,7 @@ fn walked(
 	}
 
 	if start > covered {
-		lost(reach, &incremental.start);
+		lost(reach, &incremental.start)?;
 	}
 
 	delta::fold(db, work, incremental)?;
@@ -50,42 +51,50 @@ fn walked(
 	Ok(())
 }
 
-fn lost(reach: &mut Reach, start: &str) {
-	progress::say(format!(
-		"{}{}{}{}{}",
-		style("nothing published covers ").yellow(),
-		style(&reach.covered).bold().yellow(),
-		style(" to ").yellow(),
-		style(start).bold().yellow(),
-		style(
-			", \
+fn lost(reach: &mut Reach, start: &str) -> miette::Result<()> {
+	progress::say(
+		&mut Complaint,
+		format!(
+			"{}{}{}{}{}",
+			style("nothing published covers ").yellow(),
+			style(&reach.covered).bold().yellow(),
+			style(" to ").yellow(),
+			style(start).bold().yellow(),
+			style(
+				", \
 		those listens are out of reach"
-		)
-		.yellow()
-	));
+			)
+			.yellow()
+		),
+	)?;
 
 	reach.gap.push(Gap {
 		from: reach.covered.clone(),
 		to: start.to_string(),
 	});
+
+	Ok(())
 }
 
 fn overlapping(reach: &mut Reach, incremental: &Incremental, covered: u64) -> miette::Result<()> {
-	progress::say(format!(
-		"{}{}",
-		style(&incremental.name).bold().yellow(),
-		style(
-			" reaches back into what the index already holds, \
+	progress::say(
+		&mut Complaint,
+		format!(
+			"{}{}",
+			style(&incremental.name).bold().yellow(),
+			style(
+				" reaches back into what the index already holds, \
 		skipped rather than counted twice"
-		)
-		.yellow()
-	));
+			)
+			.yellow()
+		),
+	)?;
 
 	if dump::reach(&incremental.end)? <= covered {
 		return Ok(());
 	}
 
-	lost(reach, &incremental.end);
+	lost(reach, &incremental.end)?;
 	reach.covered.clone_from(&incremental.end);
 
 	Ok(())

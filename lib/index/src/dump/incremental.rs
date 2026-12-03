@@ -4,6 +4,7 @@ use std::{
 };
 
 use indicatif::ProgressBar;
+use listen_terminal::Complaint;
 use miette::{IntoDiagnostic, WrapErr, miette};
 
 use super::{super::keep, listen, rsync, space, stamp};
@@ -111,13 +112,17 @@ pub(super) fn opened(
 	bar: &ProgressBar,
 ) -> miette::Result<Incremental> {
 	let dir = unpack(root, pending, bar)?;
-	keep::discard(&root.join(&pending.archive))?;
+	keep::discard(
+		&mut Complaint,
+		&root.join(&pending.archive),
+		keep::requested(),
+	)?;
 
 	read(&dir, &pending.name, pending.number)
 }
 
 pub(super) fn release(incremental: &Incremental) -> miette::Result<()> {
-	keep::discard(&incremental.dir)
+	keep::discard(&mut Complaint, &incremental.dir, keep::requested())
 }
 
 fn url(name: &str) -> String {

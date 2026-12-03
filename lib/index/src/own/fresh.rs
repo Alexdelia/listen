@@ -1,4 +1,5 @@
 use console::style;
+use listen_terminal::Complaint;
 
 use crate::{
 	decide::Decide,
@@ -34,11 +35,11 @@ pub fn fresh(
 	};
 
 	if !stamped(reached) {
-		unreadable(reached);
+		unreadable(reached)?;
 		return Ok(());
 	}
 
-	let Some(pending) = dump::listed(dump::pending(reached, through), STANDING) else {
+	let Some(pending) = dump::listed(dump::pending(reached, through), STANDING)? else {
 		return Ok(());
 	};
 	let pending: Vec<&Pending> = pending.iter().collect();
@@ -60,17 +61,20 @@ pub fn fresh(
 	)
 }
 
-fn unreadable(reached: &str) {
-	progress::say(format!(
-		"{}{}{}{}{}",
-		style("the counts stop at ").yellow(),
-		style(reached).bold().yellow(),
-		style(
-			", which is no timestamp to hold a dump against, \
+fn unreadable(reached: &str) -> miette::Result<()> {
+	progress::say(
+		&mut Complaint,
+		format!(
+			"{}{}{}{}{}",
+			style("the counts stop at ").yellow(),
+			style(reached).bold().yellow(),
+			style(
+				", which is no timestamp to hold a dump against, \
 		nothing is folded onto them, "
-		)
-		.yellow(),
-		style("--refresh").bold().yellow(),
-		style(" reads the dump up again to clear it").yellow()
-	));
+			)
+			.yellow(),
+			style("--refresh").bold().yellow(),
+			style(" reads the dump up again to clear it").yellow()
+		),
+	)
 }

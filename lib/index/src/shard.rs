@@ -1,10 +1,10 @@
 use std::{fs, path::Path};
 
-use miette::{IntoDiagnostic, WrapErr, miette};
+use miette::{IntoDiagnostic as _, WrapErr as _, miette};
 
 pub(super) struct Shard {
-	pub path: Vec<String>,
 	pub bytes: u64,
+	pub path: Vec<String>,
 }
 
 pub(super) fn of(dump: &Path) -> miette::Result<Shard> {
@@ -23,7 +23,7 @@ pub(super) fn held(dump: &Path) -> miette::Result<Option<Shard>> {
 		.map(|path| {
 			let bytes = fs::metadata(&path).map_or(0, |meta| meta.len());
 
-			(path.to_string_lossy().to_string(), bytes)
+			(path.to_string_lossy().into_owned(), bytes)
 		})
 		.collect();
 
@@ -34,7 +34,7 @@ pub(super) fn held(dump: &Path) -> miette::Result<Option<Shard>> {
 	found.sort();
 
 	Ok(Some(Shard {
-		bytes: found.iter().map(|(_, bytes)| bytes).sum(),
+		bytes: found.iter().map(|&(_, bytes)| bytes).sum(),
 		path: found.into_iter().map(|(path, _)| path).collect(),
 	}))
 }

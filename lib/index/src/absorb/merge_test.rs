@@ -1,5 +1,7 @@
 use std::fs;
 
+use listen_clock::Wall;
+
 use crate::{
 	absorb::{
 		merge::merge,
@@ -21,8 +23,8 @@ fn a_merge_left_half_done_is_redone_over_a_dump_folded_after_it() {
 	let work = work::open(&index, meta.covered()).unwrap_or_default();
 	let db = index::session::of(&work).unwrap_or_else(|_| unreachable!());
 	let mut reach = work::reach(&work, &meta);
-	let board =
-		Board::of(&stage::PLAN, &Chain { dump: 2, byte: 0 }).unwrap_or_else(|_| unreachable!());
+	let board = Board::of(&Wall, &stage::PLAN, &Chain { dump: 2, byte: 0 })
+		.unwrap_or_else(|_| unreachable!());
 
 	taken(&db, &work, &mut reach, &incremental(&dir, BUILT, &day()))
 		.unwrap_or_else(|e| unreachable!("{e}"));

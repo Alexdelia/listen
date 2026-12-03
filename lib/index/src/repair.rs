@@ -14,7 +14,7 @@ pub(super) fn repaired(dir: &Path, decide: &dyn Decide) -> miette::Result<Option
 		return Ok(None);
 	}
 
-	let Some(dump) = dump::listed(dump::repairable(&meta.dump), STANDING).flatten() else {
+	let Some(dump) = dump::listed(dump::repairable(&meta.dump), STANDING)?.flatten() else {
 		return Ok(None);
 	};
 

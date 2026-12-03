@@ -1,6 +1,7 @@
 use std::path::Path;
 
 use console::style;
+use listen_terminal::Complaint;
 
 use crate::{board::Chain, decide::Decide, progress};
 
@@ -26,16 +27,19 @@ pub(crate) fn offered(
 		return Ok(true);
 	}
 
-	progress::say(format!(
-		"\n{} {}{}{}",
-		style(pending.len()).dim().bold(),
-		style(format!("{saying}, ")).dim(),
-		style(progress::bytes(weight(pending)))
-			.dim()
-			.bold()
-			.yellow(),
-		style(", each read once then deleted").dim()
-	));
+	progress::say(
+		&mut Complaint,
+		format!(
+			"\n{} {}{}{}",
+			style(pending.len()).dim().bold(),
+			style(format!("{saying}, ")).dim(),
+			style(progress::bytes(weight(pending)))
+				.dim()
+				.bold()
+				.yellow(),
+			style(", each read once then deleted").dim()
+		),
+	)?;
 
 	progress::confirm(decide, "download", true)
 }

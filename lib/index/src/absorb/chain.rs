@@ -9,7 +9,7 @@ use super::{
 };
 
 pub(super) fn each(
-	board: &Board<Stage>,
+	board: &Board<'_, Stage>,
 	root: &Path,
 	pending: &[&Pending],
 	fold: impl FnMut(&Incremental) -> miette::Result<()>,

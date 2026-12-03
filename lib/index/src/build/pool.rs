@@ -1,6 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use console::style;
+use listen_terminal::Complaint;
 use miette::{IntoDiagnostic, miette};
 
 use super::{super::progress, library, scan::Scan, seed, stage::Stage};
@@ -58,12 +59,15 @@ having count(*) >= {MIN_REPEATED_RECORDING}
 
 fn own(scan: &Scan, library: &Path, declared: usize, listener: Listener) -> miette::Result<u32> {
 	if let Some(named) = listener.named {
-		progress::say(format!(
-			"{}{}{}",
-			style("own listenbrainz user ").dim(),
-			style(named).dim().bold(),
-			style(": what the listens dump names").dim()
-		));
+		progress::say(
+			&mut Complaint,
+			format!(
+				"{}{}{}",
+				style("own listenbrainz user ").dim(),
+				style(named).dim().bold(),
+				style(": what the listens dump names").dim()
+			),
+		)?;
 
 		return Ok(named);
 	}
@@ -76,21 +80,24 @@ fn own(scan: &Scan, library: &Path, declared: usize, listener: Listener) -> miet
 	let runner_up = top.get(1).map_or(0, |(_, seed)| *seed);
 
 	if separated(seed, runner_up, declared) {
-		progress::say(format!(
-			"{}{}{}{}{}{}",
-			style("own listenbrainz user ").dim(),
-			style(own).dim().bold(),
-			style(": ").dim(),
-			style(format!("{share}%", share = coverage(seed, declared)))
-				.dim()
-				.bold(),
-			style(
-				" of declared library, \
+		progress::say(
+			&mut Complaint,
+			format!(
+				"{}{}{}{}{}{}",
+				style("own listenbrainz user ").dim(),
+				style(own).dim().bold(),
+				style(": ").dim(),
+				style(format!("{share}%", share = coverage(seed, declared)))
+					.dim()
+					.bold(),
+				style(
+					" of declared library, \
 			runner up "
-			)
-			.dim(),
-			style(runner_up).dim().bold()
-		));
+				)
+				.dim(),
+				style(runner_up).dim().bold()
+			),
+		)?;
 
 		return Ok(own);
 	}
@@ -99,11 +106,14 @@ fn own(scan: &Scan, library: &Path, declared: usize, listener: Listener) -> miet
 		return Err(ambiguous(own, seed, runner_up));
 	};
 
-	progress::say(format!(
-		"{}{}",
-		style("declaration no longer singles out a listener, keeping known own user ").dim(),
-		style(known).dim().bold()
-	));
+	progress::say(
+		&mut Complaint,
+		format!(
+			"{}{}",
+			style("declaration no longer singles out a listener, keeping known own user ").dim(),
+			style(known).dim().bold()
+		),
+	)?;
 
 	Ok(known)
 }

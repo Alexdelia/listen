@@ -1,6 +1,7 @@
 use std::num::NonZeroUsize;
 
 use console::style;
+use listen_terminal::Complaint;
 
 use super::super::super::progress;
 
@@ -35,22 +36,25 @@ impl Size {
 		format!("{mib}MiB", mib = (self.memory / MIB).max(1))
 	}
 
-	pub(super) fn tell(&self) {
-		progress::say(format!(
-			"{}{}{}{}{}{}{}{}",
-			style(self.thread).dim().bold(),
-			style(" thread, ").dim(),
-			style(progress::bytes(self.memory)).dim().bold(),
-			style(
-				" memory, \
+	pub(super) fn tell(&self) -> miette::Result<()> {
+		progress::say(
+			&mut Complaint,
+			format!(
+				"{}{}{}{}{}{}{}{}",
+				style(self.thread).dim().bold(),
+				style(" thread, ").dim(),
+				style(progress::bytes(self.memory)).dim().bold(),
+				style(
+					" memory, \
 			"
-			)
-			.dim(),
-			style(self.lane).dim().bold(),
-			style(" query at once, dump read in ").dim(),
-			style(self.batch).dim().bold(),
-			style(" slice").dim()
-		));
+				)
+				.dim(),
+				style(self.lane).dim().bold(),
+				style(" query at once, dump read in ").dim(),
+				style(self.batch).dim().bold(),
+				style(" slice").dim()
+			),
+		)
 	}
 }
 

@@ -6,7 +6,7 @@ use super::{
 
 pub(super) fn of(
 	db: &duckdb::Connection,
-	board: &Board<Stage>,
+	board: &Board<'_, Stage>,
 	merge: &Merge,
 ) -> miette::Result<()> {
 	part::step(

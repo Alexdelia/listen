@@ -1,17 +1,26 @@
-use std::sync::{
-	Mutex, MutexGuard, PoisonError,
-	atomic::{AtomicUsize, Ordering},
+use std::{
+	io::Write,
+	sync::{Mutex, MutexGuard, PoisonError},
 };
 
 use indicatif::{MultiProgress, ProgressBar};
+use miette::IntoDiagnostic as _;
 
-static BOARD: Mutex<Option<MultiProgress>> = Mutex::new(None);
-static SHOWING: AtomicUsize = AtomicUsize::new(0);
+static SCREEN: Mutex<Screen> = Mutex::new(Screen {
+	board: None,
+	showing: 0,
+});
+
+struct Screen {
+	board: Option<MultiProgress>,
+	showing: usize,
+}
 
 pub(super) fn shown(bar: ProgressBar) -> ProgressBar {
-	SHOWING.fetch_add(1, Ordering::Relaxed);
+	let mut screen = held();
+	screen.showing = screen.showing.saturating_add(1);
 
-	board().add(bar)
+	screen.board.get_or_insert_with(MultiProgress::new).add(bar)
 }
 
 pub(crate) fn ended(bar: &ProgressBar) {
@@ -22,33 +31,35 @@ pub(crate) fn ended(bar: &ProgressBar) {
 	bar.disable_steady_tick();
 	bar.finish();
 
-	if SHOWING.fetch_sub(1, Ordering::Relaxed) == 1 {
-		held().take();
+	let mut screen = held();
+	screen.showing = screen.showing.saturating_sub(1);
+
+	if screen.showing == 0 {
+		drop(screen.board.take());
 	}
 }
 
-pub(crate) fn say(line: impl AsRef<str>) {
-	let line = line.as_ref();
-
-	suspended(|| eprintln!("{line}"));
+pub(crate) fn say(err: &mut dyn Write, line: impl AsRef<str>) -> miette::Result<()> {
+	suspended(|| writeln!(err, "{}", line.as_ref())).into_diagnostic()
 }
 
 pub(super) fn suspended<T>(work: impl FnOnce() -> T) -> T {
-	if !showing() {
-		return work();
+	match showing() {
+		Some(board) => board.suspend(work),
+		None => work(),
+	}
+}
+
+fn held() -> MutexGuard<'static, Screen> {
+	SCREEN.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn showing() -> Option<MultiProgress> {
+	let screen = held();
+
+	if screen.showing == 0 {
+		return None;
 	}
 
-	board().suspend(work)
-}
-
-fn held() -> MutexGuard<'static, Option<MultiProgress>> {
-	BOARD.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
-fn board() -> MultiProgress {
-	held().get_or_insert_with(MultiProgress::new).clone()
-}
-
-fn showing() -> bool {
-	SHOWING.load(Ordering::Relaxed) > 0
+	screen.board.clone()
 }

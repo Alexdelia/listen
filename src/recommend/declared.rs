@@ -16,7 +16,7 @@ pub(super) fn seed(entry: &[Entry]) -> Vec<listen_index::Seed> {
 		.iter()
 		.map(|entry| listen_index::Seed {
 			mbid: entry.s,
-			q: entry.q,
+			quality: entry.q,
 		})
 		.collect()
 }

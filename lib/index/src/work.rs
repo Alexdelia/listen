@@ -1,10 +1,11 @@
 use std::{
 	fs,
+	io::Write,
 	path::{Path, PathBuf},
 };
 
 use console::style;
-use miette::{IntoDiagnostic, WrapErr};
+use miette::{IntoDiagnostic as _, WrapErr as _};
 
 use super::{
 	index::{
@@ -44,22 +45,25 @@ pub(super) fn publish(work: &Path, dir: &Path, meta: &Meta) -> miette::Result<()
 	index::meta::write(dir, meta)
 }
 
-pub(super) fn release(work: &Path) {
-	if keep::discard(work).is_ok() {
-		return;
+pub(super) fn release(err: &mut dyn Write, work: &Path, keep: bool) -> miette::Result<()> {
+	if keep::discard(err, work, keep).is_ok() {
+		return Ok(());
 	}
 
-	progress::say(format!(
-		"{}{}",
-		style("work directory kept at ").dim(),
-		style(work.display()).dim().bold()
-	));
+	progress::say(
+		err,
+		format!(
+			"{}{}",
+			style("work directory kept at ").dim(),
+			style(work.display()).dim().bold()
+		),
+	)
 }
 
 pub(super) fn stamped(work: &Path, of: &str) -> Option<String> {
 	fs::read_to_string(work.join(of))
 		.ok()
-		.map(|stamp| stamp.trim().to_string())
+		.map(|stamp| stamp.trim().to_owned())
 }
 
 pub(super) fn stamp(work: &Path, of: &str, value: &str) -> miette::Result<()> {

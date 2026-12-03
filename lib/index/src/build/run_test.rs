@@ -36,7 +36,7 @@ fn declaration() -> Vec<Seed> {
 fn seed(recording: usize, q: usize) -> Seed {
 	Seed {
 		mbid: mbid(recording).parse().unwrap(),
-		q: u8::try_from(q).unwrap(),
+		quality: u8::try_from(q).unwrap(),
 	}
 }
 

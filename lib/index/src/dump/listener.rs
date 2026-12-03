@@ -1,5 +1,6 @@
 use std::io::{BufRead, BufReader, Read};
 
+use listen_clock::Wall;
 use miette::{IntoDiagnostic, miette};
 use serde::Deserialize;
 
@@ -106,7 +107,7 @@ pub(super) fn published_of(entry: &rsync::Entry) -> Option<Published> {
 }
 
 fn read(published: &Published, username: &str) -> miette::Result<Option<u32>> {
-	let board = Board::of(&[Stage::Name], &published.size)?;
+	let board = Board::of(&Wall, &[Stage::Name], &published.size)?;
 
 	board.run(Stage::Name, |bar| {
 		let body = listen_agent::shared()

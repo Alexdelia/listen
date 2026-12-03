@@ -1,84 +1,56 @@
-use std::{fs, path::Path};
+use std::{
+	fs,
+	io::{self, Write},
+	path::Path,
+};
 
 use console::style;
-use miette::{IntoDiagnostic, WrapErr};
+use listen_cache::flag;
+use miette::{IntoDiagnostic as _, WrapErr as _};
 
 use super::progress;
 
 const KEEP: &str = "DECLARATIVE_LISTEN_KEEP";
 
 pub(super) fn requested() -> bool {
-	if cfg!(test) {
-		return by_test();
-	}
-
-	listen_cache::flag::enabled(KEEP)
+	flag::enabled(KEEP)
 }
 
-#[cfg(not(test))]
-const fn by_test() -> bool {
-	false
-}
-
-#[cfg(test)]
-thread_local! {
-	static REQUESTED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-}
-
-#[cfg(test)]
-fn by_test() -> bool {
-	REQUESTED.with(std::cell::Cell::get)
-}
-
-#[cfg(test)]
-pub(super) struct Requested;
-
-#[cfg(test)]
-impl Drop for Requested {
-	fn drop(&mut self) {
-		REQUESTED.with(|requested| requested.set(false));
-	}
-}
-
-#[cfg(test)]
-#[must_use]
-pub(super) fn request() -> Requested {
-	REQUESTED.with(|requested| requested.set(true));
-
-	Requested
-}
-
-pub(super) fn discard(path: &Path) -> miette::Result<()> {
+pub(super) fn discard(err: &mut dyn Write, path: &Path, keep: bool) -> miette::Result<()> {
 	if !path.exists() {
 		return Ok(());
 	}
 
-	if requested() {
-		announce(path);
-		return Ok(());
+	if keep {
+		return announce(err, path);
 	}
 
 	removed(path)
 }
 
 pub(super) fn removed(path: &Path) -> miette::Result<()> {
-	if path.is_dir() {
-		fs::remove_dir_all(path)
-			.into_diagnostic()
-			.wrap_err_with(|| format!("cannot remove {}", path.display()))?;
-	} else if path.is_file() {
-		fs::remove_file(path)
-			.into_diagnostic()
-			.wrap_err_with(|| format!("cannot remove {}", path.display()))?;
-	}
-
-	Ok(())
+	removal(path)
+		.into_diagnostic()
+		.wrap_err_with(|| format!("cannot remove {}", path.display()))
 }
 
-fn announce(path: &Path) {
-	progress::say(format!(
-		"{}{}",
-		style(format!("{KEEP} is set, keeping ")).dim(),
-		style(path.display()).dim().bold().yellow()
-	));
+fn announce(err: &mut dyn Write, path: &Path) -> miette::Result<()> {
+	progress::say(
+		err,
+		format!(
+			"{}{}",
+			style(format!("{KEEP} is set, keeping ")).dim(),
+			style(path.display()).dim().bold().yellow()
+		),
+	)
+}
+
+fn removal(path: &Path) -> io::Result<()> {
+	if path.is_dir() {
+		fs::remove_dir_all(path)
+	} else if path.is_file() {
+		fs::remove_file(path)
+	} else {
+		Ok(())
+	}
 }

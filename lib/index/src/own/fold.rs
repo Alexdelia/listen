@@ -1,6 +1,8 @@
 use std::path::Path;
 
 use console::style;
+use listen_clock::Wall;
+use listen_terminal::Complaint;
 
 use super::{
 	super::{
@@ -21,7 +23,7 @@ pub(super) fn run(
 	reached: &str,
 	keep: &mut impl FnMut(Fold) -> miette::Result<()>,
 ) -> miette::Result<()> {
-	let planned = Board::of(&stage::PLAN, &dump::chain(pending))?;
+	let planned = Board::of(&Wall, &stage::PLAN, &dump::chain(pending))?;
 
 	let downloading = planned.start(Stage::Download)?;
 	let verifying = planned.start(Stage::Verify)?;
@@ -56,18 +58,18 @@ pub(super) fn taken(
 	reached: &str,
 ) -> miette::Result<Fold> {
 	if !stamped(&incremental.start) || !stamped(&incremental.end) {
-		unstamped(&incremental.name);
+		unstamped(&incremental.name)?;
 		return Ok(untouched(incremental, reached));
 	}
 
 	if reach::behind(reached, &incremental.start) {
-		return Ok(skipped(incremental, reached));
+		return skipped(incremental, reached);
 	}
 
 	let mut gap = Vec::new();
 
 	if reach::lost(reached, &incremental.start) {
-		out_of_reach(reached, &incremental.start);
+		out_of_reach(reached, &incremental.start)?;
 		gap.push(missed(reached, &incremental.start));
 	}
 
@@ -82,22 +84,22 @@ pub(super) fn taken(
 	})
 }
 
-fn skipped(incremental: &Incremental, reached: &str) -> Fold {
-	already_counted(&incremental.name);
+fn skipped(incremental: &Incremental, reached: &str) -> miette::Result<Fold> {
+	already_counted(&incremental.name)?;
 
 	if !reach::lost(reached, &incremental.end) {
-		return untouched(incremental, reached);
+		return Ok(untouched(incremental, reached));
 	}
 
-	stays_out(reached, &incremental.end);
+	stays_out(reached, &incremental.end)?;
 
-	Fold {
+	Ok(Fold {
 		reached: incremental.end.clone(),
 		through: incremental.number,
 		covered: 0,
 		play: Vec::new(),
 		gap: vec![missed(reached, &incremental.end)],
-	}
+	})
 }
 
 fn untouched(incremental: &Incremental, reached: &str) -> Fold {
@@ -117,51 +119,63 @@ fn missed(reached: &str, to: &str) -> Gap {
 	}
 }
 
-fn unstamped(name: &str) {
-	progress::say(format!(
-		"{}{}",
-		style(name).bold().yellow(),
-		style(
-			" carries no timestamp the counts can be held against, \
+fn unstamped(name: &str) -> miette::Result<()> {
+	progress::say(
+		&mut Complaint,
+		format!(
+			"{}{}",
+			style(name).bold().yellow(),
+			style(
+				" carries no timestamp the counts can be held against, \
 		nothing of it is folded in and the window it covers is left for the next one to miss"
-		)
-		.yellow()
-	));
+			)
+			.yellow()
+		),
+	)
 }
 
-fn out_of_reach(reached: &str, start: &str) {
-	progress::say(format!(
-		"{}{}{}{}{}",
-		style("nothing published covers ").yellow(),
-		style(reached).bold().yellow(),
-		style(" to ").yellow(),
-		style(start).bold().yellow(),
-		style(
-			", \
+fn out_of_reach(reached: &str, start: &str) -> miette::Result<()> {
+	progress::say(
+		&mut Complaint,
+		format!(
+			"{}{}{}{}{}",
+			style("nothing published covers ").yellow(),
+			style(reached).bold().yellow(),
+			style(" to ").yellow(),
+			style(start).bold().yellow(),
+			style(
+				", \
 		those listens stay out of the count"
-		)
-		.yellow()
-	));
+			)
+			.yellow()
+		),
+	)
 }
 
-fn already_counted(name: &str) {
-	progress::say(format!(
-		"{}{}",
-		style(name).bold().yellow(),
-		style(
-			" reaches back into what the count already holds, \
+fn already_counted(name: &str) -> miette::Result<()> {
+	progress::say(
+		&mut Complaint,
+		format!(
+			"{}{}",
+			style(name).bold().yellow(),
+			style(
+				" reaches back into what the count already holds, \
 		skipped rather than counted twice"
-		)
-		.yellow()
-	));
+			)
+			.yellow()
+		),
+	)
 }
 
-fn stays_out(reached: &str, end: &str) {
-	progress::say(format!(
-		"{}{}{}{}",
-		style(reached).bold().yellow(),
-		style(" to ").yellow(),
-		style(end).bold().yellow(),
-		style(" stays out of the count with it").yellow()
-	));
+fn stays_out(reached: &str, end: &str) -> miette::Result<()> {
+	progress::say(
+		&mut Complaint,
+		format!(
+			"{}{}{}{}",
+			style(reached).bold().yellow(),
+			style(" to ").yellow(),
+			style(end).bold().yellow(),
+			style(" stays out of the count with it").yellow()
+		),
+	)
 }

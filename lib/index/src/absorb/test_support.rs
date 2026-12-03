@@ -3,6 +3,8 @@ use std::{
 	path::{Path, PathBuf},
 };
 
+use listen_clock::Wall;
+
 use crate::Seed;
 
 use super::{
@@ -53,7 +55,7 @@ pub(super) fn declaration() -> Vec<Seed> {
 	(0..DECLARED)
 		.map(|recording| Seed {
 			mbid: mbid(recording).parse().unwrap_or_else(|_| unreachable!()),
-			q: u8::try_from(recording % 5).unwrap_or_default(),
+			quality: u8::try_from(recording % 5).unwrap_or_default(),
 		})
 		.collect()
 }
@@ -226,7 +228,7 @@ pub(super) fn absorb(
 	let work = work::open(index, meta.covered())?;
 	let db = index::session::of(&work)?;
 	let mut reach = work::reach(&work, meta);
-	let board = Board::of(&stage::PLAN, &Chain { dump: 1, byte: 0 })?;
+	let board = Board::of(&Wall, &stage::PLAN, &Chain { dump: 1, byte: 0 })?;
 
 	reach::taken(&db, &work, &mut reach, incremental)?;
 

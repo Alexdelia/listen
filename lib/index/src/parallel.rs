@@ -2,26 +2,35 @@ use std::thread;
 
 use miette::miette;
 
-pub(super) fn both<A: Send, B: Send>(
-	a: impl FnOnce() -> miette::Result<A> + Send,
-	b: impl FnOnce() -> miette::Result<B> + Send,
-) -> miette::Result<(A, B)> {
+pub(super) fn all<A, B, C>(
+	first: impl FnOnce() -> miette::Result<A> + Send,
+	second: impl FnOnce() -> miette::Result<B> + Send,
+	third: impl FnOnce() -> miette::Result<C> + Send,
+) -> miette::Result<(A, B, C)>
+where
+	A: Send,
+	B: Send,
+	C: Send,
+{
+	let (done_first, (done_second, done_third)) = both(first, || both(second, third))?;
+
+	Ok((done_first, done_second, done_third))
+}
+
+pub(super) fn both<A, B>(
+	first: impl FnOnce() -> miette::Result<A> + Send,
+	second: impl FnOnce() -> miette::Result<B> + Send,
+) -> miette::Result<(A, B)>
+where
+	A: Send,
+	B: Send,
+{
 	thread::scope(|scope| {
-		let aside = scope.spawn(a);
-		let here = b()?;
+		let aside = scope.spawn(first);
+		let here = second()?;
 
 		Ok((joined(aside.join())?, here))
 	})
-}
-
-pub(super) fn all<A: Send, B: Send, C: Send>(
-	a: impl FnOnce() -> miette::Result<A> + Send,
-	b: impl FnOnce() -> miette::Result<B> + Send,
-	c: impl FnOnce() -> miette::Result<C> + Send,
-) -> miette::Result<(A, B, C)> {
-	let (a, (b, c)) = both(a, || both(b, c))?;
-
-	Ok((a, b, c))
 }
 
 pub(super) fn joined<T>(done: thread::Result<miette::Result<T>>) -> miette::Result<T> {

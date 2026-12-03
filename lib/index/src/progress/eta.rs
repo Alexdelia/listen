@@ -11,22 +11,12 @@ const NOTHING: &str = "-";
 
 #[derive(Clone)]
 pub(super) struct Eta {
-	pub(super) start: Instant,
-	pub(super) last: Instant,
-	pub(super) done: u64,
+	pub done: u64,
+	pub last: Instant,
+	pub start: Instant,
 }
 
 impl Eta {
-	pub(super) fn new() -> Self {
-		let now = Instant::now();
-
-		Self {
-			start: now,
-			last: now,
-			done: 0,
-		}
-	}
-
 	pub(super) fn left(&self, len: Option<u64>, pos: u64) -> Option<Duration> {
 		let left = u128::from(len?.saturating_sub(pos));
 
@@ -39,16 +29,31 @@ impl Eta {
 		}
 
 		let took = self.last.saturating_duration_since(self.start).as_nanos();
+		let projected = took
+			.checked_mul(left)
+			.and_then(|total| total.checked_div(u128::from(self.done)))?;
 
-		u64::try_from(took * left / u128::from(self.done))
-			.ok()
-			.map(Duration::from_nanos)
+		u64::try_from(projected).ok().map(Duration::from_nanos)
+	}
+
+	pub(super) const fn new(start: Instant) -> Self {
+		Self {
+			done: 0,
+			last: start,
+			start,
+		}
 	}
 }
 
 impl ProgressTracker for Eta {
 	fn clone_box(&self) -> Box<dyn ProgressTracker> {
 		Box::new(self.clone())
+	}
+
+	fn reset(&mut self, _: &ProgressState, now: Instant) {
+		self.start = now;
+		self.last = now;
+		self.done = 0;
 	}
 
 	fn tick(&mut self, state: &ProgressState, now: Instant) {
@@ -60,16 +65,11 @@ impl ProgressTracker for Eta {
 		self.last = now;
 	}
 
-	fn reset(&mut self, _: &ProgressState, now: Instant) {
-		self.start = now;
-		self.last = now;
-		self.done = 0;
-	}
-
 	fn write(&self, state: &ProgressState, w: &mut dyn fmt::Write) {
-		let _ = match self.left(state.len(), state.pos()) {
+		match self.left(state.len(), state.pos()) {
 			Some(left) => write!(w, "{:#}", HumanDuration(left)),
-			None => write!(w, "{NOTHING}"),
-		};
+			None => w.write_str(NOTHING),
+		}
+		.unwrap_or_default();
 	}
 }

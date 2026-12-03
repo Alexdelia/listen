@@ -1,6 +1,7 @@
 use uuid::Uuid;
 
+#[derive(Clone, Copy, Debug)]
 pub struct Seed {
 	pub mbid: Uuid,
-	pub q: u8,
+	pub quality: u8,
 }

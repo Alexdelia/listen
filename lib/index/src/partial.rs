@@ -1,6 +1,7 @@
 use std::{fs, path::Path};
 
-use miette::{IntoDiagnostic, WrapErr};
+use listen_terminal::Complaint;
+use miette::{IntoDiagnostic as _, WrapErr as _};
 
 use super::keep;
 
@@ -12,9 +13,9 @@ pub(super) fn write(
 ) -> miette::Result<()> {
 	let partial = into.with_extension(EXT);
 
-	if let Err(e) = produce(&partial) {
-		let _ = keep::discard(&partial);
-		return Err(e);
+	if let Err(failure) = produce(&partial) {
+		drop(keep::discard(&mut Complaint, &partial, keep::requested()));
+		return Err(failure);
 	}
 
 	fs::rename(&partial, into)

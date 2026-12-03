@@ -1,13 +1,13 @@
 use std::path::Path;
 
-use miette::IntoDiagnostic;
+use miette::IntoDiagnostic as _;
 
 use super::partial;
 
 pub(super) fn copy(db: &duckdb::Connection, into: &Path, select: &str) -> miette::Result<()> {
 	partial::write(into, |partial| {
 		db.execute_batch(&format!(
-			r"
+			"
 copy ({select}) to '{partial}' (format parquet, compression zstd);
 ",
 			partial = partial.display()
@@ -26,7 +26,7 @@ pub(super) fn count(db: &duckdb::Connection, of: &Path) -> miette::Result<u64> {
 	let count: i64 = db
 		.query_row(
 			&format!(
-				r"select count(*)::bigint from read_parquet('{of}')",
+				"select count(*)::bigint from read_parquet('{of}')",
 				of = of.display()
 			),
 			[],

@@ -1,4 +1,5 @@
 use console::style;
+use listen_terminal::Complaint;
 
 use super::{
 	super::{
@@ -17,16 +18,19 @@ pub(super) fn left<'a>(pending: &'a [Pending], reach: &Reach) -> miette::Result<
 		.collect())
 }
 
-pub(super) fn resuming(pending: &[Pending], left: &[&Pending]) {
+pub(super) fn resuming(pending: &[Pending], left: &[&Pending]) -> miette::Result<()> {
 	if left.len() == pending.len() {
-		return;
+		return Ok(());
 	}
 
-	progress::say(format!(
-		"{}{}{}{}",
-		style(pending.len() - left.len()).dim().bold(),
-		style(" of them already absorbed by a previous run, ").dim(),
-		style(left.len()).dim().bold(),
-		style(" left").dim()
-	));
+	progress::say(
+		&mut Complaint,
+		format!(
+			"{}{}{}{}",
+			style(pending.len() - left.len()).dim().bold(),
+			style(" of them already absorbed by a previous run, ").dim(),
+			style(left.len()).dim().bold(),
+			style(" left").dim()
+		),
+	)
 }

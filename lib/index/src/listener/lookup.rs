@@ -1,4 +1,5 @@
 use console::style;
+use listen_terminal::Complaint;
 
 use crate::{
 	dump::{self, Search},
@@ -20,12 +21,12 @@ pub(crate) fn of(username: &str) -> miette::Result<Option<u32>> {
 
 	let past = read.and_then(|named| named.reach);
 
-	looking(username);
+	looking(username)?;
 
 	let search = match dump::named(username, past) {
 		Ok(search) => search,
 		Err(e) => {
-			nameless(username, &format!("{e:?}"));
+			nameless(username, &format!("{e:?}"))?;
 			return Ok(None);
 		}
 	};
@@ -37,68 +38,83 @@ pub(crate) fn of(username: &str) -> miette::Result<Option<u32>> {
 			reach: search.reach,
 		},
 	)?;
-	told(username, &search, past);
+	told(username, &search, past)?;
 
 	Ok(search.id)
 }
 
-fn looking(username: &str) {
-	progress::say(format!(
-		"{}{}{}",
-		style("looking ").dim(),
-		style(username).dim().bold(),
-		style(
-			" up in the listens dump, \
+fn looking(username: &str) -> miette::Result<()> {
+	progress::say(
+		&mut Complaint,
+		format!(
+			"{}{}{}",
+			style("looking ").dim(),
+			style(username).dim().bold(),
+			style(
+				" up in the listens dump, \
 		which is what ties a name to the number its listens are dumped under, \
 		once per name"
-		)
-		.dim()
-	));
+			)
+			.dim()
+		),
+	)
 }
 
-fn told(username: &str, search: &Search, past: Option<u64>) {
+fn told(username: &str, search: &Search, past: Option<u64>) -> miette::Result<()> {
 	match search.id {
-		Some(id) => progress::say(format!(
-			"{} listens as {}",
-			style(username).bold(),
-			style(id).bold().green()
-		)),
-		None if search.reach == past => progress::say(format!(
-			"{}{}{}",
-			style(
-				"no listens dump has been published since the one \
+		Some(id) => progress::say(
+			&mut Complaint,
+			format!(
+				"{} listens as {}",
+				style(username).bold(),
+				style(id).bold().green()
+			),
+		),
+		None if search.reach == past => progress::say(
+			&mut Complaint,
+			format!(
+				"{}{}{}",
+				style(
+					"no listens dump has been published since the one \
 			"
-			)
-			.yellow(),
-			style(username).bold().yellow(),
-			style(
-				" was already looked for in, \
+				)
+				.yellow(),
+				style(username).bold().yellow(),
+				style(
+					" was already looked for in, \
 			the listener the declaration singles out is used instead"
-			)
-			.yellow()
-		)),
-		None => progress::say(format!(
-			"{}{}{}",
-			style("nothing was listened to under ").yellow(),
-			style(username).bold().yellow(),
-			style(
-				" over the dump that was read, \
+				)
+				.yellow()
+			),
+		),
+		None => progress::say(
+			&mut Complaint,
+			format!(
+				"{}{}{}",
+				style("nothing was listened to under ").yellow(),
+				style(username).bold().yellow(),
+				style(
+					" over the dump that was read, \
 			the listener the declaration singles out is used instead"
-			)
-			.yellow()
-		)),
+				)
+				.yellow()
+			),
+		),
 	}
 }
 
-fn nameless(username: &str, reason: &str) {
-	progress::say(format!(
-		"{}{}{}\n{reason}",
-		style("cannot look ").yellow(),
-		style(username).bold().yellow(),
-		style(
-			" up, \
+fn nameless(username: &str, reason: &str) -> miette::Result<()> {
+	progress::say(
+		&mut Complaint,
+		format!(
+			"{}{}{}\n{reason}",
+			style("cannot look ").yellow(),
+			style(username).bold().yellow(),
+			style(
+				" up, \
 		the listener the declaration singles out is used instead"
-		)
-		.yellow()
-	));
+			)
+			.yellow()
+		),
+	)
 }

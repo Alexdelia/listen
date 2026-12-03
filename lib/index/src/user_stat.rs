@@ -1,6 +1,7 @@
 use std::path::Path;
 
 use console::style;
+use listen_terminal::Complaint;
 
 use super::{
 	index::{
@@ -16,13 +17,14 @@ pub(super) fn derive(dir: &Path) -> miette::Result<()> {
 	}
 
 	progress::say(
+		&mut Complaint,
 		style(
 			"index predates listener stat, derived from its listen, \
 		rebuild from a dump to fix",
 		)
 		.dim()
 		.to_string(),
-	);
+	)?;
 
 	let db = index::session::of(dir)?;
 

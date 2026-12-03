@@ -1,5 +1,7 @@
 use std::path::Path;
 
+use listen_clock::Wall;
+
 use crate::{
 	board::Board,
 	decide::Decide,
@@ -30,7 +32,7 @@ pub(crate) fn run(
 	let mut reach = work::reach(&work, meta);
 
 	let left = left(pending, &reach)?;
-	resuming(pending, &left);
+	resuming(pending, &left)?;
 
 	if !dump::offered(&left, ABSORBING, decide)? {
 		return Ok(());
@@ -39,7 +41,7 @@ pub(crate) fn run(
 	dump::room(&root, &left, dump::AT_ONCE)?;
 
 	let db = index::session::of(&work)?;
-	let board = Board::of(&stage::PLAN, &dump::chain(&left))?;
+	let board = Board::of(&Wall, &stage::PLAN, &dump::chain(&left))?;
 
 	chain::each(&board, &root, &left, |incremental| {
 		taken(&db, &work, &mut reach, incremental)

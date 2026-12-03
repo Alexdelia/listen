@@ -2,9 +2,10 @@ use std::path::Path;
 
 use chrono::Utc;
 use console::style;
+use listen_terminal::Complaint;
 
 use super::{
-	super::{board::Board, index::Meta, progress, query},
+	super::{board::Board, index::Meta, keep, progress, query},
 	artist, recording, recording_listener,
 	stage::Stage,
 	user_listen, user_stat,
@@ -13,13 +14,13 @@ use super::{
 
 pub(super) fn merge(
 	db: &duckdb::Connection,
-	board: &Board<Stage>,
+	board: &Board<'_, Stage>,
 	dir: &Path,
 	work: &Path,
 	held: &Meta,
 	reach: Reach,
 ) -> miette::Result<()> {
-	announce(&reach);
+	announce(&reach)?;
 
 	let merge = work::merging(dir, work, &reach.covered)?;
 
@@ -43,22 +44,28 @@ pub(super) fn merge(
 	};
 
 	work::publish(&merge.into, dir, &meta)?;
-	work::release(work);
+	work::release(&mut Complaint, work, keep::requested())?;
 
-	progress::say(format!(
-		"{}{}",
-		style("index absorbed up to ").green(),
-		style(meta.covered()).bold().green()
-	));
+	progress::say(
+		&mut Complaint,
+		format!(
+			"{}{}",
+			style("index absorbed up to ").green(),
+			style(meta.covered()).bold().green()
+		),
+	)?;
 
 	Ok(())
 }
 
-fn announce(reach: &Reach) {
-	progress::say(format!(
-		"\n{}{}{}\n",
-		style("merging ").dim(),
-		style(reach.absorbed).dim().bold(),
-		style(" absorbed dump into the index").dim()
-	));
+fn announce(reach: &Reach) -> miette::Result<()> {
+	progress::say(
+		&mut Complaint,
+		format!(
+			"\n{}{}{}\n",
+			style("merging ").dim(),
+			style(reach.absorbed).dim().bold(),
+			style(" absorbed dump into the index").dim()
+		),
+	)
 }

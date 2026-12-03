@@ -1,11 +1,14 @@
 use std::{
-	fs, io,
+	fs,
+	io::{self, Read},
 	path::{Path, PathBuf},
 	process::{Command, ExitStatus, Stdio},
 };
 
 use console::style;
 use indicatif::ProgressBar;
+use listen_clock::Wall;
+use listen_terminal::Complaint;
 use miette::{IntoDiagnostic, WrapErr, miette};
 
 use super::{
@@ -35,24 +38,27 @@ pub(super) fn build(root: &Path, link: &Path, decide: &dyn Decide) -> miette::Re
 
 	space::require(root, space::unpacking(&root.join(ARCHIVE), archive.size))?;
 
-	progress::say(format!(
-		"\n{}{}{}{}{}",
-		style("artist relations: musicbrainz dump ").dim(),
-		style(dump).dim().bold(),
-		style(", ").dim(),
-		style(progress::bytes(archive.size)).dim().bold().yellow(),
-		style(
-			", \
+	progress::say(
+		&mut Complaint,
+		format!(
+			"\n{}{}{}{}{}",
+			style("artist relations: musicbrainz dump ").dim(),
+			style(dump).dim().bold(),
+			style(", ").dim(),
+			style(progress::bytes(archive.size)).dim().bold().yellow(),
+			style(
+				", \
 		2 tables kept, archive deleted after"
-		)
-		.dim()
-	));
+			)
+			.dim()
+		),
+	)?;
 
 	if !progress::confirm(decide, "download", true)? {
 		return Err(refused());
 	}
 
-	let board = Board::of(&stage::MUSIC_BRAINZ, &archive.size)?;
+	let board = Board::of(&Wall, &stage::MUSIC_BRAINZ, &archive.size)?;
 
 	board.run(Stage::Download, |bar| {
 		rsync::pull(&format!("{url}{ARCHIVE}"), &root.join(ARCHIVE), bar)
@@ -62,8 +68,8 @@ pub(super) fn build(root: &Path, link: &Path, decide: &dyn Decide) -> miette::Re
 	let table = board.run(Stage::Unpack, |bar| unpack(root, bar))?;
 	board.run(Stage::Relation, |_| load(&table, link))?;
 
-	keep::discard(&root.join(ARCHIVE))?;
-	keep::discard(&table)?;
+	keep::discard(&mut Complaint, &root.join(ARCHIVE), keep::requested())?;
+	keep::discard(&mut Complaint, &table, keep::requested())?;
 
 	Ok(())
 }
@@ -96,7 +102,12 @@ fn unpack(root: &Path, bar: &ProgressBar) -> miette::Result<PathBuf> {
 		.into_diagnostic()
 		.wrap_err_with(|| format!("failed to execute {TAR}"))?;
 
-	let complaint = progress::complaint(&mut child);
+	let complaint = progress::complaint(
+		child
+			.stderr
+			.take()
+			.map(|pipe| -> Box<dyn Read + Send> { Box::new(pipe) }),
+	);
 
 	let file = fs::File::open(&archive)
 		.into_diagnostic()

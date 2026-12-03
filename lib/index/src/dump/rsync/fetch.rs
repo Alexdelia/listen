@@ -2,6 +2,8 @@ use std::{fs, path::Path};
 
 use indicatif::ProgressBar;
 
+use listen_process::System;
+use listen_terminal::Complaint;
 use miette::{IntoDiagnostic, WrapErr};
 
 use super::{
@@ -16,6 +18,7 @@ pub(crate) fn pull(url: &str, into: &Path, bar: &ProgressBar) -> miette::Result<
 	prepare(into)?;
 
 	progress::rsync(
+		&System,
 		PROGRAM,
 		&[
 			"--archive",
@@ -50,7 +53,7 @@ pub(super) fn small(url: &str, into: &Path) -> miette::Result<()> {
 
 pub(super) fn forget(dir: &Path, name: &[&str]) -> miette::Result<()> {
 	for name in name {
-		keep::discard(&dir.join(name))?;
+		keep::discard(&mut Complaint, &dir.join(name), keep::requested())?;
 	}
 
 	Ok(())
