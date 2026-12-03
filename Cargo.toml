@@ -48,6 +48,7 @@ members = [
 	"lib/index",
 	"lib/process",
 	"lib/prompt",
+	"lib/terminal",
 ]
 
 [workspace.package]
@@ -70,6 +71,7 @@ listen_clock = { path = "lib/clock" }
 listen_index = { path = "lib/index" }
 listen_process = { path = "lib/process" }
 listen_prompt = { path = "lib/prompt" }
+listen_terminal = { path = "lib/terminal" }
 miette = { version = "7", features = ["fancy"] }
 rustix = { version = "1", features = ["fs"] }
 serde = { version = "1", features = ["derive"] }
