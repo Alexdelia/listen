@@ -37,7 +37,7 @@ fn weight(dir: &Path) -> u64 {
 
 	read.filter_map(Result::ok)
 		.filter_map(|entry| entry.metadata().ok())
-		.filter(std::fs::Metadata::is_file)
+		.filter(fs::Metadata::is_file)
 		.map(|meta| meta.len())
 		.sum()
 }

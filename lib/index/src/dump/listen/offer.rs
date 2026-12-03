@@ -1,8 +1,8 @@
 use miette::miette;
 
 pub(in crate::dump) struct Offer {
-	pub reason: &'static str,
 	pub default: bool,
+	pub reason: &'static str,
 }
 
 pub(in crate::dump) fn refused() -> miette::Report {

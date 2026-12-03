@@ -11,7 +11,7 @@ pub fn unpacked() -> miette::Result<Option<String>> {
 }
 
 pub(super) fn dumped() -> miette::Result<Option<Listen>> {
-	let Some(listen) = dump::unpacked()? else {
+	let Some(listen) = dump::unpacked(&listen_cache::root()?)? else {
 		return Ok(None);
 	};
 

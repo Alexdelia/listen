@@ -1,11 +1,13 @@
 use std::path::Path;
 
+use listen_clock::Wall;
+use listen_process::System;
 use listen_terminal::Complaint;
 
 use crate::{
 	Decide,
 	dump::{self, Listen},
-	index,
+	index, keep,
 	standing::STANDING,
 };
 
@@ -16,11 +18,22 @@ pub(super) fn repaired(dir: &Path, decide: &dyn Decide) -> miette::Result<Option
 		return Ok(None);
 	}
 
-	let Some(dump) =
-		dump::listed(&mut Complaint, dump::repairable(&meta.dump), STANDING)?.flatten()
-	else {
+	let Some(dump) = dump::listed(
+		&mut Complaint,
+		listen_cache::root().and_then(|cache| dump::repairable(&System, &cache, &meta.dump)),
+		STANDING,
+	)?
+	.flatten() else {
 		return Ok(None);
 	};
 
-	dump::repair(&dump, decide)
+	dump::repair(
+		&System,
+		&Wall,
+		&mut Complaint,
+		keep::requested(),
+		&listen_cache::root()?,
+		&dump,
+		decide,
+	)
 }

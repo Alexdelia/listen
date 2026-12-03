@@ -5,6 +5,7 @@ use std::{
 };
 
 const READ_ONLY: u32 = 0o500;
+const NO_LISTING: u32 = 0o300;
 const OPEN: u32 = 0o700;
 
 #[derive(Debug)]
@@ -14,7 +15,15 @@ pub(crate) struct Locked {
 
 impl Locked {
 	pub(crate) fn new(dir: &Path) -> Self {
-		set(dir, READ_ONLY);
+		Self::with_mode(dir, READ_ONLY)
+	}
+
+	pub(crate) fn unreadable(dir: &Path) -> Self {
+		Self::with_mode(dir, NO_LISTING)
+	}
+
+	fn with_mode(dir: &Path, mode: u32) -> Self {
+		set(dir, mode);
 
 		Self {
 			dir: dir.to_path_buf(),

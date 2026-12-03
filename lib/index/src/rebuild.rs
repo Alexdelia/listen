@@ -2,13 +2,14 @@ use std::{cmp::Ordering, io::Write, path::Path};
 
 use console::style;
 use listen_cache::{root, username};
-use listen_clock::Clock;
+use listen_clock::{Clock, Wall};
+use listen_process::System;
 use listen_terminal::Complaint;
 
 use crate::{
 	Decide, Seed, build,
 	dump::{self, Listen},
-	index, listener, progress,
+	index, keep, listener, progress,
 };
 
 pub(super) fn named() -> miette::Result<Option<u32>> {
@@ -21,10 +22,18 @@ pub(super) fn named() -> miette::Result<Option<u32>> {
 
 pub(super) fn to_build_from(dir: &Path, decide: &dyn Decide) -> miette::Result<Option<Listen>> {
 	if !index::scanned(dir) {
-		return dump::listen(decide).map(Some);
+		return dump::listen(
+			&System,
+			&Wall,
+			&mut Complaint,
+			keep::requested(),
+			&root()?,
+			decide,
+		)
+		.map(Some);
 	}
 
-	let Some(listen) = dump::unpacked()? else {
+	let Some(listen) = dump::unpacked(&root()?)? else {
 		return Ok(None);
 	};
 

@@ -3,6 +3,8 @@ mod artist_link;
 mod artist_link_test;
 mod chain;
 mod full;
+#[cfg(test)]
+mod full_test;
 mod incremental;
 mod listed;
 #[cfg(test)]

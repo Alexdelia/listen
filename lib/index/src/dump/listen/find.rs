@@ -1,6 +1,6 @@
 use std::{fs, path::Path};
 
-use miette::{IntoDiagnostic, WrapErr};
+use miette::{IntoDiagnostic as _, WrapErr as _};
 
 use super::unpacked::{LISTEN, Listen};
 
@@ -22,15 +22,14 @@ pub(crate) fn find(root: &Path) -> miette::Result<Option<Listen>> {
 pub(super) fn name_of(dir: &Path) -> String {
 	timestamp(dir).unwrap_or_else(|| {
 		dir.file_name()
-			.map(|name| name.to_string_lossy().to_string())
-			.unwrap_or_default()
+			.map_or_else(String::new, |name| name.to_string_lossy().into_owned())
 	})
 }
 
 pub(super) fn timestamp(dir: &Path) -> Option<String> {
 	fs::read_to_string(dir.join(STAMP))
 		.ok()
-		.map(|stamp| stamp.trim().to_string())
+		.map(|stamp| stamp.trim().to_owned())
 }
 
 fn holds_parquet(dir: &Path) -> miette::Result<bool> {
@@ -38,17 +37,22 @@ fn holds_parquet(dir: &Path) -> miette::Result<bool> {
 		return Ok(false);
 	}
 
-	for entry in fs::read_dir(dir)
-		.into_diagnostic()
-		.wrap_err_with(|| format!("cannot list {}", dir.display()))?
-	{
-		let entry = entry
-			.into_diagnostic()
-			.wrap_err_with(|| format!("cannot list {}", dir.display()))?;
-		if entry.path().extension().is_some_and(|ext| ext == "parquet") {
-			return Ok(true);
-		}
-	}
+	let cannot_list = || format!("cannot list {}", dir.display());
 
-	Ok(false)
+	fs::read_dir(dir)
+		.into_diagnostic()
+		.wrap_err_with(cannot_list)
+		.and_then(|listing| {
+			listing
+				.map(|entry| entry.map(|read| is_parquet(&read.path())))
+				.find(|parquet| !matches!(parquet, Ok(false)))
+				.transpose()
+				.into_diagnostic()
+				.wrap_err_with(cannot_list)
+		})
+		.map(|found| found.is_some())
+}
+
+fn is_parquet(path: &Path) -> bool {
+	path.extension().is_some_and(|ext| ext == "parquet")
 }

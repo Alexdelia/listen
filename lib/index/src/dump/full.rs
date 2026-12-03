@@ -1,45 +1,58 @@
-use std::io::Write;
+use std::{io::Write, path::Path};
 
-use listen_cache as cache;
+use listen_clock::Clock;
+use listen_process::Run;
 
 use crate::decide::Decide;
 
 use super::{
-	listen::{self, Listen, Offer},
+	listen::{self, Download, Listen, Offer},
 	root::root,
 };
 
 const NO_INDEX: Offer = Offer {
-	reason: "no index yet, the whole dump is read once to build one",
 	default: true,
+	reason: "no index yet, the whole dump is read once to build one",
 };
 
 const HOLED: Offer = Offer {
-	reason: "the index has a hole no incremental can fill, only a full dump repairs it",
 	default: false,
+	reason: "the index has a hole no incremental can fill, only a full dump repairs it",
 };
 
-pub(crate) fn listen(decide: &dyn Decide) -> miette::Result<Listen> {
-	let root = root(&cache::root()?)?;
+pub(crate) fn listen(
+	run: &dyn Run,
+	clock: &dyn Clock,
+	err: &mut dyn Write,
+	keep: bool,
+	cache: &Path,
+	decide: &dyn Decide,
+) -> miette::Result<Listen> {
+	let root = root(cache)?;
 
 	match listen::find(&root)? {
 		Some(listen) => Ok(listen),
-		None => listen::fetch(&root, &NO_INDEX, decide)?.ok_or_else(listen::refused),
+		None => listen::fetch(run, clock, err, keep, &root, &NO_INDEX, decide)?
+			.ok_or_else(listen::refused),
 	}
 }
 
-pub(crate) fn unpacked() -> miette::Result<Option<Listen>> {
-	listen::find(&root(&cache::root()?)?)
+pub(crate) fn unpacked(cache: &Path) -> miette::Result<Option<Listen>> {
+	listen::find(&root(cache)?)
 }
 
 pub(crate) fn discard(err: &mut dyn Write, listen: &Listen, keep: bool) -> miette::Result<()> {
 	listen::discard(err, listen, keep)
 }
 
-pub(crate) fn repairable(baseline: &str) -> miette::Result<Option<String>> {
-	let root = root(&cache::root()?)?;
+pub(crate) fn repairable(
+	run: &dyn Run,
+	cache: &Path,
+	baseline: &str,
+) -> miette::Result<Option<String>> {
+	let root = root(cache)?;
 
-	let Some(dump) = listen::newer_than(baseline)? else {
+	let Some(dump) = listen::newer_than(run, baseline)? else {
 		return Ok(None);
 	};
 
@@ -50,9 +63,28 @@ pub(crate) fn repairable(baseline: &str) -> miette::Result<Option<String>> {
 	Ok(Some(dump))
 }
 
-pub(crate) fn repair(dump: &str, decide: &dyn Decide) -> miette::Result<Option<Listen>> {
-	let root = root(&cache::root()?)?;
-	let taken = listen::fetch_named(&root, dump, &HOLED, decide)?;
+pub(crate) fn repair(
+	run: &dyn Run,
+	clock: &dyn Clock,
+	err: &mut dyn Write,
+	keep: bool,
+	cache: &Path,
+	dump: &str,
+	decide: &dyn Decide,
+) -> miette::Result<Option<Listen>> {
+	let root = root(cache)?;
+	let taken = listen::fetch_named(
+		run,
+		clock,
+		err,
+		keep,
+		&Download {
+			dump,
+			offer: &HOLED,
+			root: &root,
+		},
+		decide,
+	)?;
 
 	if taken.is_none() {
 		listen::decline(&root, dump)?;
