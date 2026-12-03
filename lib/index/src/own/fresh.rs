@@ -1,4 +1,5 @@
 use console::style;
+use listen_process::System;
 use listen_terminal::Complaint;
 
 use crate::{
@@ -39,13 +40,17 @@ pub fn fresh(
 		return Ok(());
 	}
 
-	let Some(pending) = dump::listed(&mut Complaint, dump::pending(reached, through), STANDING)?
+	let Some(pending) = dump::listed(
+		&mut Complaint,
+		dump::pending(&System, reached, through),
+		STANDING,
+	)?
 	else {
 		return Ok(());
 	};
 	let pending: Vec<&Pending> = pending.iter().collect();
 
-	if pending.is_empty() || !dump::offered(&pending, PUBLISHED, decide)? {
+	if pending.is_empty() || !dump::offered(&mut Complaint, &pending, PUBLISHED, decide)? {
 		return Ok(());
 	}
 

@@ -3,14 +3,6 @@ use super::super::{
 	progress::Measure,
 };
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(super) enum Stage {
-	Download,
-	Verify,
-	Unpack,
-	Relation,
-}
-
 pub(super) const LISTEN: [Stage; 3] = [Stage::Download, Stage::Verify, Stage::Unpack];
 
 pub(super) const MUSIC_BRAINZ: [Stage; 4] = [
@@ -20,8 +12,23 @@ pub(super) const MUSIC_BRAINZ: [Stage; 4] = [
 	Stage::Relation,
 ];
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Stage {
+	Download,
+	Relation,
+	Unpack,
+	Verify,
+}
+
 impl Planned for Stage {
 	type Cost = u64;
+
+	fn measure(self, cost: &u64) -> Measure {
+		match self {
+			Self::Download | Self::Unpack => Measure::Byte(*cost),
+			Self::Verify | Self::Relation => Measure::Step(ONCE),
+		}
+	}
 
 	fn title(self) -> &'static str {
 		match self {
@@ -29,13 +36,6 @@ impl Planned for Stage {
 			Self::Verify => "verify",
 			Self::Unpack => "unpack",
 			Self::Relation => "relation",
-		}
-	}
-
-	fn measure(self, archive: &u64) -> Measure {
-		match self {
-			Self::Download | Self::Unpack => Measure::Byte(*archive),
-			Self::Verify | Self::Relation => Measure::Step(ONCE),
 		}
 	}
 }

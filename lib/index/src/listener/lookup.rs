@@ -1,4 +1,6 @@
 use console::style;
+use listen_clock::Wall;
+use listen_process::System;
 use listen_terminal::Complaint;
 
 use crate::{
@@ -23,7 +25,7 @@ pub(crate) fn of(username: &str) -> miette::Result<Option<u32>> {
 
 	looking(username)?;
 
-	let search = match dump::named(username, past) {
+	let search = match dump::named(&System, &Wall, dump::OVER, username, past) {
 		Ok(search) => search,
 		Err(e) => {
 			nameless(username, &format!("{e:?}"))?;

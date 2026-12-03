@@ -2,21 +2,17 @@ mod artist_link;
 #[cfg(test)]
 mod artist_link_test;
 mod chain;
-#[cfg(test)]
-mod chain_test;
 mod full;
 mod incremental;
-#[cfg(test)]
-mod incremental_test;
 mod listed;
 #[cfg(test)]
 mod listed_test;
 mod listen;
 mod listener;
-#[cfg(test)]
-mod listener_test;
 mod music_brainz;
 mod named;
+#[cfg(test)]
+mod named_test;
 mod pending;
 #[cfg(test)]
 mod pending_test;
@@ -42,13 +38,13 @@ mod test_support;
 pub(super) use artist_link::artist_link;
 pub(super) use chain::{AT_ONCE, Bar, each};
 pub(super) use full::{discard, listen, repair, repairable, unpacked};
-pub(super) use incremental::{Incremental, Pending};
+#[cfg(test)]
+pub(super) use incremental::weight;
+pub(super) use incremental::{Incremental, Pending, pending, room};
 pub(super) use listed::listed;
 pub(super) use listen::Listen;
 pub(super) use listener::Search;
-pub(super) use named::named;
-#[cfg(test)]
-pub(super) use pending::weight;
-pub(super) use pending::{chain, offered, pending, room};
+pub(super) use named::{OVER, named};
+pub(super) use pending::{chain, offered};
 pub(super) use reach::{compare, reach};
 pub(super) use root::root;

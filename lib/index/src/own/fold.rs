@@ -2,13 +2,14 @@ use std::path::Path;
 
 use console::style;
 use listen_clock::Wall;
+use listen_process::System;
 use listen_terminal::Complaint;
 
 use super::{
 	super::{
 		board::Board,
 		dump::{self, Incremental, Pending},
-		progress,
+		keep, progress,
 	},
 	Fold, Gap, reach, scan,
 	stage::{self, Stage},
@@ -33,6 +34,9 @@ pub(super) fn run(
 	let mut reached = reached.to_string();
 
 	dump::each(
+		&System,
+		&mut Complaint,
+		keep::requested(),
 		root,
 		pending,
 		&dump::Bar {
@@ -41,7 +45,7 @@ pub(super) fn run(
 			unpacking: &unpacking,
 			folding: &reading,
 		},
-		|incremental| {
+		&mut |incremental| {
 			let taken = taken(db, incremental, own, &reached)?;
 
 			reached.clone_from(&taken.reached);

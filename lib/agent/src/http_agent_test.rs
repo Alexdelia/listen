@@ -6,7 +6,7 @@ use crate::{
 
 #[test]
 fn shared_agent_sends_the_user_agent() {
-	let server = Server::answering(200, "ok");
+	let server = Server::answering(200, b"ok").expect("a loopback port");
 
 	let response = shared().get(&server.url()).call().expect("a 200 answer");
 
@@ -16,7 +16,7 @@ fn shared_agent_sends_the_user_agent() {
 
 #[test]
 fn shared_agent_turns_an_error_status_into_an_error() {
-	let server = Server::answering(404, "missing");
+	let server = Server::answering(404, b"missing").expect("a loopback port");
 
 	let error = shared().get(&server.url()).call().expect_err("a 404 error");
 
@@ -25,7 +25,7 @@ fn shared_agent_turns_an_error_status_into_an_error() {
 
 #[test]
 fn status_kept_agent_hands_back_an_error_status_as_a_response() {
-	let server = Server::answering(404, "missing");
+	let server = Server::answering(404, b"missing").expect("a loopback port");
 
 	let mut response = status_kept()
 		.get(&server.url())

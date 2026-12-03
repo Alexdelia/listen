@@ -1,3 +1,5 @@
 mod server;
+#[cfg(test)]
+mod server_test;
 
-pub(crate) use server::Server;
+pub use server::Server;

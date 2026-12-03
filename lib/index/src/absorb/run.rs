@@ -37,7 +37,7 @@ pub(crate) fn run(
 	let left = left(pending, &reach)?;
 	resuming(pending, &left, &mut Complaint)?;
 
-	if !dump::offered(&left, ABSORBING, decide)? {
+	if !dump::offered(&mut Complaint, &left, ABSORBING, decide)? {
 		return Ok(());
 	}
 
