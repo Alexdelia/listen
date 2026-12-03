@@ -23,6 +23,7 @@ listen_cache.workspace = true
 listen_clock.workspace = true
 listen_index.workspace = true
 listen_prompt.workspace = true
+listen_terminal.workspace = true
 miette.workspace = true
 musicbrainz_rs = { version = "0.14", default-features = false, features = [
 	"async",

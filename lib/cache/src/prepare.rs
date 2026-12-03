@@ -1,6 +1,6 @@
 use std::{fs, path::Path};
 
-use miette::{IntoDiagnostic, WrapErr};
+use miette::{IntoDiagnostic as _, WrapErr as _};
 
 pub fn prepare(path: &Path) -> miette::Result<()> {
 	let Some(parent) = path.parent() else {

@@ -1,10 +1,10 @@
 use std::{
 	fs::{self, OpenOptions},
-	io::Write,
+	io::Write as _,
 	path::Path,
 };
 
-use miette::{IntoDiagnostic, WrapErr};
+use miette::{IntoDiagnostic as _, WrapErr as _};
 
 use crate::prepare;
 
@@ -16,9 +16,9 @@ pub fn read(path: &Path) -> miette::Result<Option<String>> {
 	let content = fs::read_to_string(path)
 		.into_diagnostic()
 		.wrap_err_with(|| format!("cannot read {}", path.display()))?;
-	let content = content.trim();
+	let trimmed = content.trim();
 
-	Ok((!content.is_empty()).then(|| content.to_string()))
+	Ok((!trimmed.is_empty()).then(|| trimmed.to_owned()))
 }
 
 pub fn write(path: &Path, content: &str) -> miette::Result<()> {

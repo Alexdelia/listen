@@ -64,7 +64,7 @@ pub(crate) fn run(dir: &Path, dump: &Listen, declared: &[Seed]) -> miette::Resul
 }
 
 fn named() -> miette::Result<Option<u32>> {
-	let Some(username) = cache::username::read()? else {
+	let Some(username) = cache::username::read(&cache::root()?)? else {
 		return Ok(None);
 	};
 

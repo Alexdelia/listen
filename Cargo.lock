@@ -873,6 +873,7 @@ dependencies = [
  "listen_clock",
  "listen_index",
  "listen_prompt",
+ "listen_terminal",
  "miette",
  "musicbrainz_rs",
  "ron",

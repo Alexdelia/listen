@@ -1,3 +1,5 @@
+use std::env;
+
 const FALSE: [&str; 4] = ["0", "false", "no", "off"];
 
 #[must_use]
@@ -7,14 +9,12 @@ pub fn enabled(key: &str) -> bool {
 
 #[must_use]
 pub fn enabled_or(key: &str, default: bool) -> bool {
-	enabled_or_by(std::env::var(key).ok().as_deref(), default)
+	enabled_or_by(env::var(key).ok().as_deref(), default)
 }
 
 pub(super) fn enabled_or_by(value: Option<&str>, default: bool) -> bool {
 	value
 		.map(str::trim)
-		.filter(|value| !value.is_empty())
-		.map_or(default, |value| {
-			!FALSE.contains(&value.to_lowercase().as_str())
-		})
+		.filter(|trimmed| !trimmed.is_empty())
+		.map_or(default, |set| !FALSE.contains(&set.to_lowercase().as_str()))
 }

@@ -1,5 +1,8 @@
 use std::path::Path;
 
+use console::Term;
+use listen_terminal::Screen;
+
 use crate::declaration::parse;
 
 use super::{age, analyze, interactive, listened::listened, meta, render};
@@ -11,7 +14,12 @@ pub(crate) fn run(
 	interactive: bool,
 	api: bool,
 ) -> miette::Result<()> {
-	let username = crate::cache::username::resolve(username)?;
+	let username = crate::cache::username::resolve(
+		&crate::cache::root()?,
+		&Term::stderr(),
+		&mut Screen,
+		username,
+	)?;
 
 	let list = parse::parse(path)?;
 	let listened = listened(&username, refresh, api)?;

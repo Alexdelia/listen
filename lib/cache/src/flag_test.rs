@@ -1,4 +1,4 @@
-use crate::flag::enabled_or_by;
+use crate::flag::{enabled, enabled_or, enabled_or_by};
 
 fn enabled_by(value: Option<&str>) -> bool {
 	enabled_or_by(value, false)
@@ -36,4 +36,15 @@ fn anything_else_turns_the_flag_on() {
 	for value in ["true", "1", "yes", "TRUE", " on "] {
 		assert!(enabled_by(Some(value)), "{value:?}");
 	}
+}
+
+#[test]
+fn a_flag_no_environment_sets_is_off() {
+	assert!(!enabled("LISTEN_CACHE_FLAG_NEVER_SET"));
+}
+
+#[test]
+fn a_flag_no_environment_sets_takes_its_default() {
+	assert!(enabled_or("LISTEN_CACHE_FLAG_NEVER_SET", true));
+	assert!(!enabled_or("LISTEN_CACHE_FLAG_NEVER_SET", false));
 }
