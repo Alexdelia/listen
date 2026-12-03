@@ -1,12 +1,7 @@
-use std::io::Write as _;
-
-use crate::{confirm::confirm, test_support::pty_as_stdin::pty_as_stdin};
+use crate::{confirm::confirm, test_support::keyboard::keyboard_typing};
 
 fn answer(keystroke: &str, default: bool) -> bool {
-	let (mut keyboard, term) = pty_as_stdin();
-	keyboard
-		.write_all(keystroke.as_bytes())
-		.expect("keystroke is written");
+	let (_keyboard, term) = keyboard_typing(keystroke);
 
 	confirm(&term, "go", default).expect("confirm reads from the pty")
 }
@@ -19,4 +14,14 @@ fn confirm_answers_yes_from_the_keyboard() {
 #[test]
 fn confirm_takes_the_default_on_enter() {
 	assert!(answer("\n", true));
+}
+
+#[test]
+fn confirm_fails_when_the_terminal_cannot_be_used() {
+	let (keyboard, term) = keyboard_typing("y");
+	drop(keyboard);
+
+	let error = confirm(&term, "go", false).expect_err("a closed pty is refused");
+
+	assert!(format!("{error:?}").contains("cannot read stdin"));
 }

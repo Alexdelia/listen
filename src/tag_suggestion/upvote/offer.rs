@@ -1,3 +1,5 @@
+use console::Term;
+
 use crate::{
 	declaration::Source,
 	music_brainz::auth::{self, Client},
@@ -18,7 +20,7 @@ pub(in crate::tag_suggestion) fn offer(
 		return Ok(());
 	};
 
-	let checked = prompt::check(ASKED, &output::items(suggestions))?
+	let checked = prompt::check(&Term::stderr(), ASKED, &output::items(suggestions))?
 		.into_iter()
 		.filter_map(|checked| suggestions.get(checked))
 		.map(|suggestion| suggestion.name.as_str())
@@ -32,7 +34,7 @@ pub(in crate::tag_suggestion) fn offer(
 }
 
 fn askable(suggestions: &[Suggestion]) -> Option<Client> {
-	if suggestions.is_empty() || !prompt::interactive() {
+	if suggestions.is_empty() || !prompt::interactive(&Term::stderr()) {
 		return None;
 	}
 

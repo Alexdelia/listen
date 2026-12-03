@@ -17,7 +17,7 @@ pub fn resolve(username: Option<&str>) -> miette::Result<String> {
 		return Ok(cached);
 	}
 
-	let username = line("listenbrainz username")?;
+	let username = line(&Term::stderr(), "listenbrainz username")?;
 	store(&username)?;
 
 	Ok(username)

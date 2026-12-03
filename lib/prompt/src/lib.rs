@@ -15,7 +15,8 @@ mod press;
 mod press_test;
 mod terminal;
 #[cfg(test)]
-mod test_support;
+mod terminal_test;
+pub mod test_support;
 mod yes_no;
 
 pub use check::check;

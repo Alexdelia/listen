@@ -1,24 +1,16 @@
 use console::{Key, Style, Term, style};
 use dialoguer::theme::ColorfulTheme;
-use miette::{IntoDiagnostic, WrapErr, bail};
+use miette::{IntoDiagnostic as _, WrapErr as _, bail};
 
+#[derive(Debug)]
 pub struct Choice {
+	pub either_case: bool,
 	pub key: char,
 	pub label: Option<&'static str>,
 	pub style: Style,
-	pub either_case: bool,
 }
 
-pub fn press(asked: &str, choices: &[Choice], on_enter: char) -> miette::Result<char> {
-	pressed(&Term::stderr(), asked, choices, on_enter)
-}
-
-pub(super) fn pressed(
-	term: &Term,
-	asked: &str,
-	choices: &[Choice],
-	on_enter: char,
-) -> miette::Result<char> {
+pub fn press(term: &Term, asked: &str, choices: &[Choice], on_enter: char) -> miette::Result<char> {
 	if !term.is_term() {
 		bail!(
 			help = "run it from a terminal, stderr is where the question is put",
@@ -27,39 +19,51 @@ pub(super) fn pressed(
 	}
 
 	loop {
-		term.write_str(&question(asked, choices))
-			.into_diagnostic()
-			.wrap_err("cannot write stderr")?;
-
-		let pressed = term
-			.read_key()
-			.into_diagnostic()
-			.wrap_err("cannot read stdin")?;
-
-		let chosen = resolve(choices, on_enter, &pressed);
-		let said = chosen.map_or_else(|| waiting(choices, &pressed), |key| key.to_string());
-		term.write_line(&said)
-			.into_diagnostic()
-			.wrap_err("cannot write stderr")?;
-
-		if let Some(key) = chosen {
-			return Ok(key);
+		if let Some(answer) = ask_once(term, asked, choices, on_enter)? {
+			return Ok(answer);
 		}
 	}
 }
 
+fn ask_once(
+	term: &Term,
+	asked: &str,
+	choices: &[Choice],
+	on_enter: char,
+) -> miette::Result<Option<char>> {
+	let key = term
+		.write_str(&question(asked, choices))
+		.into_diagnostic()
+		.wrap_err("cannot write stderr")
+		.and_then(|()| {
+			term.read_key()
+				.into_diagnostic()
+				.wrap_err("cannot read stdin")
+		})?;
+
+	let chosen = resolve(choices, on_enter, &key);
+	let said = chosen.map_or_else(|| waiting(choices, &key), |answer| answer.to_string());
+
+	term.write_line(&said)
+		.into_diagnostic()
+		.wrap_err("cannot write stderr")
+		.map(|()| chosen)
+}
+
 pub(super) fn resolve(choices: &[Choice], on_enter: char, pressed: &Key) -> Option<char> {
-	match pressed {
-		Key::Enter => Some(on_enter),
-		Key::Char(pressed) => choices
-			.iter()
-			.find(|choice| {
-				choice.key == *pressed
-					|| (choice.either_case && choice.key.eq_ignore_ascii_case(pressed))
-			})
-			.map(|choice| choice.key),
-		_ => None,
+	if *pressed == Key::Enter {
+		return Some(on_enter);
 	}
+	let &Key::Char(typed) = pressed else {
+		return None;
+	};
+
+	choices
+		.iter()
+		.find(|choice| {
+			choice.key == typed || (choice.either_case && choice.key.eq_ignore_ascii_case(&typed))
+		})
+		.map(|choice| choice.key)
 }
 
 pub(super) fn question(asked: &str, choices: &[Choice]) -> String {
@@ -89,10 +93,11 @@ fn waiting(choices: &[Choice], pressed: &Key) -> String {
 		})
 		.collect::<Vec<_>>()
 		.join(", ");
-	let pressed = match pressed {
-		Key::Char(pressed) => pressed.to_string(),
-		other => format!("{other:?}"),
+	let name = if let &Key::Char(typed) = pressed {
+		typed.to_string()
+	} else {
+		format!("{pressed:?}")
 	};
 
-	format!("waiting for {expected}, not '{}'", style(pressed).bold())
+	format!("waiting for {expected}, not '{}'", style(name).bold())
 }

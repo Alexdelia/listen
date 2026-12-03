@@ -1,6 +1,6 @@
 use console::Term;
 
 #[must_use]
-pub fn interactive() -> bool {
-	Term::stderr().is_term()
+pub fn interactive(term: &Term) -> bool {
+	term.is_term()
 }

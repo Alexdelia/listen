@@ -10,8 +10,6 @@ description = "what declarative_listen puts to the terminal and reads back"
 console.workspace = true
 dialoguer.workspace = true
 miette.workspace = true
-
-[dev-dependencies]
 rustix = { workspace = true, features = ["pty", "stdio"] }
 
 [lints]

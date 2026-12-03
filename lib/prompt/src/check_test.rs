@@ -1,9 +1,36 @@
-use crate::{check::checked, test_support::no_terminal::no_terminal};
+use crate::{
+	check::check,
+	test_support::{keyboard::keyboard_typing, no_terminal::no_terminal},
+};
+
+fn genre_list() -> Vec<String> {
+	["pop", "rock", "jazz"].map(String::from).to_vec()
+}
 
 #[test]
-fn a_checkbox_with_no_terminal_to_read_refuses_instead_of_failing_mid_draw() {
-	let e = checked(&no_terminal(), "genre", &[String::from("pop")])
-		.expect_err("no terminal is refused");
+fn check_returns_the_ticked_items() {
+	let (_keyboard, term) = keyboard_typing(" \x1b[B\x1b[B \n");
 
-	assert!(format!("{e:?}").contains("no terminal"));
+	assert_eq!(
+		check(&term, "genre", &genre_list()).expect("check reads"),
+		vec![0, 2]
+	);
+}
+
+#[test]
+fn check_returns_nothing_when_the_prompt_is_quit() {
+	let (_keyboard, term) = keyboard_typing("q");
+
+	assert_eq!(
+		check(&term, "genre", &genre_list()).expect("check reads"),
+		Vec::<usize>::new()
+	);
+}
+
+#[test]
+fn check_without_a_terminal_is_an_error() {
+	let error =
+		check(&no_terminal(), "genre", &[String::from("pop")]).expect_err("no terminal is refused");
+
+	assert!(format!("{error:?}").contains("no terminal"));
 }

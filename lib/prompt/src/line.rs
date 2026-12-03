@@ -1,46 +1,52 @@
 use std::fmt::Display;
 
+use console::Term;
 use dialoguer::{Input, theme::ColorfulTheme};
-use miette::{IntoDiagnostic, WrapErr, miette};
+use miette::{IntoDiagnostic as _, WrapErr as _, miette};
 
 use crate::answer::report;
 
-pub fn line(label: &str) -> miette::Result<String> {
+pub fn line(term: &Term, label: &str) -> miette::Result<String> {
 	Input::<String>::with_theme(&ColorfulTheme::default())
 		.with_prompt(label)
 		.validate_with(|input: &String| typed(input).map(drop))
-		.interact_text()
+		.interact_text_on(term)
 		.map(|input| input.trim().to_owned())
 		.into_diagnostic()
 		.wrap_err("cannot read stdin")
 }
 
-pub fn parsed<T: Display, E: Display>(
-	label: &str,
-	parse: impl Fn(&str) -> Result<T, E>,
-) -> miette::Result<T> {
+pub fn parsed<T, E, F>(term: &Term, label: &str, parse: F) -> miette::Result<T>
+where
+	T: Display,
+	E: Display,
+	F: Fn(&str) -> Result<T, E>,
+{
 	let theme = ColorfulTheme::default();
+	let mut last = Err(miette!("nothing typed"));
 
-	let input = Input::<String>::with_theme(&theme)
+	let typed = Input::<String>::with_theme(&theme)
 		.with_prompt(label)
 		.allow_empty(true)
 		.report(false)
-		.validate_with(|input: &String| parse(input.trim()).map(drop).map_err(|e| e.to_string()))
-		.interact_text()
+		.validate_with(|input: &String| {
+			last = parse(input.trim()).map_err(|error| miette!("{error}"));
+			last.as_ref().map(drop).map_err(ToString::to_string)
+		})
+		.interact_text_on(term)
+		.map(drop)
 		.into_diagnostic()
-		.wrap_err("cannot read stdin")?;
+		.wrap_err("cannot read stdin");
+	let value = typed.and(last)?;
 
-	let value = parse(input.trim()).map_err(|e| miette!("{e}"))?;
-	report(&theme, label, &value)?;
-
-	Ok(value)
+	report(term, &theme, label, &value).map(|()| value)
 }
 
 pub(super) fn typed(input: &str) -> Result<&str, &'static str> {
-	let input = input.trim();
-	if input.is_empty() {
+	let trimmed = input.trim();
+	if trimmed.is_empty() {
 		return Err("nothing typed");
 	}
 
-	Ok(input)
+	Ok(trimmed)
 }

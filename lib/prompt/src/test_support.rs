@@ -1,2 +1,5 @@
+#[cfg(test)]
+pub(crate) mod keyboard;
+#[cfg(test)]
 pub(crate) mod no_terminal;
-pub(crate) mod pty_as_stdin;
+pub mod pty_as_stdin;

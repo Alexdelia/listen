@@ -15,7 +15,7 @@ pub(super) fn run(client: &Client) -> miette::Result<Option<token::Token>> {
 	println!("{}", format::url(&url));
 	open::open(&url)?;
 
-	let code = prompt::line("authorization code")?;
+	let code = prompt::line(&Term::stderr(), "authorization code")?;
 
 	token::exchange(client, &code).map(Some)
 }

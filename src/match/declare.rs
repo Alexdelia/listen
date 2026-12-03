@@ -1,5 +1,7 @@
 use std::{fmt, path::Path};
 
+use console::Term;
+
 use crate::{
 	declaration::{Q, Q_MAX},
 	format::q_style,
@@ -35,7 +37,7 @@ pub(super) fn run(path: &Path, mbid: &str, recommend: bool) -> miette::Result<bo
 	}
 
 	let q = if recommend {
-		match prompt::parsed(&format!("declare {}", hint()), answer)? {
+		match prompt::parsed(&Term::stderr(), &format!("declare {}", hint()), answer)? {
 			Answer::Declare(q) => q,
 			Answer::Decline => return Ok(false),
 		}

@@ -1,4 +1,4 @@
-use console::Style;
+use console::{Style, Term};
 
 use crate::{
 	declaration::Q,
@@ -17,7 +17,7 @@ pub(super) enum Answer {
 }
 
 pub(super) fn ask(record: &Record) -> miette::Result<Answer> {
-	let answer = prompt::press("apply", &choices(record), 'y')?;
+	let answer = prompt::press(&Term::stderr(), "apply", &choices(record), 'y')?;
 
 	Ok(match answer {
 		'y' => Answer::Apply(record.observed),

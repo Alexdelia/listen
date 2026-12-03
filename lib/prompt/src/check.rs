@@ -1,12 +1,8 @@
 use console::{Term, strip_ansi_codes};
 use dialoguer::{MultiSelect, theme::ColorfulTheme};
-use miette::{IntoDiagnostic, WrapErr, bail};
+use miette::{IntoDiagnostic as _, WrapErr as _, bail};
 
-pub fn check(asked: &str, items: &[String]) -> miette::Result<Vec<usize>> {
-	checked(&Term::stderr(), asked, items)
-}
-
-pub(super) fn checked(term: &Term, asked: &str, items: &[String]) -> miette::Result<Vec<usize>> {
+pub fn check(term: &Term, asked: &str, items: &[String]) -> miette::Result<Vec<usize>> {
 	if !term.is_term() {
 		bail!(
 			help = "run it from a terminal, stderr is where the question is put",

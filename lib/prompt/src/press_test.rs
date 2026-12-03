@@ -1,8 +1,8 @@
 use console::{Key, Style, strip_ansi_codes};
 
 use crate::{
-	press::{Choice, pressed, question, resolve},
-	test_support::no_terminal::no_terminal,
+	press::{Choice, press, question, resolve},
+	test_support::{keyboard::keyboard_typing, no_terminal::no_terminal},
 };
 
 fn choices() -> Vec<Choice> {
@@ -69,5 +69,53 @@ fn the_question_lists_every_key() {
 
 #[test]
 fn a_prompt_with_no_terminal_to_read_refuses_instead_of_asking_forever() {
-	assert!(pressed(&no_terminal(), "apply", &choices(), 'y').is_err());
+	let error =
+		press(&no_terminal(), "apply", &choices(), 'y').expect_err("no terminal is refused");
+
+	assert!(format!("{error:?}").contains("no terminal"));
+}
+
+#[test]
+fn press_returns_the_chosen_key() {
+	let (_keyboard, term) = keyboard_typing("P");
+
+	assert_eq!(
+		press(&term, "apply", &choices(), 'y').expect("press reads"),
+		'p'
+	);
+}
+
+#[test]
+fn press_takes_on_enter_for_enter() {
+	let (_keyboard, term) = keyboard_typing("\n");
+
+	assert_eq!(
+		press(&term, "apply", &choices(), 'n').expect("press reads"),
+		'n'
+	);
+}
+
+#[test]
+fn press_waits_through_a_key_not_offered() {
+	let (_keyboard, term) = keyboard_typing("x\x1b[A3");
+
+	assert_eq!(
+		press(&term, "apply", &choices(), 'y').expect("press reads"),
+		'3'
+	);
+}
+
+#[test]
+fn a_key_that_is_neither_enter_nor_a_character_resolves_to_nothing() {
+	assert_eq!(resolve(&choices(), 'y', &Key::ArrowUp), None);
+}
+
+#[test]
+fn press_fails_when_the_terminal_cannot_be_written() {
+	let (keyboard, term) = keyboard_typing("y");
+	drop(keyboard);
+
+	let error = press(&term, "apply", &choices(), 'y').expect_err("a closed pty is refused");
+
+	assert!(format!("{error:?}").contains("cannot write stderr"));
 }

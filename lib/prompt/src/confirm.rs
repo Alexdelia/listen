@@ -14,7 +14,6 @@ pub fn confirm(term: &Term, asked: &str, default: bool) -> miette::Result<bool> 
 		.interact_on(term)
 		.into_diagnostic()
 		.wrap_err("cannot read stdin")?;
-	report(&theme, asked, &said(confirmed))?;
 
-	Ok(confirmed)
+	report(term, &theme, asked, &said(confirmed)).map(|()| confirmed)
 }
