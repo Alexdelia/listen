@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use console::{Style, style};
 use miette::{IntoDiagnostic, WrapErr};
@@ -10,10 +10,10 @@ use super::cache;
 
 pub(super) const CAP: usize = 50;
 
-pub(super) fn render(analysis: &Analysis, username: &str) {
+pub(super) fn render(analysis: &Analysis, username: &str, recording_dir: &Path) {
 	matched(analysis);
 	median(analysis);
-	outlier(&analysis.outlier);
+	outlier(&analysis.outlier, recording_dir);
 	undeclared(&analysis.undeclared, username);
 }
 
@@ -56,7 +56,7 @@ pub(super) fn outlier_header(count: usize) {
 	);
 }
 
-fn outlier(outlier: &[Record]) {
+fn outlier(outlier: &[Record], recording_dir: &Path) {
 	outlier_header(outlier.len());
 
 	if outlier.is_empty() {
@@ -65,11 +65,15 @@ fn outlier(outlier: &[Record]) {
 	}
 
 	for record in outlier {
-		line(record);
+		line(record, recording_dir);
 	}
 }
 
-pub(super) fn line(record: &Record) {
+pub(super) fn line(record: &Record, recording_dir: &Path) {
+	println!("{}", rendered(record, recording_dir));
+}
+
+pub(super) fn rendered(record: &Record, recording_dir: &Path) -> String {
 	let arrow = if record.observed < record.declared {
 		Style::new().red()
 	} else {
@@ -84,7 +88,7 @@ pub(super) fn line(record: &Record) {
 
 	let observed = format::q_style(record.observed);
 
-	println!(
+	format!(
 		"{}{}{}{:>4}{}{:<4} {:.4} {} {}",
 		format::q_style(record.declared)
 			.bold()
@@ -96,8 +100,8 @@ pub(super) fn line(record: &Record) {
 		style(record.days).cyan(),
 		observed.apply_to(record.rate),
 		style(record.mbid).dim(),
-		library::tag::label(record.mbid),
-	);
+		library::tag::label_in(recording_dir, record.mbid),
+	)
 }
 
 pub(super) fn undeclared(undeclared: &[Undeclared], username: &str) {

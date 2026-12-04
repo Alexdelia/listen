@@ -3,7 +3,7 @@ use std::path::Path;
 use console::Term;
 use listen_terminal::Screen;
 
-use crate::declaration::parse;
+use crate::{declaration::parse, library};
 
 use super::{age, analyze, interactive, listened::listened, meta, render};
 
@@ -32,7 +32,7 @@ pub(crate) fn run(
 		return interactive::run(&analysis, path, &username);
 	}
 
-	render::render(&analysis, &username);
+	render::render(&analysis, &username, Path::new(library::recording::DIR));
 
 	Ok(())
 }

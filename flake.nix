@@ -47,6 +47,7 @@
         craneLib.filterCargoSources path type
         || lib.hasInfix "/maest" path
         || lib.hasSuffix ".log" path
+        || lib.hasInfix "/src/args_test/help/" path
         || lib.hasSuffix "/listen.ron" path;
       rustSrc = lib.cleanSourceWith {
         src = ./.;
@@ -62,14 +63,23 @@
         pkgs.duckdb
       ];
       rustNativeBuildInput = [ pkgs.pkg-config ];
+      rustBuildArgument = duckdbEnv // {
+        buildInputs = rustBuildInput;
+        nativeBuildInputs = rustNativeBuildInput;
+      };
       rustCheck = import ./dx/rust/check.nix {
         inherit craneLib;
         pkgs = dxPkgs;
         src = rustSrc;
-        buildArgument = duckdbEnv // {
-          buildInputs = rustBuildInput;
-          nativeBuildInputs = rustNativeBuildInput;
-        };
+        buildArgument = rustBuildArgument;
+      };
+      realWorld = import ./dx/rust/real-world {
+        inherit craneLib;
+        pkgs = dxPkgs;
+        src = rustSrc;
+        buildArgument = rustBuildArgument;
+        allowProgram = [ "declarative_listen" ];
+        dataDir = [ "output" ];
       };
       format = treefmt-nix.lib.evalModule dxPkgs {
         imports = [ ./dx/format/treefmt.nix ];
@@ -126,6 +136,7 @@
 
       checks.${system} = {
         pre-commit = hook;
+        real-world = realWorld;
         inherit (rustCheck)
           clippy
           clippy-subset

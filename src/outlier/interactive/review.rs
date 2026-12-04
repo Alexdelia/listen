@@ -2,6 +2,7 @@ use std::{ops::ControlFlow, path::Path};
 
 use crate::{
 	format,
+	library::recording,
 	outlier::{analyze::Record, render},
 };
 
@@ -17,7 +18,7 @@ pub(super) fn review(
 	player: &mut Player,
 ) -> miette::Result<ControlFlow<()>> {
 	loop {
-		render::line(record);
+		render::line(record, Path::new(recording::DIR));
 
 		match ask(record)? {
 			Answer::Quit => return Ok(ControlFlow::Break(())),

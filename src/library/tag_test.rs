@@ -1,12 +1,14 @@
-use std::io;
+use std::{io, path::Path};
 
 use id3::{Error, ErrorKind, Tag, TagLike};
 
 use crate::declaration::Source;
 use crate::library::tag::{
-	ARTIST, ARTIST_SORT, PLAIN_SEPARATOR, TITLE_SORT, artist, nameless, of, separated, sort,
+	ARTIST, ARTIST_SORT, PLAIN_SEPARATOR, TITLE_SORT, artist, nameless, of, separated, sort_in,
 	unnamed,
 };
+
+const NOTHING_RECORDED: &str = "/nonexistent/declarative_listen/recording";
 
 fn tag(artist: &str, artist_sort: &str, title: &str, title_sort: &str) -> Tag {
 	let mut tag = Tag::new();
@@ -110,7 +112,10 @@ fn a_recording_whose_tag_cannot_be_read_is_not_nameless() {
 
 #[test]
 fn a_recording_that_is_not_downloaded_yet_sorts_last_without_complaint() {
-	assert_eq!(sort(Source::nil()).ok(), Some(unnamed()));
+	assert_eq!(
+		sort_in(Path::new(NOTHING_RECORDED), Source::nil()).ok(),
+		Some(unnamed())
+	);
 }
 
 #[test]

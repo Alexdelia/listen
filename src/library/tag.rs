@@ -21,7 +21,11 @@ pub(crate) type Sort = (bool, String, bool, String);
 const SORT_FRAME: [&str; 4] = [ARTIST, TITLE, ARTIST_SORT, TITLE_SORT];
 
 pub(crate) fn sort(source: Source) -> miette::Result<Sort> {
-	let path = recording::path(source);
+	sort_in(Path::new(recording::DIR), source)
+}
+
+pub(crate) fn sort_in(dir: &Path, source: Source) -> miette::Result<Sort> {
+	let path = recording::path_in(dir, source);
 
 	match sparse::read(&path, &SORT_FRAME) {
 		Ok(tag) => Ok(of(&tag)),
@@ -58,7 +62,11 @@ pub(crate) fn title_artist_in(dir: &Path, source: Source) -> Option<(String, Str
 }
 
 pub(crate) fn label(source: Source) -> String {
-	title_artist(source).map_or_else(String::new, |(title, artist)| join(&title, &artist))
+	label_in(Path::new(recording::DIR), source)
+}
+
+pub(crate) fn label_in(dir: &Path, source: Source) -> String {
+	title_artist_in(dir, source).map_or_else(String::new, |(title, artist)| join(&title, &artist))
 }
 
 pub(crate) fn plain_label_in(dir: &Path, source: Source) -> String {
