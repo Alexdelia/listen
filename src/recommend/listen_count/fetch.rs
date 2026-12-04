@@ -1,4 +1,9 @@
-use crate::{declaration::Source, listen_brainz};
+use crate::{
+	declaration::Source,
+	endpoint::{Endpoint, Remote},
+	listen_brainz,
+	meta_brainz::limiter,
+};
 
 const PATH: &str = "popularity/recording";
 pub(super) const BATCH: usize = 1000;
@@ -9,6 +14,12 @@ pub(super) fn popularity(recording: &[Source]) -> miette::Result<String> {
 	});
 
 	Ok(listen_brainz::post(
+		&Remote {
+			agent: listen_agent::status_kept(),
+			clock: &listen_clock::Wall,
+			endpoint: &Endpoint::real(),
+			limiter: &limiter(),
+		},
 		PATH,
 		&body,
 		&format!(

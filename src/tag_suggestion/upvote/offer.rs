@@ -15,7 +15,7 @@ pub(in crate::tag_suggestion) fn offer(
 	source: Source,
 	suggestions: &[Suggestion],
 ) -> miette::Result<()> {
-	let Some(client) = askable(suggestions) else {
+	let Some(client) = askable(suggestions)? else {
 		print(suggestions, &[]);
 		return Ok(());
 	};
@@ -33,12 +33,12 @@ pub(in crate::tag_suggestion) fn offer(
 	Ok(())
 }
 
-fn askable(suggestions: &[Suggestion]) -> Option<Client> {
+fn askable(suggestions: &[Suggestion]) -> miette::Result<Option<Client>> {
 	if suggestions.is_empty() || !prompt::interactive(&Term::stderr()) {
-		return None;
+		return Ok(None);
 	}
 
-	auth::client()
+	auth::client(&mut listen_terminal::Complaint)
 }
 
 fn print(suggestions: &[Suggestion], upvoted: &[&str]) {

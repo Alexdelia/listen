@@ -30,11 +30,11 @@ impl Streaming {
 
 pub(super) fn streaming(recording: &Recording) -> Option<Streaming> {
 	streaming_source::streaming_url(recording)
-		.filter_map(classify)
+		.filter_map(|url| classify(&url))
 		.reduce(prefer)
 }
 
-pub(super) fn url<'a>(recording: &'a Recording, streaming: &Streaming) -> Option<&'a str> {
+pub(super) fn url(recording: &Recording, streaming: &Streaming) -> Option<String> {
 	streaming_source::streaming_url(recording).find(|url| {
 		classify(url)
 			.is_some_and(|linked| mem::discriminant(&linked) == mem::discriminant(streaming))

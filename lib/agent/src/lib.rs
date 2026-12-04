@@ -11,5 +11,5 @@ mod identity_test;
 pub mod test_support;
 
 pub use hold::hold;
-pub use http_agent::{shared, status_kept};
+pub use http_agent::{agent_on, shared, status_kept, status_kept_agent_on};
 pub use identity::{CLIENT, USER_AGENT};

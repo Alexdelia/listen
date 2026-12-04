@@ -29,3 +29,8 @@ fn a_lookalike_domain_is_not_a_track() {
 fn http_is_not_a_track() {
 	assert!(!is_track("http://swkabc.bandcamp.com/track/bad-apple"));
 }
+
+#[test]
+fn an_artist_host_with_no_path_is_not_a_track() {
+	assert!(!is_track("https://swkabc.bandcamp.com"));
+}

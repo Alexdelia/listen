@@ -1,9 +1,13 @@
+use console::Term;
+
 use crate::{
 	declaration::{
 		Entry, Source,
 		value::{self, Value},
 	},
+	endpoint::{Endpoint, Remote},
 	env::{self, Var},
+	meta_brainz::limiter,
 	music_brainz::auth,
 };
 
@@ -22,7 +26,7 @@ pub(in crate::sync) fn pending(list: &[Entry]) -> miette::Result<Option<Pending>
 		return Ok(None);
 	}
 
-	let Some(client) = auth::client() else {
+	let Some(client) = auth::client(&mut listen_terminal::Complaint)? else {
 		return Ok(None);
 	};
 
@@ -42,5 +46,20 @@ pub(in crate::sync) fn pending(list: &[Entry]) -> miette::Result<Option<Pending>
 }
 
 pub(in crate::sync) fn acquire(pending: &Pending) -> miette::Result<Option<String>> {
-	auth::acquire(&pending.client)
+	crate::cache::root().and_then(|root| {
+		auth::acquire(
+			&Remote {
+				agent: listen_agent::status_kept(),
+				clock: &listen_clock::Wall,
+				endpoint: &Endpoint::real(),
+				limiter: &limiter(),
+			},
+			&pending.client,
+			&root,
+			&mut listen_terminal::Screen,
+			&mut listen_terminal::Complaint,
+			&Term::stderr(),
+			&listen_process::System,
+		)
+	})
 }

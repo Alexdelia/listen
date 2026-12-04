@@ -4,7 +4,12 @@ use console::style;
 use miette::miette;
 use serde::{Deserialize, Serialize};
 
-use crate::{declaration::Source, listen_brainz};
+use crate::{
+	declaration::Source,
+	endpoint::{Endpoint, Remote},
+	listen_brainz,
+	meta_brainz::limiter,
+};
 
 const RANGE: &str = "all_time";
 const PAGE: usize = 1000;
@@ -61,6 +66,12 @@ pub(super) fn listen_count(username: &str) -> miette::Result<ListenCount> {
 
 fn page(username: &str, offset: usize) -> miette::Result<Payload> {
 	let body = listen_brainz::get(
+		&Remote {
+			agent: listen_agent::status_kept(),
+			clock: &listen_clock::Wall,
+			endpoint: &Endpoint::real(),
+			limiter: &limiter(),
+		},
 		&format!("stats/user/{username}/recordings?range={RANGE}&count={PAGE}&offset={offset}"),
 		&format!("failed to fetch listen stats for {username}"),
 	)?

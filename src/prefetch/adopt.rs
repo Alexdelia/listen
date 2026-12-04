@@ -12,7 +12,7 @@ impl Prefetch {
 		&self,
 		source: Source,
 		target: &Path,
-		carried: &[&str],
+		carried: &[String],
 	) -> miette::Result<bool> {
 		let complete = self.complete(source);
 		if !complete.is_file() {
@@ -23,7 +23,7 @@ impl Prefetch {
 		let Some(fetched_from) = text::read(&origin)? else {
 			return Ok(false);
 		};
-		if !carried.is_empty() && !carried.contains(&fetched_from.as_str()) {
+		if !carried.is_empty() && !carried.contains(&fetched_from) {
 			return Ok(false);
 		}
 

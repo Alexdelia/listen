@@ -1,42 +1,72 @@
-use console::style;
+use std::{io::Write, path::Path};
 
-use super::{Client, SCOPE, held, login, token};
+use console::{Term, style};
+use listen_process::Run;
+use miette::IntoDiagnostic as _;
 
-pub(crate) fn acquire(client: &Client) -> miette::Result<Option<String>> {
-	if let Some(access) = held::access() {
+use crate::endpoint::Remote;
+
+use super::{
+	Client, SCOPE, held, login,
+	stored::{Kept, store, stored},
+	token,
+};
+
+pub(crate) fn acquire(
+	remote: &Remote<'_>,
+	client: &Client,
+	root: &Path,
+	out: &mut dyn Write,
+	err: &mut dyn Write,
+	term: &Term,
+	runner: &dyn Run,
+) -> miette::Result<Option<String>> {
+	if let Some(access) = held::access(remote.clock) {
 		return Ok(Some(access));
 	}
 
-	let Some(token) = obtained(client)? else {
+	let Some(token) = obtained(remote, client, root, out, err, term, runner)? else {
 		return Ok(None);
 	};
 
-	if let Some(refresh) = &token.refresh {
-		token::store(refresh)?;
+	if let Some(refresh) = token.refresh.as_deref() {
+		store(root, refresh)?;
 	}
-	held::keep(&token);
+	held::keep(remote.clock, &token);
 
 	Ok(Some(token.access))
 }
 
-fn obtained(client: &Client) -> miette::Result<Option<token::Token>> {
-	match token::stored()? {
-		token::Kept::Refresh(stored) => match token::refresh(client, &stored)? {
+fn obtained(
+	remote: &Remote<'_>,
+	client: &Client,
+	root: &Path,
+	out: &mut dyn Write,
+	err: &mut dyn Write,
+	term: &Term,
+	runner: &dyn Run,
+) -> miette::Result<Option<token::Token>> {
+	match stored(root)? {
+		Kept::Refresh(stored) => match token::refresh(remote, client, &stored)? {
 			token::Refresh::Token(token) => return Ok(Some(token)),
-			token::Refresh::Rejected => eprintln!(
+			token::Refresh::Rejected => writeln!(
+				err,
 				"{}",
 				style("musicbrainz login expired, logging in again").yellow()
-			),
+			)
+			.into_diagnostic()?,
 		},
-		token::Kept::Outscoped => eprintln!(
+		Kept::Outscoped => writeln!(
+			err,
 			"{}",
 			style(format!(
 				"musicbrainz login predates the \"{SCOPE}\" scope, logging in again"
 			))
 			.yellow()
-		),
-		token::Kept::Nothing => {}
+		)
+		.into_diagnostic()?,
+		Kept::Nothing => {}
 	}
 
-	login::run(client)
+	login::run(remote, client, out, term, runner)
 }

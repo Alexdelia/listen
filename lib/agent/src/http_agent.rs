@@ -20,12 +20,12 @@ pub fn status_kept() -> &'static Agent {
 }
 
 #[must_use]
-pub(crate) fn agent_on(clock: Arc<dyn Clock>) -> Agent {
+pub fn agent_on(clock: Arc<dyn Clock>) -> Agent {
 	identified(clock).build().into()
 }
 
 #[must_use]
-pub(crate) fn status_kept_agent_on(clock: Arc<dyn Clock>) -> Agent {
+pub fn status_kept_agent_on(clock: Arc<dyn Clock>) -> Agent {
 	identified(clock).http_status_as_error(false).build().into()
 }
 

@@ -147,7 +147,7 @@ fn the_url_of_the_linked_source_is_the_one_handed_on() {
 
 	assert_eq!(
 		url(&recording, &Streaming::SoundCloud),
-		Some("https://soundcloud.com/artist/track")
+		Some("https://soundcloud.com/artist/track".to_owned())
 	);
 	assert_eq!(url(&recording, &Streaming::Bandcamp), None);
 }

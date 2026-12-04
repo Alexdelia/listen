@@ -1,23 +1,22 @@
 use std::{
+	collections::VecDeque,
 	error::Error,
 	fmt,
-	sync::{Arc, Mutex, MutexGuard, PoisonError},
+	io::Cursor,
+	sync::{Arc, Mutex},
 	thread,
 };
 
-use tiny_http::{Request, Response};
+use tiny_http::Response;
+
+use super::{
+	answer::Answer,
+	received::{Received, lock, record},
+};
 
 type Failure = Box<dyn Error + Send + Sync>;
 
-struct Header {
-	field: String,
-	value: String,
-}
-
-struct Received {
-	header_list: Vec<Header>,
-	path: String,
-}
+type Next = Box<dyn FnMut() -> Answer + Send>;
 
 pub struct Server {
 	origin: String,
@@ -27,7 +26,45 @@ pub struct Server {
 
 impl Server {
 	pub fn answering(status: u16, body: &[u8]) -> Result<Self, Failure> {
-		tiny_http::Server::http("127.0.0.1:0").map(|bound| Self::started(bound, status, body))
+		let answer = Answer::new(status, body);
+
+		Self::bound(Box::new(move || answer.clone()))
+	}
+
+	#[must_use]
+	pub fn body_list(&self) -> Vec<String> {
+		lock(&self.received)
+			.iter()
+			.map(|received| String::from_utf8_lossy(&received.body).into_owned())
+			.collect()
+	}
+
+	fn bound(next: Next) -> Result<Self, Failure> {
+		tiny_http::Server::http("127.0.0.1:0").map(|socket| Self::started(socket, next))
+	}
+
+	pub fn in_turn(answer_list: Vec<Answer>) -> Result<Self, Failure> {
+		if let Some(field) = answer_list
+			.iter()
+			.flat_map(|answer| &answer.rejected_list)
+			.next()
+		{
+			return Err(format!("the answer header {field} is not a valid header").into());
+		}
+
+		let mut queue = VecDeque::from(answer_list);
+
+		Self::bound(Box::new(move || {
+			queue.pop_front().unwrap_or_else(exhausted)
+		}))
+	}
+
+	#[must_use]
+	pub fn method_list(&self) -> Vec<String> {
+		lock(&self.received)
+			.iter()
+			.map(|received| received.method.clone())
+			.collect()
 	}
 
 	#[must_use]
@@ -53,21 +90,17 @@ impl Server {
 			.collect()
 	}
 
-	fn started(bound: tiny_http::Server, status: u16, body: &[u8]) -> Self {
+	fn started(bound: tiny_http::Server, mut next: Next) -> Self {
 		let origin = format!("http://{}", bound.server_addr());
 		let socket = Arc::new(bound);
 		let received = Arc::new(Mutex::new(Vec::new()));
-		let canned = body.to_vec();
 
 		let serving = Arc::clone(&socket);
 		let recording = Arc::clone(&received);
 		drop(thread::spawn(move || {
-			while let Ok(request) = serving.recv() {
-				record(&recording, &request);
-				drop(
-					request
-						.respond(Response::from_data(canned.as_slice()).with_status_code(status)),
-				);
+			while let Ok(mut request) = serving.recv() {
+				record(&recording, &mut request);
+				drop(request.respond(response(next())));
 			}
 		}));
 
@@ -98,20 +131,13 @@ impl Drop for Server {
 	}
 }
 
-fn record(received: &Mutex<Vec<Received>>, request: &Request) {
-	lock(received).push(Received {
-		header_list: request
-			.headers()
-			.iter()
-			.map(|header| Header {
-				field: header.field.to_string(),
-				value: header.value.to_string(),
-			})
-			.collect(),
-		path: request.url().to_owned(),
-	});
+fn exhausted() -> Answer {
+	Answer::new(500, b"no answer left")
 }
 
-fn lock(received: &Mutex<Vec<Received>>) -> MutexGuard<'_, Vec<Received>> {
-	received.lock().unwrap_or_else(PoisonError::into_inner)
+fn response(answer: Answer) -> Response<Cursor<Vec<u8>>> {
+	answer.header_list.into_iter().fold(
+		Response::from_data(answer.body).with_status_code(answer.status),
+		Response::with_header,
+	)
 }

@@ -7,7 +7,7 @@ use musicbrainz_rs::{
 	entity::{artist::Artist, recording::Recording},
 };
 
-use crate::{declaration::Source, music_brainz};
+use crate::{declaration::Source, endpoint::Endpoint, meta_brainz::limiter, music_brainz};
 
 const PAGE: u8 = 100;
 const FIRST_MONTH: u32 = 1;
@@ -20,7 +20,7 @@ pub(super) struct Catalogue {
 }
 
 pub(super) async fn catalogue(mbid: Source) -> miette::Result<Catalogue> {
-	let client = music_brainz::client();
+	let client = music_brainz::client(&Endpoint::real(), listen_agent::shared(), &limiter());
 	let id = mbid.to_string();
 
 	let artist = match Artist::fetch()

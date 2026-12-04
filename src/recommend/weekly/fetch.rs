@@ -1,4 +1,9 @@
-use crate::{declaration::Source, listen_brainz};
+use crate::{
+	declaration::Source,
+	endpoint::{Endpoint, Remote},
+	listen_brainz,
+	meta_brainz::limiter,
+};
 
 const COUNT: usize = 1000;
 
@@ -17,5 +22,15 @@ pub(super) fn playlist(mbid: Source) -> miette::Result<String> {
 }
 
 fn body(path: &str, failure: &str) -> miette::Result<String> {
-	Ok(listen_brainz::get(path, failure)?.body)
+	Ok(listen_brainz::get(
+		&Remote {
+			agent: listen_agent::status_kept(),
+			clock: &listen_clock::Wall,
+			endpoint: &Endpoint::real(),
+			limiter: &limiter(),
+		},
+		path,
+		failure,
+	)?
+	.body)
 }

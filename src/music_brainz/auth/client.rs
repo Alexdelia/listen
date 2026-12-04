@@ -1,4 +1,7 @@
+use std::io::Write;
+
 use console::style;
+use miette::IntoDiagnostic as _;
 
 use crate::env::{self, Var};
 
@@ -8,30 +11,54 @@ pub(crate) struct Client {
 }
 
 impl Client {
-	pub(super) fn from_env() -> Option<Self> {
-		Some(Self {
-			id: credential(Var::MusicBrainzClientId)?,
-			secret: credential(Var::MusicBrainzClientSecret)?,
-		})
+	pub(super) fn from_env(err: &mut dyn Write) -> miette::Result<Option<Self>> {
+		from_value(
+			env::get_opt(Var::MusicBrainzClientId),
+			env::get_opt(Var::MusicBrainzClientSecret),
+			err,
+		)
 	}
 }
 
-fn credential(key: Var) -> Option<String> {
-	let value = env::get_opt(key)?;
+pub(super) fn from_value(
+	id_value: Option<String>,
+	secret_value: Option<String>,
+	err: &mut dyn Write,
+) -> miette::Result<Option<Client>> {
+	let Some(id) = credential(Var::MusicBrainzClientId, id_value, err)? else {
+		return Ok(None);
+	};
+	let Some(secret) = credential(Var::MusicBrainzClientSecret, secret_value, err)? else {
+		return Ok(None);
+	};
+
+	Ok(Some(Client { id, secret }))
+}
+
+fn credential(
+	key: Var,
+	found: Option<String>,
+	err: &mut dyn Write,
+) -> miette::Result<Option<String>> {
+	let Some(value) = found else {
+		return Ok(None);
+	};
 
 	if value.contains(char::is_whitespace) {
-		eprintln!(
+		writeln!(
+			err,
 			"{}{}{}",
 			style("invalid ").yellow(),
 			style(&key.key()).bold().yellow(),
 			style(", nothing is submitted to musicbrainz").yellow()
-		);
-		return None;
+		)
+		.into_diagnostic()?;
+		return Ok(None);
 	}
 
-	Some(value)
+	Ok(Some(value))
 }
 
-pub(crate) fn client() -> Option<Client> {
-	Client::from_env()
+pub(crate) fn client(err: &mut dyn Write) -> miette::Result<Option<Client>> {
+	Client::from_env(err)
 }

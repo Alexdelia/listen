@@ -1,4 +1,9 @@
-use crate::{http_agent::shared, test_support::Server};
+use ureq::{Body, http::Response};
+
+use crate::{
+	http_agent::{shared, status_kept},
+	test_support::{Answer, Server},
+};
 
 const BODY: [u8; 4] = [0x28, 0xb5, 0x2f, 0xfd];
 
@@ -50,4 +55,93 @@ fn a_printed_server_names_where_it_listens() {
 		format!("{server:?}"),
 		format!("Server {{ origin: {:?}, .. }}", server.origin())
 	);
+}
+
+fn status_and_body(response: &mut Response<Body>) -> (u16, String) {
+	(
+		response.status().as_u16(),
+		response.body_mut().read_to_string().expect("a body"),
+	)
+}
+
+fn status_kept_get(server: &Server) -> Response<Body> {
+	status_kept().get(&server.url()).call().expect("an answer")
+}
+
+#[test]
+fn each_request_is_answered_with_the_next_answer_in_turn() {
+	let server = Server::in_turn(vec![
+		Answer::new(429, b"slow down"),
+		Answer::new(200, b"ok"),
+	])
+	.expect("a loopback port");
+
+	assert_eq!(
+		status_and_body(&mut status_kept_get(&server)),
+		(429, String::from("slow down"))
+	);
+	assert_eq!(
+		status_and_body(&mut status_kept_get(&server)),
+		(200, String::from("ok"))
+	);
+}
+
+#[test]
+fn a_request_past_the_last_answer_in_turn_is_answered_with_a_server_error() {
+	let server = Server::in_turn(vec![Answer::new(200, b"ok")]).expect("a loopback port");
+
+	drop(status_kept_get(&server));
+
+	assert_eq!(
+		status_and_body(&mut status_kept_get(&server)),
+		(500, String::from("no answer left"))
+	);
+}
+
+#[test]
+fn an_answer_carries_the_headers_it_was_given() {
+	let server = Server::in_turn(vec![
+		Answer::new(429, b"")
+			.header("retry-after", "7")
+			.header("x-other", "kept"),
+	])
+	.expect("a loopback port");
+
+	let response = status_kept_get(&server);
+
+	assert_eq!(
+		response.headers().get("retry-after").expect("a header"),
+		"7"
+	);
+	assert_eq!(response.headers().get("x-other").expect("a header"), "kept");
+}
+
+#[test]
+fn an_answer_with_a_header_that_cannot_be_sent_is_refused_by_name() {
+	let error = Server::in_turn(vec![
+		Answer::new(200, b"ok"),
+		Answer::new(200, b"ok").header("x-bad", "bad\u{e9}"),
+	])
+	.expect_err("a header that cannot be sent is refused");
+
+	assert_eq!(
+		error.to_string(),
+		"the answer header x-bad is not a valid header"
+	);
+}
+
+#[test]
+fn every_method_and_body_asked_is_recorded_in_the_order_it_was_asked() {
+	let server = answering(b"ok");
+
+	drop(status_kept().get(&server.url()).call().expect("an answer"));
+	drop(
+		status_kept()
+			.post(&server.url())
+			.send("payload")
+			.expect("an answer"),
+	);
+
+	assert_eq!(server.method_list(), ["GET", "POST"]);
+	assert_eq!(server.body_list(), ["", "payload"]);
 }

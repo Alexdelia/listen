@@ -3,7 +3,11 @@ use std::{fs, path::PathBuf};
 use listen_cache::text;
 use miette::{IntoDiagnostic, WrapErr, miette};
 
-use crate::{declaration::Source, streaming_source::StreamingSource};
+use crate::{
+	declaration::Source,
+	env::{self, Var},
+	streaming_source::StreamingSource,
+};
 
 use super::Prefetch;
 
@@ -26,7 +30,12 @@ impl Prefetch {
 				.wrap_err_with(|| format!("cannot remove {}", partial.display()))?;
 		}
 
-		streaming.download(url, &partial)?;
+		streaming.download(
+			&listen_process::System,
+			env::get(Var::SoundcloudClientId),
+			url,
+			&partial,
+		)?;
 
 		if origin.exists() {
 			fs::remove_file(&origin)

@@ -4,12 +4,12 @@ use console::style;
 use miette::miette;
 use musicbrainz_rs::{Fetch, entity::recording::Recording};
 
-use crate::{music_brainz, tag_suggestion};
+use crate::{endpoint::Endpoint, meta_brainz::limiter, music_brainz, tag_suggestion};
 
 use super::{duration, keep, link, linked, no_link, outcome::Outcome, output, record, upgrade};
 
 pub(crate) async fn run(path: &Path, mbid: &str, recommend: bool) -> miette::Result<bool> {
-	let client = music_brainz::client();
+	let client = music_brainz::client(&Endpoint::real(), listen_agent::shared(), &limiter());
 
 	let recording = Recording::fetch()
 		.id(mbid)
@@ -45,7 +45,7 @@ pub(crate) async fn run(path: &Path, mbid: &str, recommend: bool) -> miette::Res
 			);
 			Outcome::of(
 				keep::run(path, mbid, None, length, recommend)?,
-				link::url(&recording, &already),
+				link::url(&recording, &already).as_deref(),
 			)
 		}
 		Some(link::Streaming::YouTubeMusic(ids)) => match linked::resolve(ids)? {

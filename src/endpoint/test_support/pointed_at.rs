@@ -1,0 +1,12 @@
+use crate::endpoint::Endpoint;
+
+impl Endpoint {
+	pub(crate) fn pointed_at(origin: &str) -> Self {
+		Self {
+			listenbrainz_api: format!("{origin}/1"),
+			musicbrainz_authority: origin.trim_start_matches("http://").to_owned(),
+			musicbrainz_https: false,
+			musicbrainz_web: origin.to_owned(),
+		}
+	}
+}

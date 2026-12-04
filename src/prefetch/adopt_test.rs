@@ -31,7 +31,11 @@ fn a_prefetched_recording_is_moved_into_a_target_directory_that_does_not_exist_y
 		.join("recording")
 		.join("adopted.mp3");
 
-	assert!(prefetch.adopt(Uuid::nil(), &target, &[OTHER, URL]).unwrap());
+	assert!(
+		prefetch
+			.adopt(Uuid::nil(), &target, &[OTHER.to_owned(), URL.to_owned()])
+			.unwrap()
+	);
 	assert_eq!(fs::read(&target).unwrap(), b"mp3");
 	assert!(!complete.exists());
 	assert!(!prefetch.origin(Uuid::nil()).exists());
@@ -44,7 +48,11 @@ fn a_recording_prefetched_from_a_url_it_no_longer_carries_is_left_alone() {
 	let complete = prefetched(&prefetch, URL);
 	let target = prefetch.dir.join("adopted.mp3");
 
-	assert!(!prefetch.adopt(Uuid::nil(), &target, &[OTHER]).unwrap());
+	assert!(
+		!prefetch
+			.adopt(Uuid::nil(), &target, &[OTHER.to_owned()])
+			.unwrap()
+	);
 	assert!(!target.exists());
 	assert!(complete.exists());
 	let _ = fs::remove_dir_all(&prefetch.dir);

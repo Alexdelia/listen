@@ -1,7 +1,9 @@
-use console::style;
+use console::{Term, style};
 
 use crate::{
 	declaration::Source,
+	endpoint::{Endpoint, Remote},
+	meta_brainz::limiter,
 	music_brainz::auth::{self, Client},
 };
 
@@ -39,11 +41,28 @@ pub(super) fn vote<'a>(client: &Client, source: Source, checked: Vec<&'a str>) -
 		return Vote::Unchecked;
 	}
 
-	let submitted = auth::acquire(client).and_then(|bearer| {
-		bearer
-			.map(|bearer| submit::submit(&bearer, source, &checked))
-			.transpose()
-	});
+	let submitted = crate::cache::root()
+		.and_then(|root| {
+			auth::acquire(
+				&Remote {
+					agent: listen_agent::status_kept(),
+					clock: &listen_clock::Wall,
+					endpoint: &Endpoint::real(),
+					limiter: &limiter(),
+				},
+				client,
+				&root,
+				&mut listen_terminal::Screen,
+				&mut listen_terminal::Complaint,
+				&Term::stderr(),
+				&listen_process::System,
+			)
+		})
+		.and_then(|bearer| {
+			bearer
+				.map(|bearer| submit::submit(&bearer, source, &checked))
+				.transpose()
+		});
 
 	match submitted {
 		Ok(Some(())) => Vote::Upvoted(checked),

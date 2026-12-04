@@ -1,11 +1,27 @@
 use std::fmt::Write;
 
-use crate::{declaration::Source, music_brainz};
+use crate::{
+	declaration::Source,
+	endpoint::{Endpoint, Remote},
+	meta_brainz::limiter,
+	music_brainz,
+};
 
 const ENDPOINT: &str = "https://musicbrainz.org/ws/2/tag";
 
 pub(super) fn submit(bearer: &str, source: Source, genres: &[&str]) -> miette::Result<()> {
-	music_brainz::submit(bearer, ENDPOINT, &recording_list(source, genres), "tag")
+	music_brainz::submit(
+		&Remote {
+			agent: listen_agent::status_kept(),
+			clock: &listen_clock::Wall,
+			endpoint: &Endpoint::real(),
+			limiter: &limiter(),
+		},
+		bearer,
+		ENDPOINT,
+		&recording_list(source, genres),
+		"tag",
+	)
 }
 
 pub(super) fn recording_list(source: Source, genres: &[&str]) -> String {

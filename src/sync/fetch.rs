@@ -6,7 +6,11 @@ use musicbrainz_rs::{Fetch, entity::recording::Recording};
 
 use crate::{
 	declaration::Source,
-	library, r#match, music_brainz,
+	endpoint::Endpoint,
+	env::{self, Var},
+	library, r#match,
+	meta_brainz::limiter,
+	music_brainz,
 	prefetch::Prefetch,
 	streaming_source::{self, StreamingSource},
 };
@@ -17,7 +21,7 @@ use super::{
 };
 
 pub(super) async fn fetch(sync: &[Source], gain_ready: bool, tx: Sender<Status>) {
-	let client = music_brainz::client();
+	let client = music_brainz::client(&Endpoint::real(), listen_agent::shared(), &limiter());
 
 	let mut handles = vec![];
 
@@ -93,7 +97,7 @@ async fn fetch_recording(
 	};
 
 	let mut urls = streaming_source::streaming_url(recording)
-		.filter_map(|url| Some((StreamingSource::try_from(url).ok()?, url.to_string())))
+		.filter_map(|url| Some((StreamingSource::try_from(url.as_str()).ok()?, url)))
 		.collect::<Vec<_>>();
 
 	if urls.is_empty() {
@@ -117,7 +121,12 @@ async fn fetch_recording(
 	download_order::sort(&mut urls, |url| r#match::is_song(url).unwrap_or(false));
 
 	for url in urls {
-		match url.0.download(&url.1, &path) {
+		match url.0.download(
+			&listen_process::System,
+			env::get(Var::SoundcloudClientId),
+			&url.1,
+			&path,
+		) {
 			Ok(()) => {
 				report(tx, Action::FetchStreaming, Ok(())).await;
 

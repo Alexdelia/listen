@@ -2,12 +2,14 @@ use indicatif::ProgressBar;
 use miette::miette;
 use musicbrainz_rs::{Fetch, entity::recording::Recording};
 
-use crate::{bar, declaration::Entry, library, music_brainz};
+use crate::{
+	bar, declaration::Entry, endpoint::Endpoint, library, meta_brainz::limiter, music_brainz,
+};
 
 use super::super::tag;
 
 pub(crate) async fn run(list: &[Entry]) -> miette::Result<()> {
-	let client = music_brainz::client();
+	let client = music_brainz::client(&Endpoint::real(), listen_agent::shared(), &limiter());
 
 	let existing = list
 		.iter()

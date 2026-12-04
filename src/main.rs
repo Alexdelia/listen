@@ -18,10 +18,13 @@ mod declaration;
 mod dispatch;
 #[cfg(test)]
 mod dispatch_test;
+mod endpoint;
 mod env;
 mod format;
 mod library;
 mod listen_brainz;
+#[cfg(test)]
+mod listen_brainz_test;
 mod r#match;
 mod meta_brainz;
 #[cfg(test)]
