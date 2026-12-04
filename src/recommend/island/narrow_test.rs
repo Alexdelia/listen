@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use crate::{
 	args::IslandArg,
 	recommend::island::{
@@ -6,6 +8,8 @@ use crate::{
 		test_support::{arg, library, source},
 	},
 };
+
+const NOTHING_RECORDED: &str = "/nonexistent/declarative_listen/recording";
 
 const CROWD: &[u32] = &[0, 1, 2];
 
@@ -69,7 +73,7 @@ fn a_requested_recording_becomes_the_island_whatever_the_pin_says() {
 		recording: vec![library.seed[1].mbid],
 	};
 
-	let island = narrowed(&library, &arg(), &request).unwrap();
+	let island = narrowed(&library, &arg(), &request, Path::new(NOTHING_RECORDED)).unwrap();
 
 	assert_eq!(name(&island), vec!["1 declared"]);
 	assert_eq!(island[0].member, vec![1]);
@@ -83,7 +87,7 @@ fn a_requested_recording_nobody_declared_is_an_error() {
 		recording: vec![source(200)],
 	};
 
-	assert!(narrowed(&library, &arg(), &request).is_err());
+	assert!(narrowed(&library, &arg(), &request, Path::new(NOTHING_RECORDED)).is_err());
 }
 
 #[test]
@@ -91,9 +95,14 @@ fn a_library_without_a_seed_detects_no_island() {
 	let library = library(&[], 0);
 
 	assert!(
-		narrowed(&library, &arg(), &nothing_asked())
-			.unwrap()
-			.is_empty()
+		narrowed(
+			&library,
+			&arg(),
+			&nothing_asked(),
+			Path::new(NOTHING_RECORDED),
+		)
+		.unwrap()
+		.is_empty()
 	);
 }
 
@@ -101,7 +110,13 @@ fn a_library_without_a_seed_detects_no_island() {
 fn a_pin_keeps_the_detected_islands_whose_name_contains_it() {
 	let library = library(&crowd(10), 3);
 
-	let island = narrowed(&library, &pinned("ISLAND"), &nothing_asked()).unwrap();
+	let island = narrowed(
+		&library,
+		&pinned("ISLAND"),
+		&nothing_asked(),
+		Path::new(NOTHING_RECORDED),
+	)
+	.unwrap();
 
 	assert_eq!(name(&island), vec!["island 0"]);
 }
@@ -110,9 +125,14 @@ fn a_pin_keeps_the_detected_islands_whose_name_contains_it() {
 fn a_pin_naming_no_island_says_so_and_what_to_do() {
 	let library = library(&crowd(10), 3);
 
-	let error = narrowed(&library, &pinned("nowhere"), &nothing_asked())
-		.err()
-		.unwrap();
+	let error = narrowed(
+		&library,
+		&pinned("nowhere"),
+		&nothing_asked(),
+		Path::new(NOTHING_RECORDED),
+	)
+	.err()
+	.unwrap();
 
 	assert_eq!(error.to_string(), "no island named nowhere");
 	assert!(

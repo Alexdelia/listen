@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::{collections::HashSet, path::Path};
 
 use crate::{
 	declaration::Source,
@@ -7,6 +7,8 @@ use crate::{
 		seed::{Library, Listener, Seed},
 	},
 };
+
+const NOTHING_RECORDED: &str = "/nonexistent/declarative_listen/recording";
 
 fn library(audience: &[&[u32]], user_count: usize) -> Library {
 	Library {
@@ -57,7 +59,11 @@ fn member(island: &[Island]) -> Vec<usize> {
 #[test]
 fn every_seed_lands_in_an_island_when_none_is_left_out() {
 	let library = two_crowds();
-	let island = of(&terrain(&library), 1.0, &HashSet::new());
+	let island = of(
+		&terrain(&library, Path::new(NOTHING_RECORDED)),
+		1.0,
+		&HashSet::new(),
+	);
 
 	assert_eq!(member(&island), vec![0, 1, 2, 3, 4, 5]);
 }
@@ -65,7 +71,11 @@ fn every_seed_lands_in_an_island_when_none_is_left_out() {
 #[test]
 fn a_seed_left_out_lands_in_no_island() {
 	let library = two_crowds();
-	let island = of(&terrain(&library), 1.0, &HashSet::from([3, 4, 5]));
+	let island = of(
+		&terrain(&library, Path::new(NOTHING_RECORDED)),
+		1.0,
+		&HashSet::from([3, 4, 5]),
+	);
 
 	assert_eq!(member(&island), vec![0, 1, 2]);
 }
@@ -73,7 +83,11 @@ fn a_seed_left_out_lands_in_no_island() {
 #[test]
 fn a_member_left_over_still_indexes_the_whole_library() {
 	let library = two_crowds();
-	let island = of(&terrain(&library), 1.0, &HashSet::from([0]));
+	let island = of(
+		&terrain(&library, Path::new(NOTHING_RECORDED)),
+		1.0,
+		&HashSet::from([0]),
+	);
 
 	assert!(member(&island).iter().all(|member| *member != 0));
 	assert!(island.iter().all(|one| {
@@ -91,7 +105,14 @@ fn leaving_every_seed_out_detects_no_island() {
 	let library = two_crowds();
 	let without = (0..library.seed.len()).collect();
 
-	assert!(of(&terrain(&library), 1.0, &without).is_empty());
+	assert!(
+		of(
+			&terrain(&library, Path::new(NOTHING_RECORDED)),
+			1.0,
+			&without
+		)
+		.is_empty()
+	);
 }
 
 fn two_full_crowds() -> Library {
@@ -104,7 +125,11 @@ fn two_full_crowds() -> Library {
 #[test]
 fn two_crowds_of_twelve_make_two_islands_named_by_ordinal() {
 	let library = two_full_crowds();
-	let island = of(&terrain(&library), 1.0, &HashSet::new());
+	let island = of(
+		&terrain(&library, Path::new(NOTHING_RECORDED)),
+		1.0,
+		&HashSet::new(),
+	);
 
 	let found: Vec<(&str, Vec<usize>)> = island
 		.iter()
@@ -122,7 +147,11 @@ fn two_crowds_of_twelve_make_two_islands_named_by_ordinal() {
 #[test]
 fn seeds_left_out_keep_the_index_every_other_seed_has_in_the_library() {
 	let library = two_full_crowds();
-	let island = of(&terrain(&library), 1.0, &HashSet::from([0, 12]));
+	let island = of(
+		&terrain(&library, Path::new(NOTHING_RECORDED)),
+		1.0,
+		&HashSet::from([0, 12]),
+	);
 
 	let found: Vec<Vec<usize>> = island.iter().map(|one| one.member.clone()).collect();
 	assert_eq!(found, vec![(1..12).collect::<Vec<_>>(), (13..24).collect()]);
@@ -131,7 +160,11 @@ fn seeds_left_out_keep_the_index_every_other_seed_has_in_the_library() {
 #[test]
 fn crowds_too_small_to_stand_alone_merge_into_one_island() {
 	let library = two_crowds();
-	let island = of(&terrain(&library), 1.0, &HashSet::new());
+	let island = of(
+		&terrain(&library, Path::new(NOTHING_RECORDED)),
+		1.0,
+		&HashSet::new(),
+	);
 
 	assert_eq!(island.len(), 1);
 	assert_eq!(island[0].name, "island 0");

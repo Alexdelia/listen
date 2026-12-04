@@ -1,7 +1,9 @@
-use std::path::Path;
+use std::io::Write;
 
+use console::Term;
+use listen_clock::Clock;
 use listen_index::{self as index, keep};
-
+use listen_process::Run;
 use miette::miette;
 
 use crate::{
@@ -9,44 +11,46 @@ use crate::{
 	declaration::{Entry, parse},
 };
 
-use super::declared;
+use super::{declared, place::Place};
 
 pub(super) struct Local {
 	pub entry: Vec<Entry>,
 	pub index: index::Index,
 }
 
-pub(super) fn ready() -> bool {
-	listen_cache::root().is_ok_and(|cache| index::ready(&cache))
-}
+pub(super) fn open(
+	place: &Place<'_>,
+	clock: &dyn Clock,
+	run: &dyn Run,
+	err: &mut (dyn Write + Send),
+	term: &Term,
+) -> miette::Result<Local> {
+	let entry = parse::parse(place.declaration)?;
 
-pub(super) fn open(path: &Path) -> miette::Result<Local> {
-	let entry = parse::parse(path)?;
-	let cache = listen_cache::root()?;
-	let index = index::ensure(
+	index::ensure(
 		&declared::seed(&entry),
 		&index::Source {
-			cache: &cache,
-			clock: &listen_clock::Wall,
+			cache: place.cache,
+			clock,
 			keep: keep::requested(),
 			over: index::OVER,
-			run: &listen_process::System,
+			run,
 		},
-		&mut listen_terminal::Complaint,
-		&ask::Terminal(console::Term::stderr()),
-	)?;
-
-	Ok(Local { entry, index })
+		err,
+		&ask::Terminal(term.clone()),
+	)
+	.map(|index| Local { entry, index })
 }
 
-pub(super) fn standing(path: &Path) -> miette::Result<Local> {
-	let entry = parse::parse(path)?;
-	let index = index::standing(&listen_cache::root()?)?.ok_or_else(|| {
-		miette!(
-			help = "run once without --json to build or finish it",
-			"no index ready to read as it stands"
-		)
-	})?;
+pub(super) fn standing(place: &Place<'_>) -> miette::Result<Local> {
+	let entry = parse::parse(place.declaration)?;
 
-	Ok(Local { entry, index })
+	index::standing(place.cache)?
+		.ok_or_else(|| {
+			miette!(
+				help = "run once without --json to build or finish it",
+				"no index ready to read as it stands"
+			)
+		})
+		.map(|index| Local { entry, index })
 }

@@ -31,6 +31,7 @@ pub(crate) fn start(args: Args, world: &mut World) -> miette::Result<()> {
 			json,
 			limit,
 		}) => recommend::run(
+			world,
 			&args.path,
 			recommend::Request {
 				target: target.as_deref(),

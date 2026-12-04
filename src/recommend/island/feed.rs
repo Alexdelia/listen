@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{path::Path, sync::Arc};
 
 use console::Term;
 use listen_clock::Clock;
@@ -27,6 +27,7 @@ pub(in crate::recommend) fn feed(
 	log: Log,
 	clock: Arc<dyn Clock>,
 	term: Term,
+	recording: &Path,
 ) -> miette::Result<Fed> {
 	let index = &local.index;
 	let library =
@@ -34,7 +35,7 @@ pub(in crate::recommend) fn feed(
 
 	let request = request(arg);
 	let tuning = tuning(arg, &request);
-	let Converged { found, round } = converged(index, &library, arg, &request, tuning)?;
+	let Converged { found, round } = converged(index, &library, arg, &request, tuning, recording)?;
 
 	let report = report::of(
 		&report::Run {
@@ -78,9 +79,10 @@ fn converged(
 	arg: &IslandArg,
 	request: &Request,
 	tuning: score::Tuning,
+	recording: &Path,
 ) -> miette::Result<Converged> {
 	if narrows(arg, request) {
-		let island = narrowed(library, arg, request)?;
+		let island = narrowed(library, arg, request, recording)?;
 
 		return Ok(converge::narrowed(converge::raise(
 			index, library, island, tuning,
@@ -90,7 +92,7 @@ fn converged(
 	converge::of(
 		index,
 		library,
-		&partition::terrain(library),
+		&partition::terrain(library, recording),
 		arg.granularity,
 		tuning,
 	)

@@ -2,15 +2,18 @@ use listen_index::user_stat::stat;
 
 use crate::{
 	declaration::value,
-	recommend::attraction::{ADOPT_MAX_PLAY, VALUE, WEIGHT, declare},
+	recommend::{
+		attraction::{ADOPT_MAX_PLAY, VALUE, WEIGHT, declare},
+		test_support::Scratch,
+	},
 };
 
 const ROW_LIMIT: usize = 10000;
 
 struct Stat {
 	center: f32,
-	low: f32,
 	high: f32,
+	low: f32,
 }
 
 fn db() -> duckdb::Connection {
@@ -21,9 +24,9 @@ fn db() -> duckdb::Connection {
 }
 
 fn stat_of(db: &duckdb::Connection, library: &[(u32, u32)]) -> Stat {
-	let row = library
+	let values = library
 		.iter()
-		.map(|(plays, recording)| format!("(0, {plays}, {recording})"))
+		.map(|&(plays, recording)| format!("(0, {plays}, {recording})"))
 		.collect::<Vec<_>>()
 		.join(",");
 
@@ -32,7 +35,7 @@ fn stat_of(db: &duckdb::Connection, library: &[(u32, u32)]) -> Stat {
 			"select center, low, high from ({stat})",
 			stat = stat(&format!(
 				"(select t.user_id, t.plays \
-					from (values {row}) as t(user_id, plays, recording) \
+					from (values {values}) as t(user_id, plays, recording) \
 					join range({ROW_LIMIT}) as r on r.range < t.recording)"
 			))
 		),
@@ -40,8 +43,8 @@ fn stat_of(db: &duckdb::Connection, library: &[(u32, u32)]) -> Stat {
 		|row| {
 			Ok(Stat {
 				center: row.get(0)?,
-				low: row.get(1)?,
 				high: row.get(2)?,
+				low: row.get(1)?,
 			})
 		},
 	)
@@ -217,4 +220,17 @@ fn a_library_whose_listening_hides_in_its_tail_keeps_room_above_its_center() {
 
 	assert!(value(&db, 1, &concentrated) < neutral());
 	assert!(value(&db, 50, &concentrated) > 80.0);
+}
+
+#[test]
+fn a_read_only_database_cannot_take_the_macro() {
+	let scratch = Scratch::new("attraction_read_only");
+	let file = scratch.path().join("read_only.duckdb");
+	drop(duckdb::Connection::open(&file).unwrap());
+	let config = duckdb::Config::default()
+		.access_mode(duckdb::AccessMode::ReadOnly)
+		.unwrap();
+	let db = duckdb::Connection::open_with_flags(&file, config).unwrap();
+
+	assert!(declare(&db).is_err());
 }

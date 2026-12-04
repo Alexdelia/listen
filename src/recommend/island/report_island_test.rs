@@ -1,6 +1,14 @@
-use crate::recommend::island::{
-	report_island::Island,
-	test_support::{cohort, island, library},
+use serde_json::Value;
+
+use crate::{
+	declaration::Source,
+	recommend::{
+		island::{
+			report_island::Island,
+			test_support::{cohort, island, library},
+		},
+		test_support::{Scratch, tagged},
+	},
 };
 
 #[test]
@@ -37,4 +45,34 @@ fn an_island_serialises_its_quality_as_q() {
 	assert!(json.get("q").is_some());
 	assert!(json["seed"][0].get("q").is_some());
 	assert!(json.get("quality").is_none());
+}
+
+#[test]
+fn an_island_built_for_a_walk_holds_no_label() {
+	let library = library(&[&[0, 1, 2][..]; 4], 5);
+
+	let report = Island::of(&island("pair", &[1, 3]), &cohort(4), &[], &library);
+
+	let value = serde_json::to_value(report).unwrap();
+	assert_eq!(value["seed"][0]["label"], Value::Null);
+	assert_eq!(value["seed"][1]["label"], Value::Null);
+}
+
+#[test]
+fn labelling_an_island_reads_the_tag_of_each_seed_from_the_given_directory() {
+	let scratch = Scratch::new("island_labelled");
+	tagged(
+		scratch.path(),
+		Source::from_bytes([1; 16]),
+		"Mela!",
+		"Ryokuoushoku",
+	);
+	let library = library(&[&[0, 1, 2][..]; 4], 5);
+
+	let report =
+		Island::of(&island("pair", &[1, 3]), &cohort(4), &[], &library).labelled(scratch.path());
+
+	let value = serde_json::to_value(report).unwrap();
+	assert_eq!(value["seed"][0]["label"], "Mela! - Ryokuoushoku");
+	assert_eq!(value["seed"][1]["label"], Value::Null);
 }

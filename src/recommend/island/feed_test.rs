@@ -1,4 +1,4 @@
-use std::fs;
+use std::{fs, path::Path};
 
 use console::Term;
 use serde_json::Value;
@@ -19,6 +19,8 @@ use crate::{
 		skip::Skip,
 	},
 };
+
+const NOTHING_RECORDED: &str = "/nonexistent/declarative_listen/recording";
 
 const FAN: u32 = 5;
 const STRANGER: u32 = 8;
@@ -48,7 +50,17 @@ fn split(fed: Fed) -> (Box<dyn Feed>, Value) {
 }
 
 fn fed(local: &Local, island: &IslandArg) -> (Box<dyn Feed>, Value) {
-	split(feed(local, island, Log::Off, clock(), mute()).unwrap())
+	split(
+		feed(
+			local,
+			island,
+			Log::off(),
+			clock(),
+			mute(),
+			Path::new(NOTHING_RECORDED),
+		)
+		.unwrap(),
+	)
 }
 
 fn mbid(stream: &mut dyn Feed) -> Option<u8> {
@@ -106,7 +118,17 @@ fn a_pin_naming_no_island_fails_the_feed() {
 		..arg()
 	};
 
-	assert!(feed(&crowded(&[true, true]), &island, Log::Off, clock(), mute()).is_err());
+	assert!(
+		feed(
+			&crowded(&[true, true]),
+			&island,
+			Log::off(),
+			clock(),
+			mute(),
+			Path::new(NOTHING_RECORDED)
+		)
+		.is_err()
+	);
 }
 
 #[test]
@@ -129,8 +151,28 @@ fn an_index_that_cannot_score_candidates_fails_the_feed() {
 		.execute_batch("drop table recording_artist;")
 		.unwrap();
 
-	assert!(feed(&local, &requesting_the_seed(), Log::Off, clock(), mute()).is_err());
-	assert!(feed(&local, &arg(), Log::Off, clock(), mute()).is_err());
+	assert!(
+		feed(
+			&local,
+			&requesting_the_seed(),
+			Log::off(),
+			clock(),
+			mute(),
+			Path::new(NOTHING_RECORDED)
+		)
+		.is_err()
+	);
+	assert!(
+		feed(
+			&local,
+			&arg(),
+			Log::off(),
+			clock(),
+			mute(),
+			Path::new(NOTHING_RECORDED)
+		)
+		.is_err()
+	);
 }
 
 #[test]
@@ -142,7 +184,17 @@ fn an_index_without_the_listens_fails_the_feed() {
 		.execute_batch("drop table user_listen;")
 		.unwrap();
 
-	assert!(feed(&local, &arg(), Log::Off, clock(), mute()).is_err());
+	assert!(
+		feed(
+			&local,
+			&arg(),
+			Log::off(),
+			clock(),
+			mute(),
+			Path::new(NOTHING_RECORDED)
+		)
+		.is_err()
+	);
 }
 
 #[test]
@@ -153,9 +205,10 @@ fn every_pick_is_logged_with_the_time_of_the_clock_given() {
 	let fed = feed(
 		&listened(&[SEED, LOVED]),
 		&requesting_the_seed(),
-		Log::File(log.clone()),
+		Log::file(log.clone()),
 		clock(),
 		mute(),
+		Path::new(NOTHING_RECORDED),
 	)
 	.unwrap();
 	let (mut stream, _) = split(fed);
@@ -170,8 +223,17 @@ fn every_pick_is_logged_with_the_time_of_the_clock_given() {
 fn asking_goes_through_the_terminal_the_feed_was_given() {
 	let (_keyboard, term): (_, Term) = typing("n");
 	let island = IslandArg { ask: true, ..arg() };
-	let (mut stream, _) =
-		split(feed(&crowded(&[true, true]), &island, Log::Off, clock(), term).unwrap());
+	let (mut stream, _) = split(
+		feed(
+			&crowded(&[true, true]),
+			&island,
+			Log::off(),
+			clock(),
+			term,
+			Path::new(NOTHING_RECORDED),
+		)
+		.unwrap(),
+	);
 
 	let first = stream.next(&Skip::default()).unwrap().unwrap();
 	let second = stream.next(&Skip::default()).unwrap().unwrap();

@@ -3,7 +3,7 @@ use chrono::NaiveDate;
 use crate::{
 	declaration::Source,
 	recommend::{
-		feed::Feed,
+		feed::Feed as _,
 		queue::Queue,
 		recommendation::{Origin, Recommendation},
 		skip::Skip,

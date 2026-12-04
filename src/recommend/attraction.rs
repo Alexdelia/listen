@@ -1,4 +1,4 @@
-use miette::IntoDiagnostic;
+use miette::IntoDiagnostic as _;
 
 use crate::declaration::value;
 
@@ -29,7 +29,7 @@ pub(super) fn declare(db: &duckdb::Connection) -> miette::Result<()> {
 	let adopt_max = f32::from(ADOPT_MAX_PLAY).ln();
 
 	db.execute_batch(&format!(
-		r"
+		"
 create or replace macro {ROOM}(low, high) as
 	least({room}, (high - low) / {SPAN_PER_ROOM});
 create or replace macro {ADOPT}(center, low, high) as

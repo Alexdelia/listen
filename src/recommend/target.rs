@@ -1,38 +1,36 @@
+use std::{io::Write, path::Path};
+
 use console::Term;
-use listen_terminal::Screen;
 use miette::miette;
 
 use crate::{cache, declaration::Source};
 
 pub(super) enum Target {
-	Username(String),
 	Artist(Source),
+	Username(String),
 }
 
-pub(super) fn resolve(target: Option<&str>) -> miette::Result<Target> {
-	match target.map(parse) {
-		Some(Target::Artist(mbid)) => Ok(Target::Artist(mbid)),
-		Some(Target::Username(username)) => Ok(Target::Username(cache::username::resolve(
-			&cache::root()?,
-			&Term::stderr(),
-			&mut Screen,
-			Some(&username),
-		)?)),
-		None => Ok(Target::Username(cache::username::resolve(
-			&cache::root()?,
-			&Term::stderr(),
-			&mut Screen,
-			None,
-		)?)),
-	}
+pub(super) fn resolve(
+	cache: &Path,
+	term: &Term,
+	out: &mut dyn Write,
+	asked: Option<&str>,
+) -> miette::Result<Target> {
+	let username = match asked.map(parse) {
+		Some(Target::Artist(mbid)) => return Ok(Target::Artist(mbid)),
+		Some(Target::Username(username)) => Some(username),
+		None => None,
+	};
+
+	cache::username::resolve(cache, term, out, username.as_deref()).map(Target::Username)
 }
 
-pub(super) fn known(target: Option<&str>) -> miette::Result<Target> {
-	if let Some(target) = target {
-		return Ok(parse(target));
-	}
+pub(super) fn known(cache: &Path, asked: Option<&str>) -> miette::Result<Target> {
+	asked.map_or_else(|| remembered(cache), |given| Ok(parse(given)))
+}
 
-	cache::username::read(&cache::root()?)?
+fn remembered(cache: &Path) -> miette::Result<Target> {
+	cache::username::read(cache)?
 		.map(Target::Username)
 		.ok_or_else(|| {
 			miette!(
@@ -45,5 +43,5 @@ pub(super) fn known(target: Option<&str>) -> miette::Result<Target> {
 pub(super) fn parse(target: &str) -> Target {
 	target
 		.parse()
-		.map_or_else(|_| Target::Username(target.to_string()), Target::Artist)
+		.map_or_else(|_| Target::Username(target.to_owned()), Target::Artist)
 }

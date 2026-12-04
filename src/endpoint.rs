@@ -7,6 +7,7 @@ pub(crate) mod test_support;
 
 pub(crate) use remote::Remote;
 
+#[derive(Clone)]
 pub(crate) struct Endpoint {
 	pub listenbrainz_api: String,
 	pub musicbrainz_authority: String,

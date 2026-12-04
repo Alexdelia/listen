@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use crate::{
 	args::{GRANULARITY, POPULARITY_DAMP},
 	recommend::island::{
@@ -8,6 +10,8 @@ use crate::{
 		test_support::{crowded, found, island},
 	},
 };
+
+const NOTHING_RECORDED: &str = "/nonexistent/declarative_listen/recording";
 
 const TUNING: Tuning = Tuning {
 	allow_known_artist: false,
@@ -22,7 +26,7 @@ fn converge(served: &[bool]) -> Converged {
 	of(
 		&local.index,
 		&library,
-		&partition::terrain(&library),
+		&partition::terrain(&library, Path::new(NOTHING_RECORDED)),
 		GRANULARITY,
 		TUNING,
 	)
@@ -128,7 +132,7 @@ fn an_index_that_cannot_score_candidates_fails_the_run() {
 		of(
 			&local.index,
 			&library,
-			&partition::terrain(&library),
+			&partition::terrain(&library, Path::new(NOTHING_RECORDED)),
 			GRANULARITY,
 			TUNING
 		)

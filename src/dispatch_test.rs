@@ -1,4 +1,4 @@
-use std::iter::once;
+use std::{iter::once, path::PathBuf};
 
 use clap::Parser as _;
 
@@ -12,25 +12,25 @@ fn args_of(arg: &[&str]) -> Args {
 
 #[test]
 fn completion_writes_its_script_to_out() {
-	let (mut world, sink) = in_memory();
+	let (mut world, heard) = in_memory();
 
 	start(args_of(&["completion", "zsh"]), &mut world).unwrap();
 
-	assert!(sink.text().starts_with("#compdef declarative_listen"));
+	assert!(heard.out.text().starts_with("#compdef declarative_listen"));
 }
 
 #[test]
 fn completion_defaults_to_bash() {
-	let (mut world, sink) = in_memory();
+	let (mut world, heard) = in_memory();
 
 	start(args_of(&["completion"]), &mut world).unwrap();
 
-	assert!(sink.text().starts_with("_declarative_listen() {"));
+	assert!(heard.out.text().starts_with("_declarative_listen() {"));
 }
 
 #[test]
 fn recommend_refuses_a_backtest_off_the_forecast_source_before_anything_runs() {
-	let (mut world, _sink) = in_memory();
+	let (mut world, _heard) = in_memory();
 
 	let error = start(args_of(&["recommend", "--backtest"]), &mut world).unwrap_err();
 
@@ -42,7 +42,7 @@ fn recommend_refuses_a_backtest_off_the_forecast_source_before_anything_runs() {
 
 #[test]
 fn sync_stops_on_its_first_read() {
-	let (mut world, _sink) = in_memory();
+	let (mut world, _heard) = in_memory();
 
 	let error = start(args_of(&[MISSING]), &mut world).unwrap_err();
 
@@ -51,4 +51,17 @@ fn sync_stops_on_its_first_read() {
 		message.starts_with(".env: ") || message == format!("cannot read {MISSING}"),
 		"{message}"
 	);
+}
+
+#[test]
+fn recommend_stops_on_its_first_read_of_the_declaration() {
+	let (mut world, heard) = in_memory();
+	let mut args = args_of(&["recommend", "--source", "island"]);
+	args.path = PathBuf::from(MISSING);
+
+	let error = start(args, &mut world).unwrap_err();
+
+	assert_eq!(error.to_string(), format!("cannot read {MISSING}"));
+	assert_eq!(heard.out.text(), "");
+	assert_eq!(heard.err.text(), "");
 }

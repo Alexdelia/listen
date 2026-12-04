@@ -4,10 +4,21 @@ mod real_test;
 #[cfg(test)]
 pub(crate) mod test_support;
 
-use std::io::Write;
+use std::{io::Write, sync::Arc};
+
+use console::Term;
+use listen_clock::Clock;
+use listen_process::Run;
+
+use crate::endpoint::Endpoint;
 
 pub(crate) use real::real;
 
 pub(crate) struct World {
-	pub out: Box<dyn Write>,
+	pub clock: Arc<dyn Clock>,
+	pub endpoint: Endpoint,
+	pub err: Box<dyn Write + Send>,
+	pub out: Box<dyn Write + Send>,
+	pub run: Box<dyn Run>,
+	pub term: Term,
 }

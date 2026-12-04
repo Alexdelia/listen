@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::{collections::HashSet, path::Path};
 
 use miette::miette;
 
@@ -17,12 +17,13 @@ pub(super) fn narrowed(
 	library: &Library,
 	arg: &IslandArg,
 	request: &Request,
+	recording: &Path,
 ) -> miette::Result<Vec<Island>> {
 	let detected = if request.asked() {
-		partition::requested(library, request)?
+		partition::requested(library, request, recording)?
 	} else {
 		partition::of(
-			&partition::terrain(library),
+			&partition::terrain(library, recording),
 			arg.granularity,
 			&HashSet::new(),
 		)

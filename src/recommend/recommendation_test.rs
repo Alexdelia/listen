@@ -1,4 +1,4 @@
-use chrono::NaiveDate;
+use chrono::{DateTime, NaiveDate};
 use console::strip_ansi_codes;
 
 use crate::{
@@ -81,7 +81,7 @@ fn the_forecast_source_is_just_forecast() {
 #[test]
 fn an_origin_serializes_under_its_source_name() {
 	let island = Origin::Island {
-		name: "touhou".to_string(),
+		name: "touhou".to_owned(),
 		member: 30,
 		score: 2.0,
 		backer: 5,
@@ -99,12 +99,45 @@ fn an_origin_serializes_under_its_source_name() {
 #[test]
 fn a_near_recording_serializes_as_its_mbid_label_and_q() {
 	let near = Near {
-		recording: Labelled(Source::from_bytes([7; 16])),
-		q: 3,
+		quality: 3,
+		recording: Labelled::new(Source::from_bytes([7; 16]), None),
 	};
 	let value = serde_json::to_value(&near).unwrap_or_default();
 
 	assert_eq!(value["mbid"], "07070707-0707-0707-0707-070707070707");
 	assert!(value["label"].is_null());
-	assert_eq!(value["q"], 3);
+	assert_eq!(value["q"], 3_i32);
+}
+
+#[test]
+fn an_island_source_is_named_after_its_island() {
+	let island = Origin::Island {
+		backer: 5,
+		listener: 10,
+		member: 30,
+		name: "touhou".to_owned(),
+		plays: 40,
+		position: 9,
+		score: 2.0,
+		stay: false,
+	};
+
+	assert_eq!(strip_ansi_codes(&island.source()), "island touhou");
+	assert_eq!(island.position(), 9);
+	assert_eq!(island.latest_listened_at(), None);
+}
+
+#[test]
+fn only_collaborative_filtering_knows_when_it_was_last_listened_to() {
+	let at = DateTime::from_timestamp(1_700_000_000, 0);
+	let listened = Origin::CollaborativeFiltering {
+		latest_listened_at: at,
+		position: 2,
+		score: 0.5,
+	};
+
+	assert_eq!(listened.latest_listened_at(), at);
+	assert_eq!(weekly(0).latest_listened_at(), None);
+	assert_eq!(listen_count(0).latest_listened_at(), None);
+	assert_eq!(collaborative_filtering(0).latest_listened_at(), None);
 }

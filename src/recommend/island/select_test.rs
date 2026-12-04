@@ -70,7 +70,7 @@ fn quiet(candidate: Vec<Vec<Candidate>>) -> Stream {
 		island(candidate.len()),
 		candidate,
 		setting(),
-		Log::Off,
+		Log::off(),
 		clock(),
 		mute(),
 	)
@@ -174,7 +174,7 @@ fn a_declined_candidate_is_neither_served_nor_logged() {
 		island(1),
 		vec![candidate(1, 2)],
 		setting(),
-		Log::File(log.clone()),
+		Log::file(log.clone()),
 		clock(),
 		mute(),
 	);
@@ -207,7 +207,7 @@ fn every_pick_is_logged_with_the_island_the_tuning_and_the_time_the_clock_gave()
 			granularity: 1.5,
 			tuning: TUNING,
 		},
-		Log::File(log.clone()),
+		Log::file(log.clone()),
 		clock(),
 		mute(),
 	);
@@ -233,7 +233,7 @@ fn a_log_that_cannot_be_written_fails_the_stream() {
 		island(1),
 		vec![candidate(1, 1)],
 		setting(),
-		Log::File(scratch.path().join("recommended.jsonl")),
+		Log::file(scratch.path().join("recommended.jsonl")),
 		clock(),
 		mute(),
 	);
@@ -247,7 +247,7 @@ fn a_pick_with_no_island_to_name_it_is_left_unnamed() {
 		Vec::new(),
 		vec![candidate(1, 1)],
 		setting(),
-		Log::Off,
+		Log::off(),
 		clock(),
 		mute(),
 	);

@@ -71,8 +71,8 @@ impl feed::Feed for Stream {
 					.near
 					.iter()
 					.map(|near| recommendation::Near {
-						recording: Labelled(near.mbid),
-						q: near.quality,
+						recording: Labelled::new(near.mbid, None),
+						quality: near.quality,
 					})
 					.collect(),
 				position,

@@ -1,37 +1,39 @@
 use std::{collections::HashSet, path::Path};
 
-use miette::IntoDiagnostic;
+use miette::IntoDiagnostic as _;
 
 use crate::declaration::{Entry, Source, parse};
 
 pub(super) fn sources(path: &Path) -> miette::Result<HashSet<Source>> {
 	Ok(parse::parse(path)?
 		.into_iter()
-		.map(|entry| entry.s)
+		.map(|declared| declared.s)
 		.collect())
 }
 
 pub(super) fn seed(entry: &[Entry]) -> Vec<listen_index::Seed> {
 	entry
 		.iter()
-		.map(|entry| listen_index::Seed {
-			mbid: entry.s,
-			quality: entry.q,
+		.map(|declared| listen_index::Seed {
+			mbid: declared.s,
+			quality: declared.q,
 		})
 		.collect()
 }
 
 pub(super) fn table(db: &duckdb::Connection, entry: &[Entry]) -> miette::Result<()> {
-	db.execute_batch("create or replace temp table declared (mbid varchar, q utinyint);")
-		.into_diagnostic()?;
+	let row: Vec<String> = entry
+		.iter()
+		.map(|declared| format!("('{}', {})", declared.s, declared.q))
+		.collect();
+	let insert = if row.is_empty() {
+		String::new()
+	} else {
+		format!("insert into declared values {};", row.join(","))
+	};
 
-	let mut appender = db.appender("declared").into_diagnostic()?;
-	for entry in entry {
-		appender
-			.append_row(duckdb::params![entry.s.to_string(), entry.q])
-			.into_diagnostic()?;
-	}
-	appender.flush().into_diagnostic()?;
-
-	Ok(())
+	db.execute_batch(&format!(
+		"create or replace temp table declared (mbid varchar, q utinyint);{insert}"
+	))
+	.into_diagnostic()
 }

@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use serde::Serialize;
 
 use crate::declaration::Source;
@@ -12,6 +14,15 @@ pub(in crate::recommend) struct Pick {
 	#[serde(flatten)]
 	pub recommendation: Recommendation,
 	pub turn: usize,
+}
+
+impl Pick {
+	pub(in crate::recommend) fn labelled(self, recording: &Path) -> Self {
+		Self {
+			recommendation: self.recommendation.labelled(recording),
+			..self
+		}
+	}
 }
 
 pub(in crate::recommend) fn collect(

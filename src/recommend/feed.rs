@@ -1,3 +1,5 @@
+use std::{io::Write, path::Path};
+
 use chrono::NaiveDate;
 use serde::Serialize;
 
@@ -15,25 +17,43 @@ pub(super) struct Fed {
 #[derive(Serialize)]
 #[serde(rename_all = "snake_case")]
 pub(super) enum Report {
-	Island(island::Report),
-	Forecast(forecast::Report),
 	CollaborativeFiltering {
 		username: String,
 	},
+	Forecast(forecast::Report),
+	Island(island::Report),
+	ListenCount(listen_count::Report),
 	WeeklyExploration {
 		username: String,
 		week: Vec<NaiveDate>,
 	},
-	ListenCount(listen_count::Report),
 }
 
 impl Report {
-	pub(super) fn print(&self) -> miette::Result<()> {
+	pub(super) fn labelled(self, recording: &Path) -> Self {
 		match self {
-			Self::Island(report) => report.print(&mut listen_terminal::Screen),
-			Self::Forecast(report) => report.print(&mut listen_terminal::Screen),
-			Self::ListenCount(report) => report.print(&mut listen_terminal::Screen),
-			Self::CollaborativeFiltering { .. } | Self::WeeklyExploration { .. } => Ok(()),
+			Self::CollaborativeFiltering { username } => Self::CollaborativeFiltering { username },
+			Self::Forecast(report) => Self::Forecast(report.labelled(recording)),
+			Self::Island(report) => Self::Island(report.labelled(recording)),
+			Self::ListenCount(report) => Self::ListenCount(report),
+			Self::WeeklyExploration { username, week } => {
+				Self::WeeklyExploration { username, week }
+			}
+		}
+	}
+
+	pub(super) fn print(self, out: &mut dyn Write) -> miette::Result<()> {
+		match self {
+			Self::CollaborativeFiltering {
+				username: _username,
+			} => Ok(()),
+			Self::Forecast(report) => report.print(out),
+			Self::Island(report) => report.print(out),
+			Self::ListenCount(report) => report.print(out),
+			Self::WeeklyExploration {
+				username: _username,
+				week: _week,
+			} => Ok(()),
 		}
 	}
 }

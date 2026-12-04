@@ -1,3 +1,5 @@
+use std::path::Path;
+
 use serde::Serialize;
 
 use crate::declaration::Q;
@@ -27,7 +29,27 @@ pub(super) struct Seed {
 	pub recording: Labelled,
 }
 
+impl Seed {
+	fn labelled(self, recording: &Path) -> Self {
+		Self {
+			recording: self.recording.read(recording),
+			..self
+		}
+	}
+}
+
 impl Island {
+	pub(super) fn labelled(self, recording: &Path) -> Self {
+		Self {
+			seed: self
+				.seed
+				.into_iter()
+				.map(|seed| seed.labelled(recording))
+				.collect(),
+			..self
+		}
+	}
+
 	pub(super) fn of(
 		island: &partition::Island,
 		member: &[cohort::Member],
@@ -47,7 +69,7 @@ impl Island {
 				.map(|one| Seed {
 					listener: one.listener.len(),
 					quality: one.quality,
-					recording: Labelled(one.mbid),
+					recording: Labelled::new(one.mbid, None),
 				})
 				.collect(),
 		}

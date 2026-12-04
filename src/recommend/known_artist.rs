@@ -1,14 +1,6 @@
-use miette::IntoDiagnostic;
-pub(super) fn declare(db: &duckdb::Connection, allow: bool) -> miette::Result<()> {
-	db.execute_batch(if allow { NOTHING_KNOWN } else { KNOWN_ARTIST })
-		.into_diagnostic()?;
+use miette::IntoDiagnostic as _;
 
-	Ok(())
-}
-
-const NOTHING_KNOWN: &str = "create or replace temp table known_artist (artist_mbid uuid);";
-
-const KNOWN_ARTIST: &str = r"
+const KNOWN_ARTIST: &str = "
 create or replace temp table known_artist as
 with seed_artist as (
 	select distinct ra.artist_mbid
@@ -22,3 +14,12 @@ select al.related_mbid
 from artist_link al
 semi join seed_artist s on s.artist_mbid = al.artist_mbid;
 ";
+
+const NOTHING_KNOWN: &str = "create or replace temp table known_artist (artist_mbid uuid);";
+
+pub(super) fn declare(db: &duckdb::Connection, allow: bool) -> miette::Result<()> {
+	db.execute_batch(if allow { NOTHING_KNOWN } else { KNOWN_ARTIST })
+		.into_diagnostic()?;
+
+	Ok(())
+}

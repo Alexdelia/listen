@@ -49,7 +49,10 @@ fn served(recommendation: Recommendation) -> Served {
 
 	Served {
 		expected,
-		near: near.iter().map(|each| (each.recording.0, each.q)).collect(),
+		near: near
+			.iter()
+			.map(|each| (each.recording.mbid(), each.quality))
+			.collect(),
 		position,
 		raw,
 		redundancy,
@@ -63,7 +66,7 @@ fn the_best_expected_rating_is_served_first() {
 	let mut stream = stream(
 		vec![pick(1, 60.0, 0), pick(2, 80.0, 1)],
 		false,
-		Log::Off,
+		Log::off(),
 		clock(),
 	);
 
@@ -75,7 +78,7 @@ fn a_near_copy_of_what_was_served_waits_behind_another_region() {
 	let mut stream = stream(
 		vec![pick(1, 80.0, 0), pick(2, 75.0, 0), pick(3, 70.0, 1)],
 		false,
-		Log::Off,
+		Log::off(),
 		clock(),
 	);
 
@@ -87,7 +90,7 @@ fn a_much_better_near_copy_still_beats_a_weak_other_region() {
 	let mut stream = stream(
 		vec![pick(1, 90.0, 0), pick(2, 88.0, 0), pick(3, 60.0, 1)],
 		false,
-		Log::Off,
+		Log::off(),
 		clock(),
 	);
 
@@ -101,7 +104,7 @@ fn a_pick_declared_or_declined_meanwhile_is_never_served() {
 	let mut stream = stream(
 		vec![pick(1, 80.0, 0), pick(2, 70.0, 1)],
 		false,
-		Log::Off,
+		Log::off(),
 		clock(),
 	);
 
@@ -112,7 +115,7 @@ fn a_pick_declared_or_declined_meanwhile_is_never_served() {
 fn a_pool_with_nothing_left_ends_the_feed() {
 	let mut skip = Skip::default();
 	assert!(skip.fresh(Source::from_bytes([1; 16])));
-	let mut stream = stream(vec![pick(1, 80.0, 0)], false, Log::Off, clock());
+	let mut stream = stream(vec![pick(1, 80.0, 0)], false, Log::off(), clock());
 
 	assert!(matches!(stream.next(&skip), Ok(None)));
 }
@@ -124,7 +127,7 @@ fn every_served_pick_is_logged_with_what_scored_it() {
 	let mut stream = stream(
 		vec![pick(1, 80.0, 0), pick(2, 70.0, 1)],
 		true,
-		Log::File(path.clone()),
+		Log::file(path.clone()),
 		clock(),
 	);
 
@@ -146,7 +149,7 @@ fn a_pick_that_cannot_be_logged_is_not_served() {
 	let mut stream = stream(
 		vec![pick(1, 80.0, 0)],
 		false,
-		Log::File(scratch.path().to_path_buf()),
+		Log::file(scratch.path().to_path_buf()),
 		clock(),
 	);
 
@@ -158,7 +161,7 @@ fn a_pick_carries_the_redundancy_it_was_chosen_with() {
 	let mut stream = stream(
 		vec![pick(1, 80.0, 0), pick(2, 75.0, 0), pick(3, 70.0, 1)],
 		false,
-		Log::Off,
+		Log::off(),
 		clock(),
 	);
 	let mut chosen = Vec::new();
@@ -187,7 +190,7 @@ fn a_pick_carries_what_it_was_scored_with_and_what_it_is_near() {
 			..pick(1, 80.0, 0)
 		}],
 		false,
-		Log::Off,
+		Log::off(),
 		clock(),
 	);
 

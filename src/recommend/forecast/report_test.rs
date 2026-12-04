@@ -3,10 +3,13 @@ use serde_json::Value;
 
 use crate::{
 	declaration::Source,
-	recommend::forecast::{
-		calibrate::Calibration,
-		predict::{Point, Scored},
-		report::{Report, of},
+	recommend::{
+		forecast::{
+			calibrate::Calibration,
+			predict::{Point, Scored},
+			report::{Report, of},
+		},
+		test_support::{Scratch, tagged},
 	},
 	world::test_support::Refusing,
 };
@@ -116,4 +119,39 @@ fn a_run_with_no_candidate_at_all_says_so() {
 #[test]
 fn a_writer_that_refuses_fails_the_report() {
 	assert!(nothing_passes().print(&mut Refusing).is_err());
+}
+
+fn rated_one() -> Report {
+	let point = [Point {
+		mbid: Source::from_bytes([1; 16]),
+		..Point::default()
+	}];
+
+	of(
+		Calibration::Uncalibrated { rated: 1 },
+		&point,
+		false,
+		&[],
+		0,
+	)
+}
+
+#[test]
+fn a_report_built_for_a_walk_holds_no_label() {
+	assert_eq!(json(&rated_one())["rated"][0]["label"], Value::Null);
+}
+
+#[test]
+fn labelling_a_report_reads_the_tag_of_each_rated_pick_from_the_given_directory() {
+	let scratch = Scratch::new("forecast_labelled");
+	tagged(
+		scratch.path(),
+		Source::from_bytes([1; 16]),
+		"Mela!",
+		"Ryokuoushoku",
+	);
+
+	let report = rated_one().labelled(scratch.path());
+
+	assert_eq!(json(&report)["rated"][0]["label"], "Mela! - Ryokuoushoku");
 }

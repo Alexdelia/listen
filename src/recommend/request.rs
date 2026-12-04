@@ -1,11 +1,11 @@
 use crate::args::{IslandArg, RecommendSort, RecommendSource};
 
 #[derive(Clone, Copy)]
-pub(crate) struct Request<'a> {
-	pub target: Option<&'a str>,
-	pub unlistened: bool,
-	pub source: RecommendSource,
+pub(crate) struct Request<'request> {
+	pub arg: &'request IslandArg,
 	pub sort: RecommendSort,
-	pub arg: &'a IslandArg,
+	pub source: RecommendSource,
+	pub target: Option<&'request str>,
 	pub trace: Option<usize>,
+	pub unlistened: bool,
 }

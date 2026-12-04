@@ -1,4 +1,7 @@
-use std::collections::{BTreeMap, HashSet};
+use std::{
+	collections::{BTreeMap, HashSet},
+	path::Path,
+};
 
 use super::{super::seed::Library, cluster, island::Island, library_genre::read_genre, name};
 
@@ -10,9 +13,9 @@ pub(in crate::recommend::island) struct Terrain {
 	similarity: cluster::Similarity,
 }
 
-pub(in crate::recommend::island) fn terrain(library: &Library) -> Terrain {
+pub(in crate::recommend::island) fn terrain(library: &Library, recording: &Path) -> Terrain {
 	Terrain {
-		genre: read_genre(library),
+		genre: read_genre(library, recording),
 		similarity: cluster::similarity(&library.seed, library.user.len()),
 	}
 }

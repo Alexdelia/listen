@@ -194,8 +194,8 @@ fn a_forecast_recommendation_shows_its_expected_rating_raw_and_support() {
 
 fn near(mbid: u8, quality: u8) -> Near {
 	Near {
-		q: quality,
-		recording: Labelled(Source::from_bytes([mbid; 16])),
+		quality,
+		recording: Labelled::new(Source::from_bytes([mbid; 16]), None),
 	}
 }
 

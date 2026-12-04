@@ -51,7 +51,7 @@ fn asking(candidate: Vec<Vec<Candidate>>, term: Term) -> Stream {
 			granularity: 1.0,
 			tuning: TUNING,
 		},
-		Log::Off,
+		Log::off(),
 		clock(),
 		term,
 	)

@@ -29,8 +29,30 @@ pub(super) struct Skip {
 }
 
 impl Skip {
-	pub(super) fn load(path: &Path) -> miette::Result<Self> {
-		Ok(Self::new(declared::sources(path)?, declined::load()?))
+	pub(super) fn admit(&mut self, mbid: Source) -> Option<Reason> {
+		if self.fresh(mbid) {
+			None
+		} else {
+			self.stale(mbid)
+		}
+	}
+
+	pub(super) fn count(&self) -> Count {
+		Count {
+			declared: self.declared.len(),
+			declined: self.declined.len(),
+		}
+	}
+
+	pub(super) fn fresh(&mut self, mbid: Source) -> bool {
+		self.stale(mbid).is_none() && self.shown.insert(mbid)
+	}
+
+	pub(super) fn load(declaration: &Path, cache: &Path) -> miette::Result<Self> {
+		Ok(Self::new(
+			declared::sources(declaration)?,
+			declined::load(cache)?,
+		))
 	}
 
 	pub(super) fn new(declared: HashSet<Source>, declined: HashSet<Source>) -> Self {
@@ -39,6 +61,10 @@ impl Skip {
 			declined,
 			shown: HashSet::new(),
 		}
+	}
+
+	pub(super) fn seen(&self, mbid: Source) -> bool {
+		self.stale(mbid).is_some()
 	}
 
 	pub(super) fn stale(&self, mbid: Source) -> Option<Reason> {
@@ -51,20 +77,5 @@ impl Skip {
 		}
 
 		self.shown.contains(&mbid).then_some(Reason::Duplicate)
-	}
-
-	pub(super) fn fresh(&mut self, mbid: Source) -> bool {
-		self.stale(mbid).is_none() && self.shown.insert(mbid)
-	}
-
-	pub(super) fn seen(&self, mbid: Source) -> bool {
-		self.stale(mbid).is_some()
-	}
-
-	pub(super) fn count(&self) -> Count {
-		Count {
-			declared: self.declared.len(),
-			declined: self.declined.len(),
-		}
 	}
 }

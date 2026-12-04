@@ -3,12 +3,15 @@ use listen_index::{Gap, Meta};
 
 use crate::{
 	args::POPULARITY_DAMP,
-	recommend::island::{
-		report::{Mode, Report, Run, of},
-		round::Round,
-		score::{Backing, Tuning},
-		seed,
-		test_support::{LineLimit, found, library, meta, source},
+	recommend::{
+		island::{
+			report::{Mode, Report, Run, of},
+			round::Round,
+			score::{Backing, Tuning},
+			seed,
+			test_support::{LineLimit, found, library, meta, source},
+		},
+		test_support::{Scratch, tagged},
 	},
 };
 
@@ -153,4 +156,19 @@ fn the_report_mode_serialises_in_snake_case() {
 			name
 		);
 	}
+}
+
+#[test]
+fn labelling_a_report_reads_the_tag_of_each_seed_of_each_island() {
+	let scratch = Scratch::new("island_report_labelled");
+	tagged(scratch.path(), source(0), "Mela!", "Ryokuoushoku");
+
+	let value =
+		serde_json::to_value(report(&[3, 0], Mode::Detected).labelled(scratch.path())).unwrap();
+
+	assert_eq!(
+		value["island"][0]["seed"][0]["label"],
+		"Mela! - Ryokuoushoku"
+	);
+	assert!(value["island"][1]["seed"][0]["label"].is_null());
 }

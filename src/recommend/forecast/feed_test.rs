@@ -50,7 +50,7 @@ fn a_candidate_expected_above_neutral_is_fed_and_counted_as_passing() {
 	let Fed { mut feed, report } = feed(
 		&local,
 		&arg(false),
-		Log::Off,
+		Log::off(),
 		&island,
 		scratch.path(),
 		clock(),
@@ -73,7 +73,7 @@ fn nothing_expected_above_neutral_feeds_nothing() {
 	let Fed { mut feed, report } = feed(
 		&local,
 		&arg(false),
-		Log::Off,
+		Log::off(),
 		&island,
 		scratch.path(),
 		clock(),
@@ -94,7 +94,7 @@ fn a_known_artist_is_fed_only_when_asked_to() {
 	let blocked = feed(
 		&local,
 		&arg(false),
-		Log::Off,
+		Log::off(),
 		&island,
 		scratch.path(),
 		clock(),
@@ -103,7 +103,7 @@ fn a_known_artist_is_fed_only_when_asked_to() {
 	let allowed = feed(
 		&local,
 		&arg(true),
-		Log::Off,
+		Log::off(),
 		&island,
 		scratch.path(),
 		clock(),
@@ -124,7 +124,7 @@ fn the_fed_picks_are_logged_where_the_feed_was_told() {
 	let mut fed = feed(
 		&local,
 		&arg(false),
-		Log::File(log.clone()),
+		Log::file(log.clone()),
 		&island,
 		scratch.path(),
 		clock(),
@@ -145,10 +145,10 @@ fn an_index_without_its_tables_feeds_nothing() {
 		feed(
 			&local,
 			&arg(false),
-			Log::Off,
+			Log::off(),
 			&island,
 			scratch.path(),
-			clock()
+			clock(),
 		)
 		.is_err()
 	);
@@ -165,10 +165,10 @@ fn a_forecast_log_that_cannot_be_read_feeds_nothing() {
 		feed(
 			&local,
 			&arg(false),
-			Log::Off,
+			Log::off(),
 			&island,
 			scratch.path(),
-			clock()
+			clock(),
 		)
 		.is_err()
 	);
@@ -186,10 +186,10 @@ fn an_index_that_cannot_list_candidates_feeds_nothing() {
 		feed(
 			&local,
 			&arg(true),
-			Log::Off,
+			Log::off(),
 			&island,
 			scratch.path(),
-			clock()
+			clock(),
 		)
 		.is_err()
 	);

@@ -1,4 +1,4 @@
-use std::{io::Write, ops::ControlFlow, path::Path};
+use std::{io::Write, ops::ControlFlow};
 
 use console::Term;
 use listen_clock::Clock;
@@ -6,13 +6,13 @@ use listen_clock::Clock;
 use crate::{library, r#match};
 
 use super::{
-	super::{declined, recommendation::Recommendation},
+	super::{declined, place::Place, recommendation::Recommendation},
 	reader::Reader,
 	settle::{Step, settle},
 };
 
 pub(in crate::recommend) async fn consider(
-	path: &Path,
+	place: &Place<'_>,
 	index: usize,
 	recommendation: Recommendation,
 	clock: &dyn Clock,
@@ -34,9 +34,9 @@ pub(in crate::recommend) async fn consider(
 			tag_label: &library::tag::label,
 		},
 		Step {
-			declare: &mut || r#match::declare(path, &id),
-			decline: &mut || declined::add(mbid),
-			run: Box::pin(r#match::run(path, &id, true)),
+			declare: &mut || r#match::declare(place.declaration, &id),
+			decline: &mut || declined::add(place.cache, mbid),
+			run: Box::pin(r#match::run(place.declaration, &id, true)),
 		},
 	)
 	.await

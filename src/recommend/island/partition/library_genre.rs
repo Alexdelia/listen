@@ -1,13 +1,11 @@
 use std::path::Path;
 
-use crate::library::recording;
-
 use super::{super::seed::Library, genre};
 
-pub(super) fn read_genre(library: &Library) -> Vec<Vec<String>> {
+pub(super) fn read_genre(library: &Library, recording: &Path) -> Vec<Vec<String>> {
 	library
 		.seed
 		.iter()
-		.map(|seed| genre::read(Path::new(recording::DIR), seed.mbid))
+		.map(|seed| genre::read(recording, seed.mbid))
 		.collect()
 }

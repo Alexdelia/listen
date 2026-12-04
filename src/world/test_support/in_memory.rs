@@ -1,13 +1,28 @@
-use super::sink::Sink;
-use crate::world::World;
+use std::{sync::Arc, time::SystemTime};
 
-pub(crate) fn in_memory() -> (World, Sink) {
-	let out = Sink::default();
+use listen_clock::test_support::Manual;
+use listen_process::test_support::Script;
+
+use super::{heard::Heard, mute::mute, sink::Sink};
+use crate::{endpoint::Endpoint, world::World};
+
+const NOTHING_ANSWERS: &str = "http://127.0.0.1:1";
+
+pub(crate) fn in_memory() -> (World, Heard) {
+	let heard = Heard {
+		err: Sink::default(),
+		out: Sink::default(),
+	};
 
 	(
 		World {
-			out: Box::new(out.clone()),
+			clock: Arc::new(Manual::at(SystemTime::UNIX_EPOCH)),
+			endpoint: Endpoint::pointed_at(NOTHING_ANSWERS),
+			err: Box::new(heard.err.clone()),
+			out: Box::new(heard.out.clone()),
+			run: Box::new(Script::new(Vec::new())),
+			term: mute(),
 		},
-		out,
+		heard,
 	)
 }

@@ -1,4 +1,4 @@
-use std::io;
+use std::{io, path::Path};
 
 use console::style;
 use id3::{Error, ErrorKind, Tag, TagLike};
@@ -41,7 +41,11 @@ pub(crate) fn artist(tag: &Tag) -> String {
 }
 
 pub(crate) fn title_artist(source: Source) -> Option<(String, String)> {
-	let tag = sparse::read(&recording::path(source), &[TITLE, ARTIST]).ok()?;
+	title_artist_in(Path::new(recording::DIR), source)
+}
+
+pub(crate) fn title_artist_in(dir: &Path, source: Source) -> Option<(String, String)> {
+	let tag = sparse::read(&recording::path_in(dir, source), &[TITLE, ARTIST]).ok()?;
 
 	let title = tag.title().unwrap_or_default().trim().to_string();
 	let artist = artist(&tag);
@@ -57,8 +61,8 @@ pub(crate) fn label(source: Source) -> String {
 	title_artist(source).map_or_else(String::new, |(title, artist)| join(&title, &artist))
 }
 
-pub(crate) fn plain_label(source: Source) -> String {
-	title_artist(source).map_or_else(String::new, |(title, artist)| {
+pub(crate) fn plain_label_in(dir: &Path, source: Source) -> String {
+	title_artist_in(dir, source).map_or_else(String::new, |(title, artist)| {
 		separated(&title, &artist, PLAIN_SEPARATOR)
 	})
 }

@@ -1,4 +1,4 @@
-use std::io::Write;
+use std::{io::Write, path::Path};
 
 use console::style;
 use miette::IntoDiagnostic as _;
@@ -54,7 +54,27 @@ struct Tuning {
 	pool: usize,
 }
 
+impl Rated {
+	fn labelled(self, recording: &Path) -> Self {
+		Self {
+			recording: self.recording.read(recording),
+			..self
+		}
+	}
+}
+
 impl Report {
+	pub(in crate::recommend) fn labelled(self, recording: &Path) -> Self {
+		Self {
+			rated: self
+				.rated
+				.into_iter()
+				.map(|rated| rated.labelled(recording))
+				.collect(),
+			..self
+		}
+	}
+
 	pub(in crate::recommend) fn print(&self, out: &mut dyn Write) -> miette::Result<()> {
 		writeln!(out, "{}", self.summary()).into_diagnostic()
 	}
@@ -118,7 +138,7 @@ pub(super) fn of(
 			.map(|each| Rated {
 				quality: each.quality,
 				raw: each.raw,
-				recording: Labelled(each.mbid),
+				recording: Labelled::new(each.mbid, None),
 			})
 			.collect(),
 		tuning: Tuning {

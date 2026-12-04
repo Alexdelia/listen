@@ -128,7 +128,7 @@ fn a_drained_last_feed_leaves_the_first_alone() {
 #[test]
 fn a_skipped_recommendation_still_spends_its_turn() {
 	let mut skip = Skip::default();
-	skip.fresh(mbid(4));
+	assert!(skip.fresh(mbid(4)));
 
 	let mut stream = Stream::new(
 		vec![
@@ -144,7 +144,7 @@ fn a_skipped_recommendation_still_spends_its_turn() {
 #[test]
 fn the_index_counts_every_entry_the_stream_reads() {
 	let mut skip = Skip::default();
-	skip.fresh(mbid(4));
+	assert!(skip.fresh(mbid(4)));
 
 	let mut stream = Stream::new(
 		vec![
@@ -191,7 +191,7 @@ fn a_single_feed_needs_no_alternation() {
 fn no_feed_yields_nothing() {
 	let mut stream = Stream::new(Vec::new(), false);
 
-	assert_eq!(drain(&mut stream, &mut Skip::default()), [] as [u8; 0]);
+	assert_eq!(drain(&mut stream, &mut Skip::default()), Vec::<u8>::new());
 }
 
 #[test]
@@ -215,7 +215,7 @@ fn a_duplicate_is_traced_as_skipped() {
 		vec![canned(vec![weekly(1)]), canned(vec![cf(1), cf(5)])],
 		false,
 	);
-	drain(&mut stream, &mut Skip::default());
+	assert_eq!(drain(&mut stream, &mut Skip::default()), vec![1, 5]);
 
 	let skipped: Vec<(usize, usize, Reason)> = stream
 		.skipped()
@@ -230,7 +230,7 @@ fn a_duplicate_is_traced_as_skipped() {
 fn a_declared_entry_is_traced_as_declared() {
 	let mut skip = Skip::new(HashSet::from([mbid(4)]), HashSet::new());
 	let mut stream = Stream::new(vec![canned(vec![cf(4), cf(5)])], false);
-	drain(&mut stream, &mut skip);
+	assert_eq!(drain(&mut stream, &mut skip), vec![5]);
 
 	assert_eq!(
 		stream
@@ -244,7 +244,7 @@ fn a_declared_entry_is_traced_as_declared() {
 #[test]
 fn a_listened_entry_is_traced_as_listened_when_unlistened() {
 	let mut stream = Stream::new(vec![canned(vec![listened_cf(4), cf(5)])], true);
-	drain(&mut stream, &mut Skip::default());
+	assert_eq!(drain(&mut stream, &mut Skip::default()), vec![5]);
 
 	assert_eq!(
 		stream.skipped().first().map(|skipped| skipped.reason),

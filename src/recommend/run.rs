@@ -1,82 +1,22 @@
 use std::path::Path;
 
-use async_std::task::block_on;
+use crate::{library::recording, meta_brainz::limiter, world::World};
 
-use super::{
-	assemble::{Built, built},
-	consider,
-	feed::{self, Feed},
-	mode::Mode,
-	request::Request,
-	selection,
-	skip::Skip,
-	stream::Stream,
-	trace,
-};
+use super::{ensure_arg::ensure_arg, place::Place, request::Request, session::session};
 
-pub(crate) fn run(path: &Path, request: Request<'_>) -> miette::Result<()> {
-	selection::ensure_arg(request.source, request.arg)?;
-	let mode = Mode::of(request.trace);
+pub(crate) fn run(world: &mut World, path: &Path, request: Request<'_>) -> miette::Result<()> {
+	ensure_arg(request.source, request.arg)?;
 
-	let Some(Built { fed, local }) = built(path, request, &mode)? else {
-		return Ok(());
-	};
-
-	let (feed, report): (Vec<Box<dyn Feed>>, Vec<feed::Report>) =
-		fed.into_iter().map(|fed| (fed.feed, fed.report)).unzip();
-	let mut skip = Skip::load(path)?;
-	let mut stream = Stream::new(feed, request.unlistened);
-
-	let Mode::Trace { limit } = mode else {
-		for report in &report {
-			report.print()?;
-		}
-
-		return interact(path, &mut stream, &mut skip);
-	};
-
-	let count = skip.count();
-	let mut recommendation = trace::collect(&mut stream, &mut skip, limit)?;
-	if let Some(local) = &local {
-		trace::attach_artist(&local.index.db, &mut recommendation)?;
-	}
-
-	trace::write(
-		&trace::Document {
-			arg: trace::Arg {
-				target: request.target,
-				source: request.source,
-				sort: request.sort,
-				unlistened: request.unlistened,
-				limit,
-				island: request.arg,
+	listen_cache::root().map_or_else(Err, |cache| {
+		session(
+			world,
+			&Place {
+				cache: &cache,
+				declaration: path,
+				recording: Path::new(recording::DIR),
 			},
-			index: local.as_ref().map(|local| &local.index.meta),
-			skip: count,
-			feed: report,
-			recommendation,
-			skipped: stream.skipped(),
-		},
-		&mut listen_terminal::Screen,
-	)
-}
-
-fn interact(path: &Path, stream: &mut Stream, skip: &mut Skip) -> miette::Result<()> {
-	while let Some(shown) = stream.next(skip)? {
-		if block_on(consider::consider(
-			path,
-			shown.index,
-			shown.recommendation,
-			&listen_clock::Wall,
-			&mut listen_terminal::Screen,
-			&mut listen_terminal::Complaint,
-			&console::Term::stderr(),
-		))?
-		.is_break()
-		{
-			return Ok(());
-		}
-	}
-
-	Ok(())
+			&limiter(),
+			request,
+		)
+	})
 }

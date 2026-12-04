@@ -1,17 +1,30 @@
-use std::path::{Path, PathBuf};
+use std::{io::Write, path::PathBuf};
+
+use console::Term;
+use listen_clock::Clock;
+use listen_process::Run;
 
 use super::{
 	local::{self, Local},
 	log::Log,
+	place::Place,
 	target::{self, Target},
 };
 
+#[derive(Clone, Copy)]
 pub(super) enum Mode {
 	Interactive,
 	Trace { limit: usize },
 }
 
 impl Mode {
+	pub(super) fn log(self, path: PathBuf) -> Log {
+		match self {
+			Self::Interactive => Log::file(path),
+			Self::Trace { limit: _limit } => Log::off(),
+		}
+	}
+
 	pub(super) const fn of(trace: Option<usize>) -> Self {
 		match trace {
 			Some(limit) => Self::Trace { limit },
@@ -19,27 +32,30 @@ impl Mode {
 		}
 	}
 
-	pub(super) fn log(
-		&self,
-		path: impl FnOnce() -> miette::Result<PathBuf>,
-	) -> miette::Result<Log> {
+	pub(super) fn open(
+		self,
+		place: &Place<'_>,
+		clock: &dyn Clock,
+		run: &dyn Run,
+		err: &mut (dyn Write + Send),
+		term: &Term,
+	) -> miette::Result<Local> {
 		match self {
-			Self::Interactive => Ok(Log::File(path()?)),
-			Self::Trace { .. } => Ok(Log::Off),
+			Self::Interactive => local::open(place, clock, run, err, term),
+			Self::Trace { limit: _limit } => local::standing(place),
 		}
 	}
 
-	pub(super) fn open(&self, path: &Path) -> miette::Result<Local> {
+	pub(super) fn target(
+		self,
+		place: &Place<'_>,
+		term: &Term,
+		out: &mut dyn Write,
+		asked: Option<&str>,
+	) -> miette::Result<Target> {
 		match self {
-			Self::Interactive => local::open(path),
-			Self::Trace { .. } => local::standing(path),
-		}
-	}
-
-	pub(super) fn target(&self, target: Option<&str>) -> miette::Result<Target> {
-		match self {
-			Self::Interactive => target::resolve(target),
-			Self::Trace { .. } => target::known(target),
+			Self::Interactive => target::resolve(place.cache, term, out, asked),
+			Self::Trace { limit: _limit } => target::known(place.cache, asked),
 		}
 	}
 }

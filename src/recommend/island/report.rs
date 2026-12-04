@@ -1,4 +1,4 @@
-use std::io::Write;
+use std::{io::Write, path::Path};
 
 use console::style;
 use listen_index as index;
@@ -73,6 +73,17 @@ impl Report {
 		}
 
 		Ok(())
+	}
+
+	pub(in crate::recommend) fn labelled(self, recording: &Path) -> Self {
+		Self {
+			island: self
+				.island
+				.into_iter()
+				.map(|island| island.labelled(recording))
+				.collect(),
+			..self
+		}
 	}
 
 	pub(in crate::recommend) fn print(&self, out: &mut dyn Write) -> miette::Result<()> {

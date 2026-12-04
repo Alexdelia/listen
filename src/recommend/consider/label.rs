@@ -110,7 +110,12 @@ fn island(island: &Island) -> String {
 fn forecast(expected: f32, raw: f32, support: u32, near: Vec<Near>, reader: &Reader<'_>) -> String {
 	let near_list: Vec<(String, Q)> = near
 		.into_iter()
-		.map(|entry| (labelled(entry.recording.0, reader.tag_label), entry.q))
+		.map(|entry| {
+			(
+				labelled(entry.recording.mbid(), reader.tag_label),
+				entry.quality,
+			)
+		})
 		.collect();
 
 	format!(
