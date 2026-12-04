@@ -1,0 +1,12 @@
+compare declared q against listen counts, off the unpacked dump or listenbrainz api
+
+Usage: declarative_listen outlier [OPTIONS] [USERNAME]
+
+Arguments:
+  [USERNAME]  listenbrainz.org username, cached and optional after the first use
+
+Options:
+  -r, --refresh      refetch listen stats instead of using the cache
+  -i, --interactive  review each outlier and apply a new q to the ron file
+      --api          read the capped listenbrainz api stats even when a listen dump is unpacked
+  -h, --help         Print help

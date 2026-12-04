@@ -33,7 +33,7 @@ pub(super) fn open(path: &Path) -> miette::Result<Local> {
 			run: &listen_process::System,
 		},
 		&mut listen_terminal::Complaint,
-		&ask::Terminal,
+		&ask::Terminal(console::Term::stderr()),
 	)?;
 
 	Ok(Local { entry, index })

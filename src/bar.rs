@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use indicatif::{ProgressBar, ProgressStyle};
-use miette::{IntoDiagnostic, WrapErr};
+use miette::{IntoDiagnostic as _, WrapErr as _};
 
 const COUNT: &str = "{pos:>4.bold.green}/{len:4.bold}";
 const BYTES: &str = "{bytes:>4.bold.green}/{total_bytes:4.bold}";
@@ -41,11 +41,11 @@ pub(crate) fn ticking(bar: ProgressBar) -> ProgressBar {
 }
 
 fn style(title: &str, color: &str, count: &str, tail: &str) -> miette::Result<ProgressStyle> {
-	let title = format!("{title:>8}");
+	let heading = format!("{title:>8}");
 
 	ProgressStyle::with_template(
 		&[
-			&title,
+			&heading,
 			" {wide_bar:.",
 			color,
 			"/white} ",

@@ -16,7 +16,7 @@ pub(super) fn run(
 		output::url(url);
 
 		if recommend {
-			open::open(url)?;
+			open::open(&listen_process::System, url)?;
 		}
 	}
 

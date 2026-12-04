@@ -1,0 +1,74 @@
+resolve listenbrainz recommendations to matches and append new ones
+
+Usage: declarative_listen recommend [OPTIONS] [TARGET]
+
+Arguments:
+  [TARGET]
+          listenbrainz.org username, or a musicbrainz.org artist MBID
+
+Options:
+  -u, --unlistened
+          skip recommendations already listened to
+
+  -s, --source <SOURCE>
+          which listenbrainz recommendation to walk through
+
+          Possible values:
+          - all:                             alternate between every source that fits the target
+          - island:                          taste islands from the local listenbrainz index, needs a built index
+          - forecast:                        the q you would give each recording, forecast from every declared q and calibrated on past picks, needs a built index
+          - collaborative-filtering:         the raw collaborative filtering recording list
+          - listenbrainz:                    the most listened recording of an artist, needs an MBID
+          - weekly-exploration:              both kept weekly exploration playlists, last week first
+          - weekly-exploration-last-week:    the second to last weekly exploration playlist
+          - weekly-exploration-current-week: the latest weekly exploration playlist
+          
+          [default: all]
+
+      --sort <SORT>
+          in which order to walk the recordings of an artist
+
+          Possible values:
+          - popularity: the most listened recording first
+          - newest:     the most recently released recording first, an undated one last
+          
+          [default: popularity]
+
+      --popularity-damp <POPULARITY_DAMP>
+          how hard to damp how many listeners already play it
+          
+          [default: 0.33333334]
+
+      --granularity <GRANULARITY>
+          island granularity, higher splits broad islands into narrower ones
+          
+          [default: 1.5]
+
+      --island <ISLAND>
+          pin the stream to the islands whose name contains this
+
+      --ask
+          ask after every recommendation whether the next one stays on the same island
+
+      --seed <SEED>
+          build one island out of these declared recordings instead of detecting islands
+
+      --genre <GENRE>
+          build one island out of every declared recording tagged with this local mp3 genre
+
+      --allow-known-artist
+          disable the block of known artists already declared, or related to one
+
+      --backtest
+          print how well source forecast predicts the q of past recommendations, recommend nothing
+
+      --json
+          print the recommendations as json instead of walking them, write nothing, ask nothing
+
+      --limit <LIMIT>
+          how many recommendations --json lists
+          
+          [default: 50]
+
+  -h, --help
+          Print help (see a summary with '-h')

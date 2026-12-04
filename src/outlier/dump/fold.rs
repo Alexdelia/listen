@@ -26,7 +26,7 @@ pub(super) fn folded(username: &str, held: &mut Held) -> miette::Result<()> {
 			run: &listen_process::System,
 		},
 		&mut listen_terminal::Complaint,
-		&ask::Terminal,
+		&ask::Terminal(console::Term::stderr()),
 		&mut |fold| {
 			absorbed(held, fold);
 

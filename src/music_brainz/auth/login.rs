@@ -13,7 +13,7 @@ pub(super) fn run(client: &Client) -> miette::Result<Option<token::Token>> {
 
 	let url = authorize_url(client);
 	println!("{}", format::url(&url));
-	open::open(&url)?;
+	open::open(&listen_process::System, &url)?;
 
 	let code = prompt::line(&Term::stderr(), "authorization code")?;
 

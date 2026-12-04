@@ -5,11 +5,19 @@ mod args;
 #[cfg(test)]
 mod args_test;
 mod ask;
+#[cfg(test)]
+mod ask_test;
 mod bar;
+#[cfg(test)]
+mod bar_test;
 mod cache;
 mod completion;
+#[cfg(test)]
+mod completion_test;
 mod declaration;
 mod dispatch;
+#[cfg(test)]
+mod dispatch_test;
 mod env;
 mod format;
 mod library;
@@ -20,6 +28,8 @@ mod meta_brainz;
 mod meta_brainz_test;
 mod music_brainz;
 mod open;
+#[cfg(test)]
+mod open_test;
 mod outlier;
 mod prefetch;
 mod prompt;
@@ -28,5 +38,6 @@ mod romaji;
 mod streaming_source;
 mod sync;
 mod tag_suggestion;
+mod world;
 
 use dispatch::main;

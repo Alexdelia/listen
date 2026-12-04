@@ -20,7 +20,7 @@ pub(super) async fn run(
 
 	output::found(&found.info, length);
 	output::url(&found.url);
-	open::open(&found.url)?;
+	open::open(&listen_process::System, &found.url)?;
 
 	if !prompt::confirm(&Term::stderr(), "song match", true)? {
 		return Ok(Outcome::Declined);
