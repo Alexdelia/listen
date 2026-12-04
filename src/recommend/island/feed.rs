@@ -1,3 +1,8 @@
+use std::sync::Arc;
+
+use console::Term;
+use listen_clock::Clock;
+
 use crate::args::IslandArg;
 
 use super::{
@@ -7,51 +12,37 @@ use super::{
 		local::Local,
 		log::Log,
 	},
-	converge,
+	converge::{self, Converged},
+	index::Index,
 	narrow::{narrowed, narrows},
 	partition::{self, Request},
-	report, score, seed, select,
+	report, score,
+	seed::{self, Library},
+	select::{self, Setting},
 };
 
-pub(in crate::recommend) fn feed(local: &Local, arg: &IslandArg, log: Log) -> miette::Result<Fed> {
+pub(in crate::recommend) fn feed(
+	local: &Local,
+	arg: &IslandArg,
+	log: Log,
+	clock: Arc<dyn Clock>,
+	term: Term,
+) -> miette::Result<Fed> {
 	let index = &local.index;
-	attraction::declare(&index.db)?;
-	let library = seed::load(&local.entry, index)?;
+	let library =
+		attraction::declare(&index.db).map_or_else(Err, |()| seed::load(&local.entry, index))?;
 
 	let request = request(arg);
-	let tuning = score::Tuning {
-		damp: arg.popularity_damp,
-		allow_known_artist: arg.allow_known_artist,
-		backing: if request.asked() {
-			score::Backing::Reach
-		} else {
-			score::Backing::Head
-		},
-	};
-	let converge::Converged { found, round } = if narrows(arg, &request) {
-		converge::narrowed(converge::raise(
-			index,
-			&library,
-			narrowed(&library, arg, &request)?,
-			tuning,
-		)?)
-	} else {
-		converge::of(
-			index,
-			&library,
-			&partition::terrain(&library),
-			arg.granularity,
-			tuning,
-		)?
-	};
+	let tuning = tuning(arg, &request);
+	let Converged { found, round } = converged(index, &library, arg, &request, tuning)?;
 
 	let report = report::of(
 		&report::Run {
-			meta: &index.meta,
-			library: &library,
-			tuning,
 			granularity: arg.granularity,
+			library: &library,
+			meta: &index.meta,
 			mode: mode(arg, &request),
+			tuning,
 		},
 		&found,
 		round,
@@ -63,18 +54,46 @@ pub(in crate::recommend) fn feed(local: &Local, arg: &IslandArg, log: Log) -> mi
 				.island
 				.into_iter()
 				.map(|island| select::Island {
-					name: island.name,
 					member: island.member.len(),
+					name: island.name,
 				})
 				.collect(),
 			found.candidate,
-			arg.ask,
-			tuning,
-			arg.granularity,
+			Setting {
+				ask: arg.ask,
+				granularity: arg.granularity,
+				tuning,
+			},
 			log,
+			clock,
+			term,
 		)),
 		report: feed::Report::Island(report),
 	})
+}
+
+fn converged(
+	index: &Index,
+	library: &Library,
+	arg: &IslandArg,
+	request: &Request,
+	tuning: score::Tuning,
+) -> miette::Result<Converged> {
+	if narrows(arg, request) {
+		let island = narrowed(library, arg, request)?;
+
+		return Ok(converge::narrowed(converge::raise(
+			index, library, island, tuning,
+		)?));
+	}
+
+	converge::of(
+		index,
+		library,
+		&partition::terrain(library),
+		arg.granularity,
+		tuning,
+	)
 }
 
 const fn mode(arg: &IslandArg, request: &Request) -> report::Mode {
@@ -89,9 +108,21 @@ const fn mode(arg: &IslandArg, request: &Request) -> report::Mode {
 	report::Mode::Detected
 }
 
-fn request(arg: &IslandArg) -> partition::Request {
-	partition::Request {
-		recording: arg.seed.clone(),
+fn request(arg: &IslandArg) -> Request {
+	Request {
 		genre: arg.genre.clone(),
+		recording: arg.seed.clone(),
+	}
+}
+
+const fn tuning(arg: &IslandArg, request: &Request) -> score::Tuning {
+	score::Tuning {
+		allow_known_artist: arg.allow_known_artist,
+		backing: if request.asked() {
+			score::Backing::Reach
+		} else {
+			score::Backing::Head
+		},
+		damp: arg.popularity_damp,
 	}
 }

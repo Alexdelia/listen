@@ -10,7 +10,7 @@ pub(in crate::recommend::island::partition) fn seeded(listener: &[&[u32]]) -> Ve
 		.enumerate()
 		.map(|(index, listener)| Seed {
 			mbid: Source::from_bytes([u8::try_from(index).unwrap_or_default(); 16]),
-			q: 2,
+			quality: 2,
 			listener: listener
 				.iter()
 				.map(|user| Listener {

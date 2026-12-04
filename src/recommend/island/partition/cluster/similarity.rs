@@ -1,4 +1,6 @@
-use super::super::super::{real, seed::Seed};
+use crate::recommend::count::wide;
+
+use super::super::super::seed::Seed;
 
 pub(in crate::recommend::island::partition) struct Similarity {
 	value: Vec<f64>,
@@ -78,7 +80,7 @@ pub(in crate::recommend::island::partition) fn similarity(
 				continue;
 			}
 
-			let cosine = f64::from(shared) / (real::wide(size_a) * real::wide(size_b)).sqrt();
+			let cosine = f64::from(shared) / (wide(size_a) * wide(size_b)).sqrt();
 
 			value[a * seed.len() + b] = cosine;
 			value[b * seed.len() + a] = cosine;

@@ -1,32 +1,47 @@
+use std::path::Path;
+
 use chrono::DateTime;
 
-use crate::{declaration::Source, recommend::island::log::Entry};
+use crate::{
+	declaration::Source,
+	recommend::island::log::{Entry, path},
+};
 
 fn entry() -> Entry {
 	Entry {
-		mbid: Source::from_bytes([7; 16]),
-		island: "touhou / speedcore".to_string(),
-		member: 30,
-		score: 1993.2,
+		allow_known_artist: true,
 		backer: 51,
+		granularity: 1.0,
+		island: "touhou / speedcore".to_owned(),
 		listener: 671,
+		mbid: Source::from_bytes([7; 16]),
+		member: 30,
 		plays: 7083,
 		popularity_damp: 1.0 / 3.0,
-		allow_known_artist: false,
-		granularity: 1.0,
+		score: 1993.2,
+		shown_at: DateTime::from_timestamp(1_000, 0).unwrap(),
 		stay: true,
-		shown_at: DateTime::from_timestamp(0, 0).unwrap_or_default(),
 	}
 }
 
 #[test]
 fn an_entry_survives_a_round_trip() {
-	let line = serde_json::to_string(&entry()).unwrap_or_default();
-	let read: Entry = serde_json::from_str(&line).unwrap_or_else(|_| entry());
+	let line = serde_json::to_string(&entry()).unwrap();
+	let read: Entry = serde_json::from_str(&line).unwrap();
+	let sent = entry();
 
-	assert_eq!(read.mbid, entry().mbid);
-	assert_eq!(read.island, entry().island);
-	assert!((read.score - entry().score).abs() < f32::EPSILON);
+	assert!(read.allow_known_artist);
+	assert_eq!(read.backer, sent.backer);
+	assert!((read.granularity - sent.granularity).abs() < f64::EPSILON);
+	assert_eq!(read.island, sent.island);
+	assert_eq!(read.listener, sent.listener);
+	assert_eq!(read.mbid, sent.mbid);
+	assert_eq!(read.member, sent.member);
+	assert_eq!(read.plays, sent.plays);
+	assert!((read.popularity_damp - sent.popularity_damp).abs() < f32::EPSILON);
+	assert!((read.score - sent.score).abs() < f32::EPSILON);
+	assert_eq!(read.shown_at, sent.shown_at);
+	assert_eq!(read.stay, sent.stay);
 }
 
 #[test]
@@ -40,7 +55,15 @@ fn a_line_logged_before_known_artists_could_be_allowed_still_reads_as_excluding_
 
 #[test]
 fn the_island_is_logged_by_name_because_its_number_is_not_stable() {
-	let line = serde_json::to_string(&entry()).unwrap_or_default();
+	let line = serde_json::to_string(&entry()).unwrap();
 
 	assert!(line.contains("touhou / speedcore"), "{line}");
+}
+
+#[test]
+fn the_log_is_the_recommended_file_under_the_cache_root() {
+	assert_eq!(
+		path(Path::new("/cache/root")),
+		Path::new("/cache/root/recommended.jsonl")
+	);
 }

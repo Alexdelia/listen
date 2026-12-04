@@ -1,58 +1,44 @@
-use std::collections::VecDeque;
+use std::{collections::VecDeque, sync::Arc};
 
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use console::Term;
+use listen_clock::Clock;
 
-use crate::prompt;
-
-use super::super::{
-	feed,
-	log::Log,
-	recommendation::{Origin, Recommendation},
-	skip::Skip,
-	turn,
-};
 use super::{
+	super::{
+		feed,
+		log::Log,
+		recommendation::{Origin, Recommendation},
+		skip::Skip,
+	},
 	log,
 	score::{Candidate, Tuning},
 };
 
 pub(super) struct Island {
-	pub name: String,
 	pub member: usize,
+	pub name: String,
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct Setting {
+	pub ask: bool,
+	pub granularity: f64,
+	pub tuning: Tuning,
 }
 
 pub(super) struct Stream {
-	island: Vec<Island>,
-	candidate: Vec<VecDeque<Candidate>>,
-	turn: usize,
-	served: usize,
-	stay: bool,
-	ask: bool,
-	tuning: Tuning,
-	granularity: f64,
-	log: Log,
-}
-
-pub(super) fn stream(
-	island: Vec<Island>,
-	candidate: Vec<Vec<Candidate>>,
-	ask: bool,
-	tuning: Tuning,
-	granularity: f64,
-	log: Log,
-) -> Stream {
-	Stream {
-		island,
-		candidate: candidate.into_iter().map(VecDeque::from).collect(),
-		turn: 0,
-		served: 0,
-		stay: true,
-		ask,
-		tuning,
-		granularity,
-		log,
-	}
+	pub ask: bool,
+	pub candidate: Vec<VecDeque<Candidate>>,
+	pub clock: Arc<dyn Clock>,
+	pub granularity: f64,
+	pub island: Vec<Island>,
+	pub log: Log,
+	pub served: usize,
+	pub stay: bool,
+	pub term: Term,
+	pub tuning: Tuning,
+	pub turn: usize,
 }
 
 impl feed::Feed for Stream {
@@ -65,107 +51,77 @@ impl feed::Feed for Stream {
 
 		self.decide()?;
 
-		let Some(candidate) = self
-			.candidate
+		self.candidate
 			.get_mut(self.turn)
 			.and_then(VecDeque::pop_front)
-		else {
-			return Ok(None);
-		};
+			.map_or(Ok(None), |candidate| serve(self, &candidate).map(Some))
+	}
+}
 
-		let island = self.island.get(self.turn);
-		let name = island.map(|island| island.name.clone()).unwrap_or_default();
-		let member = island.map_or(0, |island| island.member);
+fn serve(stream: &mut Stream, candidate: &Candidate) -> miette::Result<Recommendation> {
+	let (name, member) = stream.island.get(stream.turn).map_or_else(
+		|| (String::new(), 0),
+		|island| (island.name.clone(), island.member),
+	);
 
-		self.log.append(&log::Entry {
-			mbid: candidate.mbid,
-			island: name.clone(),
+	stream
+		.log
+		.append(&entry(stream, candidate, &name, member))?;
+
+	let position = stream.served;
+	stream.served = position.saturating_add(1);
+
+	Ok(Recommendation {
+		mbid: candidate.mbid,
+		origin: Origin::Island {
+			name,
 			member,
 			score: candidate.score,
 			backer: candidate.backer,
 			listener: candidate.listener,
 			plays: candidate.plays,
-			popularity_damp: self.tuning.damp,
-			allow_known_artist: self.tuning.allow_known_artist,
-			granularity: self.granularity,
-			stay: self.stay,
-			shown_at: Utc::now(),
-		})?;
+			position,
+			stay: stream.stay,
+		},
+	})
+}
 
-		let position = self.served;
-		self.served += 1;
-
-		Ok(Some(Recommendation {
-			mbid: candidate.mbid,
-			origin: Origin::Island {
-				name,
-				member,
-				score: candidate.score,
-				backer: candidate.backer,
-				listener: candidate.listener,
-				plays: candidate.plays,
-				position,
-				stay: self.stay,
-			},
-		}))
+pub(super) fn stream(
+	island: Vec<Island>,
+	candidate: Vec<Vec<Candidate>>,
+	setting: Setting,
+	log: Log,
+	clock: Arc<dyn Clock>,
+	term: Term,
+) -> Stream {
+	Stream {
+		ask: setting.ask,
+		candidate: candidate.into_iter().map(VecDeque::from).collect(),
+		clock,
+		granularity: setting.granularity,
+		island,
+		log,
+		served: 0,
+		stay: true,
+		term,
+		tuning: setting.tuning,
+		turn: 0,
 	}
 }
 
-impl Stream {
-	fn forget(&mut self, skip: &Skip) {
-		for candidate in &mut self.candidate {
-			candidate.retain(|candidate| !skip.seen(candidate.mbid));
-		}
-	}
-
-	fn decide(&mut self) -> miette::Result<()> {
-		if self.served == 0 {
-			self.turn = self.next_living(self.turn);
-			self.stay = true;
-
-			return Ok(());
-		}
-
-		if self.ask {
-			self.stay = self.alive(self.turn) && self.asked()?;
-
-			if !self.stay {
-				self.turn = self.next_living(self.turn + 1);
-			}
-
-			return Ok(());
-		}
-
-		let previous = self.turn;
-		self.turn = self.next_living(self.turn + 1);
-		self.stay = self.turn == previous;
-
-		Ok(())
-	}
-
-	fn asked(&self) -> miette::Result<bool> {
-		let name = self
-			.island
-			.get(self.turn)
-			.map(|island| island.name.as_str())
-			.unwrap_or_default();
-
-		prompt::confirm(&Term::stderr(), &format!("stay on {name}"), true)
-	}
-
-	fn next_living(&self, from: usize) -> usize {
-		let count = self.candidate.len().max(1);
-
-		turn::living(from, count, |turn| self.alive(turn)).unwrap_or(from % count)
-	}
-
-	fn alive(&self, turn: usize) -> bool {
-		self.candidate
-			.get(turn)
-			.is_some_and(|candidate| !candidate.is_empty())
-	}
-
-	fn drained(&self) -> bool {
-		self.candidate.iter().all(VecDeque::is_empty)
+fn entry(stream: &Stream, candidate: &Candidate, name: &str, member: usize) -> log::Entry {
+	log::Entry {
+		allow_known_artist: stream.tuning.allow_known_artist,
+		backer: candidate.backer,
+		granularity: stream.granularity,
+		island: name.to_owned(),
+		listener: candidate.listener,
+		mbid: candidate.mbid,
+		member,
+		plays: candidate.plays,
+		popularity_damp: stream.tuning.damp,
+		score: candidate.score,
+		shown_at: DateTime::<Utc>::from(stream.clock.system()),
+		stay: stream.stay,
 	}
 }

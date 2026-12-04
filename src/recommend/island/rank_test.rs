@@ -1,58 +1,44 @@
+use std::iter::repeat_n;
+
 use crate::{
 	declaration::{Q, Source},
 	recommend::island::{
-		cohort::{Member, SIZE},
+		cohort::SIZE,
 		partition::Island,
 		rank::{by_promise, promise},
 		seed::{Library, Seed},
+		test_support::{cohort, island},
 	},
 };
-
-fn library(q: &[Q]) -> Library {
-	Library {
-		seed: q
-			.iter()
-			.map(|q| Seed {
-				mbid: Source::from_bytes([*q; 16]),
-				q: *q,
-				listener: Vec::new(),
-			})
-			.collect(),
-		user: Vec::new(),
-		declared: Vec::new(),
-	}
-}
-
-fn island(name: &str, member: &[usize]) -> Island {
-	Island {
-		name: name.to_string(),
-		member: member.to_vec(),
-	}
-}
-
-fn cohort(size: usize) -> Vec<Member> {
-	(0..size)
-		.map(|user| Member {
-			user: i64::try_from(user).unwrap_or_default(),
-			weight: 1.0,
-			liked_seed: 1,
-		})
-		.collect()
-}
-
-fn name(island: &[Island]) -> Vec<&str> {
-	island.iter().map(|island| island.name.as_str()).collect()
-}
 
 const TINY: [usize; 2] = [0, 1];
 const WIDE: [usize; 8] = [2, 3, 4, 5, 6, 7, 8, 9];
 
-fn well_rated_tiny_island_in_a_lesser_library() -> Library {
-	let mut q = vec![3; TINY.len()];
-	q.extend(std::iter::repeat_n(2, WIDE.len()));
-	q.extend(std::iter::repeat_n(1, 10));
+fn library(quality: &[Q]) -> Library {
+	Library {
+		declared: Vec::new(),
+		seed: quality
+			.iter()
+			.map(|&each| Seed {
+				listener: Vec::new(),
+				mbid: Source::from_bytes([each; 16]),
+				quality: each,
+			})
+			.collect(),
+		user: Vec::new(),
+	}
+}
 
-	library(&q)
+fn name(island: &[Island]) -> Vec<&str> {
+	island.iter().map(|each| each.name.as_str()).collect()
+}
+
+fn well_rated_tiny_island_in_a_lesser_library() -> Library {
+	let mut quality = vec![3; TINY.len()];
+	quality.extend(repeat_n(2, WIDE.len()));
+	quality.extend(repeat_n(1, 10));
+
+	library(&quality)
 }
 
 #[test]
@@ -92,7 +78,10 @@ fn an_island_without_a_cohort_falls_back_to_the_library_mean() {
 	let library = library(&[4, 4, 0, 0]);
 	let promise = promise(&island("orphan", &[0, 1]), 0, &library);
 
-	assert!((promise - library.q()).abs() < f32::EPSILON, "{promise}");
+	assert!(
+		(promise - library.quality()).abs() < f32::EPSILON,
+		"{promise}"
+	);
 }
 
 #[test]

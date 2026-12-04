@@ -30,10 +30,7 @@ pub(super) enum Report {
 impl Report {
 	pub(super) fn print(&self) -> miette::Result<()> {
 		match self {
-			Self::Island(report) => {
-				report.print();
-				Ok(())
-			}
+			Self::Island(report) => report.print(&mut listen_terminal::Screen),
 			Self::Forecast(report) => report.print(&mut listen_terminal::Screen),
 			Self::ListenCount(report) => {
 				report.print();

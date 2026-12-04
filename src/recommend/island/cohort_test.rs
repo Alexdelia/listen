@@ -4,56 +4,50 @@ use crate::{
 		cohort::{Member, SIZE, of},
 		partition::Island,
 		seed::{Library, Listener, Seed},
+		test_support::island as named,
 	},
 };
 
-fn library(seed: &[(u8, &[u32])], user: usize) -> Library {
-	Library {
-		seed: seed
-			.iter()
-			.map(|(q, listener)| Seed {
-				mbid: Source::from_bytes([*q; 16]),
-				q: *q,
-				listener: listener
-					.iter()
-					.map(|user| Listener {
-						user: *user,
-						weight: 1.0,
-					})
-					.collect(),
-			})
+fn seed(quality: u8, listener: impl Iterator<Item = (u32, f32)>) -> Seed {
+	Seed {
+		listener: listener
+			.map(|(user, weight)| Listener { user, weight })
 			.collect(),
-		user: (0..i64::try_from(user).unwrap_or_default()).collect(),
-		declared: Vec::new(),
-	}
-}
-
-fn weighted(seed: &[(u8, &[(u32, f32)])], user: usize) -> Library {
-	Library {
-		seed: seed
-			.iter()
-			.map(|(q, listener)| Seed {
-				mbid: Source::from_bytes([*q; 16]),
-				q: *q,
-				listener: listener
-					.iter()
-					.map(|(user, weight)| Listener {
-						user: *user,
-						weight: *weight,
-					})
-					.collect(),
-			})
-			.collect(),
-		user: (0..i64::try_from(user).unwrap_or_default()).collect(),
-		declared: Vec::new(),
+		mbid: Source::from_bytes([quality; 16]),
+		quality,
 	}
 }
 
 fn island(member: &[usize]) -> Island {
-	Island {
-		name: "test".to_string(),
-		member: member.to_vec(),
+	named("test", member)
+}
+
+fn library_of(seed: Vec<Seed>, user: usize) -> Library {
+	Library {
+		declared: Vec::new(),
+		seed,
+		user: (0..i64::try_from(user).unwrap_or_default()).collect(),
 	}
+}
+
+fn library(seed_list: &[(u8, &[u32])], user: usize) -> Library {
+	library_of(
+		seed_list
+			.iter()
+			.map(|&(quality, listener)| seed(quality, listener.iter().map(|&one| (one, 1.0))))
+			.collect(),
+		user,
+	)
+}
+
+fn weighted(seed_list: &[(u8, &[(u32, f32)])], user: usize) -> Library {
+	library_of(
+		seed_list
+			.iter()
+			.map(|&(quality, listener)| seed(quality, listener.iter().copied()))
+			.collect(),
+		user,
+	)
 }
 
 #[test]
@@ -123,7 +117,7 @@ fn the_cohort_comes_back_ordered_by_affinity() {
 	assert!(
 		cohort
 			.windows(2)
-			.all(|pair| pair[0].weight >= pair[1].weight)
+			.all(|pair| matches!(pair, [left, right] if left.weight >= right.weight))
 	);
 }
 
@@ -133,7 +127,7 @@ fn a_listener_who_merely_brushed_a_seed_carries_less_than_one_who_lives_in_it() 
 	let cohort = of(&library, &island(&[0]), SIZE);
 
 	assert_eq!(cohort.first().map(|member| member.user), Some(1));
-	assert!(cohort.len() == 2 && cohort[0].weight > cohort[1].weight);
+	assert!(matches!(cohort.as_slice(), [first, second] if first.weight > second.weight));
 }
 
 #[test]
@@ -210,4 +204,30 @@ fn an_empty_island_has_no_cohort() {
 	let library = library(&[(4, &[0, 1])], 4);
 
 	assert!(of(&library, &island(&[]), SIZE).is_empty());
+}
+
+#[test]
+fn a_listener_the_library_does_not_know_is_ignored() {
+	let library = library(&[(4, &[0, 9])], 4);
+	let cohort = of(&library, &island(&[0]), SIZE);
+
+	assert_eq!(
+		cohort.iter().map(|member| member.user).collect::<Vec<_>>(),
+		vec![0]
+	);
+	assert_eq!(liked_seed(&cohort, 0), Some(1));
+}
+
+#[test]
+fn a_member_the_library_has_no_seed_for_is_ignored() {
+	let library = library(&[(4, &[0, 1])], 4);
+
+	assert_eq!(of(&library, &island(&[0, 5]), SIZE).len(), 2);
+}
+
+#[test]
+fn a_seed_nobody_listened_to_recruits_nobody() {
+	let library = library(&[(4, &[])], 4);
+
+	assert!(of(&library, &island(&[0]), SIZE).is_empty());
 }

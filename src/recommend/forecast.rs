@@ -10,9 +10,6 @@ mod band_test;
 mod calibrate;
 #[cfg(test)]
 mod calibrate_test;
-mod count;
-#[cfg(test)]
-mod count_test;
 mod diversify;
 #[cfg(test)]
 mod diversify_test;

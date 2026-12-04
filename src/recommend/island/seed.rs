@@ -1,13 +1,15 @@
 use std::collections::HashMap;
 
-use miette::IntoDiagnostic;
+use miette::IntoDiagnostic as _;
 
-use crate::declaration::{Entry, Q, Source, value};
+use crate::{
+	declaration::{Entry, Q, Source, value},
+	recommend::count::real,
+};
 
 use super::{
 	super::{attraction, declared},
 	index::Index,
-	real,
 };
 
 pub(super) struct Listener {
@@ -16,56 +18,103 @@ pub(super) struct Listener {
 }
 
 pub(super) struct Seed {
-	pub mbid: Source,
-	pub q: Q,
 	pub listener: Vec<Listener>,
+	pub mbid: Source,
+	pub quality: Q,
+}
+
+pub(super) struct Library {
+	pub declared: Vec<Source>,
+	pub seed: Vec<Seed>,
+	pub user: Vec<i64>,
+}
+
+pub(super) struct Heard {
+	pub mbid: String,
+	pub user: i64,
+	pub weight: f32,
 }
 
 impl Seed {
 	pub(super) fn weight(&self) -> f32 {
-		value::weight(self.q)
+		value::weight(self.quality)
 	}
-}
-
-pub(super) struct Library {
-	pub seed: Vec<Seed>,
-	pub user: Vec<i64>,
-	pub declared: Vec<Source>,
 }
 
 impl Library {
-	pub(super) const fn unsupported(&self) -> usize {
-		self.declared.len() - self.seed.len()
+	pub(super) fn quality(&self) -> f32 {
+		mean_q(self.seed.iter())
 	}
 
-	pub(super) fn q(&self) -> f32 {
-		mean_q(self.seed.iter())
+	pub(super) const fn unsupported(&self) -> usize {
+		self.declared.len().saturating_sub(self.seed.len())
 	}
 }
 
-pub(super) fn mean_q<'s>(seed: impl Iterator<Item = &'s Seed>) -> f32 {
-	let (sum, count) = seed.fold((0.0, 0), |(sum, count), seed| {
-		(sum + f32::from(seed.q), count + 1)
+pub(super) fn mean_q<'seed>(seed: impl Iterator<Item = &'seed Seed>) -> f32 {
+	let (sum, count) = seed.fold((0.0, 0_usize), |(sum, count), one| {
+		(sum + f32::from(one.quality), count.saturating_add(1))
 	});
 
 	if count == 0 {
 		return 0.0;
 	}
 
-	sum / real::of(count)
+	sum / real(count)
 }
 
 pub(super) fn load(entry: &[Entry], index: &Index) -> miette::Result<Library> {
-	declared::table(&index.db, entry)?;
+	declared::table(&index.db, entry)
+		.map_or_else(Err, |()| heard(index))
+		.map(|heard| library(entry, &heard))
+}
 
+pub(super) fn library(entry: &[Entry], heard: &[Heard]) -> Library {
 	let mut listen: HashMap<Source, Vec<Listener>> = HashMap::new();
 	let mut dense: HashMap<i64, u32> = HashMap::new();
 	let mut user = Vec::new();
 
-	let mut statement = index
+	for row in heard {
+		let Ok(mbid) = row.mbid.parse() else {
+			continue;
+		};
+
+		let id = *dense.entry(row.user).or_insert_with(|| {
+			let next = u32::try_from(user.len()).unwrap_or(u32::MAX);
+			user.push(row.user);
+			next
+		});
+
+		listen.entry(mbid).or_default().push(Listener {
+			user: id,
+			weight: row.weight,
+		});
+	}
+
+	Library {
+		declared: entry.iter().map(|each| each.s).collect(),
+		seed: entry
+			.iter()
+			.filter_map(|each| {
+				let mut listener = listen.remove(&each.s)?;
+				listener.sort_unstable_by_key(|one| one.user);
+
+				Some(Seed {
+					listener,
+					mbid: each.s,
+					quality: each.q,
+				})
+			})
+			.collect(),
+		user,
+	}
+}
+
+fn heard(index: &Index) -> miette::Result<Vec<Heard>> {
+	index
 		.db
 		.prepare(&format!(
-			r"
+			"
 select
 	r.mbid::varchar,
 	ul.user_id::bigint,
@@ -77,46 +126,19 @@ semi join declared d on d.mbid::uuid = r.mbid
 ",
 			weight = attraction::WEIGHT
 		))
-		.into_diagnostic()?;
-	let mut row = statement.query([]).into_diagnostic()?;
-
-	while let Some(row) = row.next().into_diagnostic()? {
-		let mbid: String = row.get(0).into_diagnostic()?;
-		let listener: i64 = row.get(1).into_diagnostic()?;
-		let weight: f32 = row.get(2).into_diagnostic()?;
-
-		let Ok(mbid) = mbid.parse() else {
-			continue;
-		};
-
-		let dense = *dense.entry(listener).or_insert_with(|| {
-			user.push(listener);
-			u32::try_from(user.len() - 1).unwrap_or(u32::MAX)
-		});
-
-		listen.entry(mbid).or_default().push(Listener {
-			user: dense,
-			weight,
-		});
-	}
-
-	let seed = entry
-		.iter()
-		.filter_map(|entry| {
-			let mut listen = listen.remove(&entry.s)?;
-			listen.sort_unstable_by_key(|listener| listener.user);
-
-			Some(Seed {
-				mbid: entry.s,
-				q: entry.q,
-				listener: listen,
-			})
+		.into_diagnostic()
+		.map_or_else(Err, |mut statement| {
+			statement
+				.query_map([], |row| {
+					row.get(0).map_or_else(Err, |mbid| {
+						row.get(1).map_or_else(Err, |user| {
+							row.get(2).map(|weight| Heard { mbid, user, weight })
+						})
+					})
+				})
+				.into_diagnostic()
+				.map_or_else(Err, |row| {
+					row.collect::<Result<Vec<_>, _>>().into_diagnostic()
+				})
 		})
-		.collect();
-
-	Ok(Library {
-		seed,
-		user,
-		declared: entry.iter().map(|entry| entry.s).collect(),
-	})
 }

@@ -18,7 +18,7 @@ pub(super) fn narrowed(
 	arg: &IslandArg,
 	request: &Request,
 ) -> miette::Result<Vec<Island>> {
-	let island = if request.asked() {
+	let detected = if request.asked() {
 		partition::requested(library, request)?
 	} else {
 		partition::of(
@@ -28,18 +28,18 @@ pub(super) fn narrowed(
 		)
 	};
 
-	pin(island, arg.island.as_deref())
+	pin(detected, arg.island.as_deref())
 }
 
-fn pin(island: Vec<Island>, name: Option<&str>) -> miette::Result<Vec<Island>> {
-	let Some(name) = name else {
+fn pin(island: Vec<Island>, pinned: Option<&str>) -> miette::Result<Vec<Island>> {
+	let Some(name) = pinned else {
 		return Ok(island);
 	};
 
 	let wanted = name.to_lowercase();
 	let matching: Vec<Island> = island
 		.into_iter()
-		.filter(|island| island.name.contains(&wanted))
+		.filter(|each| each.name.contains(&wanted))
 		.collect();
 
 	if matching.is_empty() {

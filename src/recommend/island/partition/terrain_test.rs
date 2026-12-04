@@ -15,7 +15,7 @@ fn library(listener: &[&[u32]], user: usize) -> Library {
 			.enumerate()
 			.map(|(index, listener)| Seed {
 				mbid: Source::from_bytes([u8::try_from(index).unwrap_or_default(); 16]),
-				q: 3,
+				quality: 3,
 				listener: listener
 					.iter()
 					.map(|user| Listener {
@@ -77,10 +77,12 @@ fn a_member_left_over_still_indexes_the_whole_library() {
 
 	assert!(member(&island).iter().all(|member| *member != 0));
 	assert!(island.iter().all(|island| {
-		island
-			.member
-			.iter()
-			.all(|member| library.seed.get(*member).is_some_and(|seed| seed.q == 3))
+		island.member.iter().all(|member| {
+			library
+				.seed
+				.get(*member)
+				.is_some_and(|seed| seed.quality == 3)
+		})
 	}));
 }
 

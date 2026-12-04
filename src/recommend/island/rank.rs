@@ -1,7 +1,8 @@
+use crate::recommend::count::real;
+
 use super::{
 	cohort::{self, Member},
 	partition::Island,
-	real,
 	seed::Library,
 };
 
@@ -13,23 +14,23 @@ pub(super) fn by_promise(
 	let mut ranked: Vec<(f32, Island, Vec<Member>)> = island
 		.into_iter()
 		.zip(cohort)
-		.map(|(island, cohort)| (promise(&island, cohort.len(), library), island, cohort))
+		.map(|(each, members)| (promise(&each, members.len(), library), each, members))
 		.collect();
 
-	ranked.sort_by(|a, b| b.0.total_cmp(&a.0));
+	ranked.sort_by(|left, right| right.0.total_cmp(&left.0));
 
 	ranked
 		.into_iter()
-		.map(|(_, island, cohort)| (island, cohort))
+		.map(|(_, each, members)| (each, members))
 		.unzip()
 }
 
 pub(super) fn promise(island: &Island, cohort: usize, library: &Library) -> f32 {
-	let support = real::of(cohort);
-	let full_cohort = real::of(cohort::SIZE);
+	let support = real(cohort);
+	let full_cohort = real(cohort::SIZE);
 
 	library
-		.q()
+		.quality()
 		.mul_add(full_cohort, island.q(&library.seed) * support)
 		/ (support + full_cohort)
 }

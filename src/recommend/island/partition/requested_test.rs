@@ -16,7 +16,7 @@ fn library(supported: &[u8], declared: &[u8]) -> Library {
 			.iter()
 			.map(|nibble| Seed {
 				mbid: mbid(*nibble),
-				q: 2,
+				quality: 2,
 				listener: vec![Listener {
 					user: 1,
 					weight: 1.0,

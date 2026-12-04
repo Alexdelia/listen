@@ -1,15 +1,18 @@
+use std::fs;
+
 use console::strip_ansi_codes;
+use serde_json::Value;
 
 use crate::{
 	declaration::Source,
 	recommend::{
-		feed::Feed,
+		feed::Feed as _,
 		island::{
 			score::{Backing, Candidate, Tuning},
-			select::{Island, Stream, stream},
+			select::{Island, Setting, Stream, stream},
+			test_support::{SHOWN_AT, Scratch, clock, island_origin, mute},
 		},
 		log::Log,
-		recommendation::Origin,
 		skip::Skip,
 	},
 };
@@ -54,14 +57,22 @@ fn island(count: usize) -> Vec<Island> {
 		.collect()
 }
 
+fn setting() -> Setting {
+	Setting {
+		ask: false,
+		granularity: 1.0,
+		tuning: TUNING,
+	}
+}
+
 fn quiet(candidate: Vec<Vec<Candidate>>) -> Stream {
 	stream(
 		island(candidate.len()),
 		candidate,
-		false,
-		TUNING,
-		1.0,
+		setting(),
 		Log::Off,
+		clock(),
+		mute(),
 	)
 }
 
@@ -90,7 +101,11 @@ fn no_island_comes_up_twice_in_a_row_while_another_one_still_has_candidates() {
 	let mut stream = quiet(every_island(4));
 	let seen = drain(&mut stream, CYCLE * 2);
 
-	assert!(seen.windows(2).all(|pair| pair[0] != pair[1]), "{seen:?}");
+	assert!(
+		seen.windows(2)
+			.all(|pair| matches!(pair, [left, right] if left != right)),
+		"{seen:?}"
+	);
 }
 
 #[test]
@@ -133,7 +148,7 @@ fn a_drained_stream_stops() {
 fn no_candidate_yields_nothing() {
 	let mut stream = quiet(vec![Vec::new(), Vec::new()]);
 
-	assert_eq!(drain(&mut stream, 3), [] as [u8; 0]);
+	assert_eq!(drain(&mut stream, 3), Vec::<u8>::new());
 }
 
 #[test]
@@ -143,26 +158,29 @@ fn a_single_island_serves_everything_it_has() {
 	assert_eq!(drain(&mut stream, 9).len(), 7);
 }
 
+fn declined_source() -> Source {
+	let mut byte = [1; 16];
+	byte[1] = 0;
+
+	Source::from_bytes(byte)
+}
+
 #[test]
 fn a_declined_candidate_is_neither_served_nor_logged() {
-	let log = std::env::temp_dir().join("declarative_listen_select_declined.jsonl");
-	let _ = std::fs::remove_file(&log);
+	let scratch = Scratch::new("select_declined");
+	let log = scratch.path().join("recommended.jsonl");
 
 	let mut stream = stream(
 		island(1),
 		vec![candidate(1, 2)],
-		false,
-		TUNING,
-		1.0,
+		setting(),
 		Log::File(log.clone()),
+		clock(),
+		mute(),
 	);
 	let mut skip = Skip::default();
-	let declined = Source::from_bytes({
-		let mut byte = [1; 16];
-		byte[1] = 0;
-		byte
-	});
-	skip.fresh(declined);
+	let declined = declined_source();
+	assert!(skip.fresh(declined));
 
 	let mut seen = Vec::new();
 	while let Ok(Some(recommendation)) = stream.next(&skip) {
@@ -172,10 +190,74 @@ fn a_declined_candidate_is_neither_served_nor_logged() {
 	assert_eq!(seen.len(), 1);
 	assert!(!seen.contains(&declined));
 
-	let logged = std::fs::read_to_string(&log).unwrap_or_default();
+	let logged = fs::read_to_string(&log).unwrap_or_default();
 
 	assert!(!logged.contains(&declined.to_string()), "{logged}");
-	let _ = std::fs::remove_file(&log);
+}
+
+#[test]
+fn every_pick_is_logged_with_the_island_the_tuning_and_the_time_the_clock_gave() {
+	let scratch = Scratch::new("select_logged");
+	let log = scratch.path().join("recommended.jsonl");
+	let mut stream = stream(
+		island(1),
+		vec![candidate(1, 1)],
+		Setting {
+			ask: false,
+			granularity: 1.5,
+			tuning: TUNING,
+		},
+		Log::File(log.clone()),
+		clock(),
+		mute(),
+	);
+
+	let picked = stream.next(&Skip::default()).unwrap().unwrap();
+
+	let logged: Value = serde_json::from_str(fs::read_to_string(&log).unwrap().trim()).unwrap();
+
+	assert_eq!(logged["mbid"], picked.mbid.to_string());
+	assert_eq!(logged["island"], "isl0");
+	assert_eq!(logged["member"], 10_u32);
+	assert_eq!(logged["stay"], true);
+	assert_eq!(logged["granularity"], 1.5_f64);
+	assert_eq!(logged["allow_known_artist"], false);
+	assert_eq!(logged["shown_at"], SHOWN_AT);
+}
+
+#[test]
+fn a_log_that_cannot_be_written_fails_the_stream() {
+	let scratch = Scratch::new("select_unwritable");
+	fs::create_dir_all(scratch.path().join("recommended.jsonl")).unwrap();
+	let mut stream = stream(
+		island(1),
+		vec![candidate(1, 1)],
+		setting(),
+		Log::File(scratch.path().join("recommended.jsonl")),
+		clock(),
+		mute(),
+	);
+
+	assert!(stream.next(&Skip::default()).is_err());
+}
+
+#[test]
+fn a_pick_with_no_island_to_name_it_is_left_unnamed() {
+	let mut stream = stream(
+		Vec::new(),
+		vec![candidate(1, 1)],
+		setting(),
+		Log::Off,
+		clock(),
+		mute(),
+	);
+
+	let picked = stream.next(&Skip::default()).unwrap().unwrap();
+
+	let origin = island_origin(&picked.origin);
+
+	assert_eq!(origin["name"], "");
+	assert_eq!(origin["member"], 0_u32);
 }
 
 #[test]
@@ -208,9 +290,11 @@ fn every_pick_says_whether_it_stayed_on_its_island() {
 	let mut stay = Vec::new();
 
 	while let Ok(Some(recommendation)) = stream.next(&Skip::default()) {
-		if let Origin::Island { stay: stayed, .. } = recommendation.origin {
-			stay.push(stayed);
-		}
+		stay.push(
+			island_origin(&recommendation.origin)["stay"]
+				.as_bool()
+				.unwrap(),
+		);
 	}
 
 	assert_eq!(stay, vec![true, false, false]);

@@ -1,6 +1,6 @@
 use crate::declaration::Q;
 
-use super::{actual::actual, count::real};
+use super::{super::count::real, actual::actual};
 
 pub(super) const BAND: usize = 5;
 

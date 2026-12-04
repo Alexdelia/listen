@@ -1,123 +1,44 @@
 use crate::{
-	declaration::Source,
+	args::{GRANULARITY, POPULARITY_DAMP},
 	recommend::island::{
-		cohort::Member,
-		converge::{Found, Round, narrowed},
-		partition::Island,
-		score::Candidate,
+		converge::{Converged, narrowed, of, raise, settled},
+		partition::{self, Island},
+		score::{Backing, Tuning},
+		seed::load,
+		test_support::{crowded, found, island},
 	},
 };
 
-fn island(name: &str, member: &[usize]) -> Island {
-	Island {
-		name: name.to_string(),
-		member: member.to_vec(),
-	}
+const TUNING: Tuning = Tuning {
+	allow_known_artist: false,
+	backing: Backing::Head,
+	damp: POPULARITY_DAMP,
+};
+
+fn converge(served: &[bool]) -> Converged {
+	let local = crowded(served);
+	let library = load(&local.entry, &local.index).unwrap();
+
+	of(
+		&local.index,
+		&library,
+		&partition::terrain(&library),
+		GRANULARITY,
+		TUNING,
+	)
+	.unwrap()
 }
 
-fn cohort(size: usize) -> Vec<Member> {
-	(0..size)
-		.map(|user| Member {
-			user: i64::try_from(user).unwrap_or_default(),
-			weight: 1.0,
-			liked_seed: 1,
-		})
-		.collect()
+fn candidate(converged: &Converged) -> Vec<usize> {
+	converged.found.candidate.iter().map(Vec::len).collect()
 }
 
-fn candidate(count: usize) -> Vec<Candidate> {
-	(0..count)
-		.map(|step| Candidate {
-			mbid: Source::from_bytes([u8::try_from(step).unwrap_or_default(); 16]),
-			score: 1.0,
-			backer: 5,
-			listener: 10,
-			plays: 40,
-		})
-		.collect()
-}
-
-fn found(served: &[usize]) -> Found {
-	Found {
-		island: served
-			.iter()
-			.enumerate()
-			.map(|(step, served)| island(&format!("isl{step}"), &[step, step + *served]))
-			.collect(),
-		cohort: served.iter().map(|served| cohort(served + 1)).collect(),
-		candidate: served.iter().map(|served| candidate(*served)).collect(),
-	}
-}
-
-fn name(found: &Found) -> Vec<&str> {
-	found
-		.island
+fn without(converged: &Converged) -> Vec<Option<usize>> {
+	converged
+		.round
 		.iter()
-		.map(|island| island.name.as_str())
+		.map(|round| round.next_without)
 		.collect()
-}
-
-#[test]
-fn an_island_with_no_candidate_is_barren() {
-	assert_eq!(found(&[3, 0, 2, 0]).barren(), vec![1, 3]);
-}
-
-#[test]
-fn an_island_serving_everything_leaves_nothing_barren() {
-	assert_eq!(found(&[1, 2, 3]).barren(), [] as [usize; 0]);
-}
-
-#[test]
-fn a_barren_island_hands_back_the_seeds_it_held() {
-	let found = found(&[3, 0, 2]);
-
-	assert_eq!(found.seed(&found.barren()), vec![1, 1]);
-}
-
-#[test]
-fn an_island_with_no_candidate_is_dropped_from_the_list() {
-	assert_eq!(name(&found(&[3, 0, 2, 0]).live()), vec!["isl0", "isl2"]);
-}
-
-#[test]
-fn the_cohort_and_the_candidates_travel_with_the_island_they_belong_to() {
-	let live = found(&[3, 0, 2, 0]).live();
-
-	assert_eq!(
-		live.cohort.iter().map(Vec::len).collect::<Vec<_>>(),
-		vec![4, 3]
-	);
-	assert_eq!(
-		live.candidate.iter().map(Vec::len).collect::<Vec<_>>(),
-		vec![3, 2]
-	);
-}
-
-#[test]
-fn a_list_where_every_island_serves_something_is_left_alone() {
-	assert_eq!(
-		name(&found(&[1, 2, 3]).live()),
-		vec!["isl0", "isl1", "isl2"]
-	);
-}
-
-#[test]
-fn a_list_where_no_island_serves_anything_comes_back_empty() {
-	let live = found(&[0, 0]).live();
-
-	assert!(live.island.is_empty());
-	assert!(live.cohort.is_empty());
-	assert!(live.candidate.is_empty());
-}
-
-#[test]
-fn a_round_tells_how_many_candidates_each_island_found() {
-	let round = Round::of(&found(&[0, 3]), None);
-
-	let candidate: Vec<usize> = round.island.iter().map(|glance| glance.candidate).collect();
-
-	assert_eq!(candidate, vec![0, 3]);
-	assert_eq!(round.next_without, None);
 }
 
 #[test]
@@ -127,4 +48,108 @@ fn a_narrowed_run_records_one_round_and_keeps_only_islands_with_candidates() {
 	assert_eq!(converged.round.len(), 1);
 	assert_eq!(converged.round[0].island.len(), 2);
 	assert_eq!(converged.found.island.len(), 1);
+}
+
+#[test]
+fn a_library_without_a_seed_converges_on_nothing_in_one_round() {
+	let converged = converge(&[]);
+
+	assert!(converged.found.island.is_empty());
+	assert_eq!(without(&converged), vec![None]);
+}
+
+#[test]
+fn crowds_that_all_have_a_candidate_converge_in_one_round() {
+	let converged = converge(&[true, true]);
+
+	assert_eq!(candidate(&converged), vec![1, 1]);
+	assert_eq!(without(&converged), vec![None]);
+}
+
+#[test]
+fn a_crowd_with_no_candidate_is_left_out_and_the_others_are_partitioned_again() {
+	let converged = converge(&[false, true]);
+
+	assert_eq!(candidate(&converged), vec![1]);
+	assert_eq!(without(&converged), vec![Some(10), None]);
+}
+
+#[test]
+fn when_every_crowd_is_barren_nothing_is_left_after_one_round() {
+	let converged = converge(&[false]);
+
+	assert!(converged.found.island.is_empty());
+	assert_eq!(without(&converged), vec![None]);
+}
+
+#[test]
+fn islands_without_candidates_are_dropped_once_the_last_round_is_reached() {
+	let converged = converge(&[false, false]);
+
+	assert!(converged.found.island.is_empty());
+	assert_eq!(without(&converged), vec![None]);
+}
+
+#[test]
+fn raised_islands_come_back_ranked_with_their_cohort_and_candidates() {
+	let local = crowded(&[true, false]);
+	let library = load(&local.entry, &local.index).unwrap();
+	let seed: Vec<usize> = (0..10).collect();
+	let other: Vec<usize> = (10..20).collect();
+
+	let found = raise(
+		&local.index,
+		&library,
+		vec![island("barren", &other), island("served", &seed)],
+		TUNING,
+	)
+	.unwrap();
+
+	assert_eq!(found.island.len(), 2);
+	assert_eq!(found.cohort.len(), 2);
+	assert_eq!(found.candidate.len(), 2);
+	assert_eq!(found.candidate.iter().map(Vec::len).sum::<usize>(), 1);
+}
+
+#[test]
+fn an_index_that_cannot_score_candidates_fails_the_run() {
+	let local = crowded(&[true]);
+	let library = load(&local.entry, &local.index).unwrap();
+	local
+		.index
+		.db
+		.execute_batch("drop table recording_artist;")
+		.unwrap();
+
+	let list: Vec<Island> = vec![island("served", &[0])];
+
+	assert!(raise(&local.index, &library, list, TUNING).is_err());
+	assert!(
+		of(
+			&local.index,
+			&library,
+			&partition::terrain(&library),
+			GRANULARITY,
+			TUNING
+		)
+		.is_err()
+	);
+}
+
+#[test]
+fn the_third_round_is_the_last_whatever_is_left() {
+	assert!(settled(2, 1, 0, 100));
+	assert!(!settled(1, 1, 0, 100));
+}
+
+#[test]
+fn barren_islands_holding_no_seed_settle_the_run() {
+	assert!(settled(0, 0, 0, 100));
+	assert!(!settled(0, 1, 0, 100));
+}
+
+#[test]
+fn a_run_stops_once_the_seeds_set_aside_are_all_the_library_has() {
+	assert!(settled(0, 4, 6, 10));
+	assert!(!settled(0, 4, 5, 10));
 }

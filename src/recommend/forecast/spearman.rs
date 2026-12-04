@@ -1,6 +1,6 @@
 use crate::declaration::Q;
 
-use super::count::real;
+use super::super::count::real;
 
 pub(super) fn spearman(point: &[(Q, f32)]) -> f32 {
 	if point.len() < 2 {

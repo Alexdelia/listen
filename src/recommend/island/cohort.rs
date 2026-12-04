@@ -1,60 +1,60 @@
-use super::{partition::Island, real, seed::Library};
+use crate::recommend::count::real;
+
+use super::{partition::Island, seed::Library};
 
 pub(super) const SIZE: usize = 500;
 
 pub(super) struct Member {
+	pub liked_seed: u32,
 	pub user: i64,
 	pub weight: f32,
-	pub liked_seed: u32,
 }
 
 pub(super) fn of(library: &Library, island: &Island, size: usize) -> Vec<Member> {
-	let mut affinity = vec![0.0f32; library.user.len()];
-	let mut liked_seed = vec![0u32; library.user.len()];
-	let total = real::of(library.user.len());
+	let mut affinity = vec![0.0_f32; library.user.len()];
+	let mut liked = vec![0_u32; library.user.len()];
+	let total = real(library.user.len());
 
-	for member in &island.member {
-		let Some(seed) = library.seed.get(*member) else {
-			continue;
-		};
-		if seed.listener.is_empty() {
-			continue;
-		}
-
+	for seed in island
+		.member
+		.iter()
+		.filter_map(|member| library.seed.get(*member))
+		.filter(|seed| !seed.listener.is_empty())
+	{
 		if seed.weight() > 0.0 {
 			for listener in &seed.listener {
-				if let Some(liked_seed) = liked_seed.get_mut(listener.user as usize) {
-					*liked_seed += 1;
+				if let Some(count) = slot(&mut liked, listener.user) {
+					*count = count.saturating_add(1);
 				}
 			}
 		}
 
-		let weight = seed.weight() * (total / real::of(seed.listener.len())).ln();
+		let weight = seed.weight() * (total / real(seed.listener.len())).ln();
 		if weight == 0.0 {
 			continue;
 		}
 
 		for listener in &seed.listener {
-			if let Some(affinity) = affinity.get_mut(listener.user as usize) {
-				*affinity += pull(weight, listener.weight);
+			if let Some(pulled) = slot(&mut affinity, listener.user) {
+				*pulled += pull(weight, listener.weight);
 			}
 		}
 	}
 
-	let mut member: Vec<Member> = affinity
-		.into_iter()
-		.enumerate()
-		.filter(|(_, weight)| *weight > 0.0)
-		.filter_map(|(user, weight)| {
-			Some(Member {
-				user: *library.user.get(user)?,
-				weight,
-				liked_seed: *liked_seed.get(user)?,
-			})
+	let mut member: Vec<Member> = library
+		.user
+		.iter()
+		.zip(affinity)
+		.zip(liked)
+		.filter(|&((_, weight), _)| weight > 0.0)
+		.map(|((user, weight), liked_seed)| Member {
+			liked_seed,
+			user: *user,
+			weight,
 		})
 		.collect();
 
-	member.sort_unstable_by(|a, b| b.weight.total_cmp(&a.weight));
+	member.sort_unstable_by(|left, right| right.weight.total_cmp(&left.weight));
 	member.truncate(size);
 
 	member
@@ -67,4 +67,8 @@ fn pull(seed: f32, listener: f32) -> f32 {
 	}
 
 	seed * listener
+}
+
+fn slot<Value>(list: &mut [Value], user: u32) -> Option<&mut Value> {
+	list.get_mut(usize::try_from(user).unwrap_or(usize::MAX))
 }

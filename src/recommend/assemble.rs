@@ -37,7 +37,13 @@ pub(super) fn built(
 	if selection::island_only(source) {
 		selection::ensure_local_target(source, sort, target)?;
 		let local = mode.open(path)?;
-		let fed = vec![island::feed(&local, arg, mode.log(island::log_path)?)?];
+		let fed = vec![island::feed(
+			&local,
+			arg,
+			mode.log(|| Ok(island::log_path(&listen_cache::root()?)))?,
+			Arc::new(listen_clock::Wall),
+			console::Term::stderr(),
+		)?];
 
 		return Ok(Some(Built {
 			fed,
@@ -52,7 +58,7 @@ pub(super) fn built(
 		if arg.backtest {
 			forecast::backtest(
 				&local,
-				&island::log_path()?,
+				&island::log_path(&listen_cache::root()?),
 				&listen_cache::root()?,
 				&mut listen_terminal::Screen,
 			)?;
@@ -63,7 +69,7 @@ pub(super) fn built(
 			&local,
 			arg,
 			mode.log(|| Ok(forecast::log_path(&listen_cache::root()?)))?,
-			&island::log_path()?,
+			&island::log_path(&listen_cache::root()?),
 			&listen_cache::root()?,
 			Arc::new(listen_clock::Wall),
 		)?];
@@ -104,7 +110,7 @@ fn local_feed(
 	}
 
 	if !local::ready() {
-		island::absent();
+		island::absent(&mut listen_terminal::Complaint)?;
 		return Ok(None);
 	}
 
@@ -112,7 +118,13 @@ fn local_feed(
 	let mut fed = Vec::new();
 
 	if island {
-		fed.push(island::feed(&local, arg, mode.log(island::log_path)?)?);
+		fed.push(island::feed(
+			&local,
+			arg,
+			mode.log(|| Ok(island::log_path(&listen_cache::root()?)))?,
+			Arc::new(listen_clock::Wall),
+			console::Term::stderr(),
+		)?);
 	}
 
 	if forecast {
@@ -120,7 +132,7 @@ fn local_feed(
 			&local,
 			arg,
 			mode.log(|| Ok(forecast::log_path(&listen_cache::root()?)))?,
-			&island::log_path()?,
+			&island::log_path(&listen_cache::root()?),
 			&listen_cache::root()?,
 			Arc::new(listen_clock::Wall),
 		)?);

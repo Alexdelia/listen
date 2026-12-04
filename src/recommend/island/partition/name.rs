@@ -1,8 +1,6 @@
 use std::collections::HashMap;
 
-use crate::format::genre_list::SEPARATOR;
-
-use super::super::real;
+use crate::{format::genre_list::SEPARATOR, recommend::count::real};
 
 pub(super) const TOKEN_IN_NAME: usize = 3;
 const MIN_TOKEN_OCCURRENCE: usize = 2;
@@ -40,8 +38,8 @@ pub(super) fn over_represented(
 		.filter(|(_, count)| *count >= MIN_TOKEN_OCCURRENCE)
 		.filter_map(|(token, count)| {
 			let overall = library.get(token)?;
-			let share = real::of(count) / real::of(size);
-			let base = real::of(*overall) / real::of(tagged);
+			let share = real(count) / real(size);
+			let base = real(*overall) / real(tagged);
 
 			if share < MIN_TOKEN_SHARE {
 				return None;

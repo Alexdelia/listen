@@ -4,6 +4,9 @@ mod attraction;
 mod attraction_test;
 mod collaborative_filtering;
 mod consider;
+mod count;
+#[cfg(test)]
+mod count_test;
 mod declared;
 mod declined;
 mod feed;
