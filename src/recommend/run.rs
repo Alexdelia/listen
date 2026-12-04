@@ -1,5 +1,7 @@
 use std::path::Path;
 
+use async_std::task::block_on;
+
 use super::{
 	assemble::{Built, built},
 	consider,
@@ -12,15 +14,11 @@ use super::{
 	trace,
 };
 
-#[expect(
-	clippy::future_not_send,
-	reason = "the feeds are `Box<dyn Feed>` trait objects, which are not `Send`"
-)]
-pub(crate) async fn run(path: &Path, request: Request<'_>) -> miette::Result<()> {
+pub(crate) fn run(path: &Path, request: Request<'_>) -> miette::Result<()> {
 	selection::ensure_arg(request.source, request.arg)?;
 	let mode = Mode::of(request.trace);
 
-	let Some(Built { fed, local }) = built(path, request, &mode).await? else {
+	let Some(Built { fed, local }) = built(path, request, &mode)? else {
 		return Ok(());
 	};
 
@@ -31,10 +29,10 @@ pub(crate) async fn run(path: &Path, request: Request<'_>) -> miette::Result<()>
 
 	let Mode::Trace { limit } = mode else {
 		for report in &report {
-			report.print();
+			report.print()?;
 		}
 
-		return interact(path, &mut stream, &mut skip).await;
+		return interact(path, &mut stream, &mut skip);
 	};
 
 	let count = skip.count();
@@ -60,16 +58,9 @@ pub(crate) async fn run(path: &Path, request: Request<'_>) -> miette::Result<()>
 	})
 }
 
-#[expect(
-	clippy::future_not_send,
-	reason = "the feeds are `Box<dyn Feed>` trait objects, which are not `Send`"
-)]
-async fn interact(path: &Path, stream: &mut Stream, skip: &mut Skip) -> miette::Result<()> {
+fn interact(path: &Path, stream: &mut Stream, skip: &mut Skip) -> miette::Result<()> {
 	while let Some(shown) = stream.next(skip)? {
-		if consider::consider(path, shown.index, &shown.recommendation)
-			.await?
-			.is_break()
-		{
+		if block_on(consider::consider(path, shown.index, &shown.recommendation))?.is_break() {
 			return Ok(());
 		}
 	}

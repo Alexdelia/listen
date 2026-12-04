@@ -11,14 +11,14 @@ struct Shown {
 }
 
 pub(super) fn of(entry: &[Entry], log: &[PathBuf]) -> miette::Result<Vec<(Source, Q)>> {
-	let mut shown = HashSet::new();
+	let mut seen = HashSet::new();
 
 	for path in log {
 		let Some(content) = text::read(path)? else {
 			continue;
 		};
 
-		shown.extend(
+		seen.extend(
 			content
 				.lines()
 				.filter_map(|line| serde_json::from_str::<Shown>(line).ok())
@@ -28,7 +28,7 @@ pub(super) fn of(entry: &[Entry], log: &[PathBuf]) -> miette::Result<Vec<(Source
 
 	Ok(entry
 		.iter()
-		.filter(|entry| shown.contains(&entry.s))
-		.map(|entry| (entry.s, entry.q))
+		.filter(|declared| seen.contains(&declared.s))
+		.map(|declared| (declared.s, declared.q))
 		.collect())
 }

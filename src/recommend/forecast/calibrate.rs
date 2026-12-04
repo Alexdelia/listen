@@ -2,7 +2,9 @@ use std::fmt::{self, Display};
 
 use serde::Serialize;
 
-use crate::declaration::{Q, value};
+use crate::declaration::Q;
+
+use super::{actual::actual, count::real};
 
 pub(super) const MIN_RATED: usize = 30;
 
@@ -20,6 +22,19 @@ pub(super) enum Calibration {
 }
 
 impl Calibration {
+	pub(super) const fn expected(self, raw: f32) -> f32 {
+		match self {
+			Self::Fitted {
+				intercept,
+				slope,
+				rated: _fitted,
+			} => slope.mul_add(raw, intercept),
+			Self::Uncalibrated {
+				rated: _uncalibrated,
+			} => raw,
+		}
+	}
+
 	pub(super) fn fit(point: &[(Q, f32)]) -> Self {
 		let rated = point.len();
 		if rated < MIN_RATED {
@@ -27,19 +42,23 @@ impl Calibration {
 		}
 
 		let count = real(rated);
-		let mean_raw = point.iter().map(|(_, raw)| raw).sum::<f32>() / count;
-		let mean_actual = point.iter().map(|(q, _)| actual(*q)).sum::<f32>() / count;
+		let mean_raw = point.iter().map(|&(_, raw)| raw).sum::<f32>() / count;
+		let mean_actual = point
+			.iter()
+			.map(|&(quality, _)| actual(quality))
+			.sum::<f32>()
+			/ count;
 
-		let (covariance, variance) =
-			point
-				.iter()
-				.fold((0.0f32, 0.0f32), |(covariance, variance), (q, raw)| {
-					let spread = raw - mean_raw;
-					(
-						spread.mul_add(actual(*q) - mean_actual, covariance),
-						spread.mul_add(spread, variance),
-					)
-				});
+		let (covariance, variance) = point.iter().fold(
+			(0.0_f32, 0.0_f32),
+			|(covariance, variance), &(quality, raw)| {
+				let delta = raw - mean_raw;
+				(
+					delta.mul_add(actual(quality) - mean_actual, covariance),
+					delta.mul_add(delta, variance),
+				)
+			},
+		);
 
 		if variance <= f32::EPSILON {
 			return Self::Uncalibrated { rated };
@@ -56,36 +75,17 @@ impl Calibration {
 			rated,
 		}
 	}
-
-	pub(super) const fn expected(self, raw: f32) -> f32 {
-		match self {
-			Self::Fitted {
-				intercept, slope, ..
-			} => slope.mul_add(raw, intercept),
-			Self::Uncalibrated { .. } => raw,
-		}
-	}
 }
 
 impl Display for Calibration {
 	fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-		match self {
-			Self::Fitted { slope, rated, .. } => {
-				write!(f, "calibrated on {rated} picks, slope {slope:.2}")
-			}
+		match *self {
+			Self::Fitted {
+				intercept: _intercept,
+				slope,
+				rated,
+			} => write!(f, "calibrated on {rated} picks, slope {slope:.2}"),
 			Self::Uncalibrated { rated } => write!(f, "uncalibrated, {rated} rated picks"),
 		}
 	}
-}
-
-pub(super) fn actual(q: Q) -> f32 {
-	f32::from(value::from_q(q))
-}
-
-#[expect(
-	clippy::cast_precision_loss,
-	reason = "a count of rated picks, orders of magnitude below the f32 mantissa"
-)]
-pub(super) const fn real(count: usize) -> f32 {
-	count as f32
 }

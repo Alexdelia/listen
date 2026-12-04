@@ -1,4 +1,7 @@
+use std::io::Write;
+
 use console::style;
+use miette::IntoDiagnostic as _;
 use serde::Serialize;
 
 use crate::{
@@ -17,38 +20,78 @@ use super::{
 
 #[derive(Serialize)]
 pub(in crate::recommend) struct Report {
-	tuning: Tuning,
+	best_rejected: Option<Rejected>,
 	calibration: Calibration,
-	rated: Vec<Rated>,
-	pub(super) candidate: usize,
+	candidate: usize,
 	gate: f32,
-	pub(super) passing: usize,
-	pub(super) pool: usize,
-	pub(super) best_rejected: Option<Rejected>,
-}
-
-#[derive(Serialize)]
-struct Tuning {
-	one_play: f32,
-	diversity: f32,
-	min_support: u32,
-	neutral_prior: f32,
+	passing: usize,
 	pool: usize,
-	allow_known_artist: bool,
+	rated: Vec<Rated>,
+	tuning: Tuning,
 }
 
 #[derive(Serialize)]
 struct Rated {
+	quality: Q,
+	raw: f32,
 	#[serde(flatten)]
 	recording: Labelled,
-	q: Q,
-	raw: f32,
 }
 
 #[derive(Serialize)]
-pub(super) struct Rejected {
-	pub(super) mbid: Source,
+struct Rejected {
 	expected: f32,
+	mbid: Source,
+}
+
+#[derive(Serialize)]
+struct Tuning {
+	allow_known_artist: bool,
+	diversity: f32,
+	min_support: u32,
+	neutral_prior: f32,
+	one_play: f32,
+	pool: usize,
+}
+
+impl Report {
+	pub(in crate::recommend) fn print(&self, out: &mut dyn Write) -> miette::Result<()> {
+		writeln!(out, "{}", self.summary()).into_diagnostic()
+	}
+
+	fn rejected(&self) -> String {
+		self.best_rejected.as_ref().map_or_else(
+			|| format!("{}", style("no candidate at all").yellow()),
+			|best| {
+				format!(
+					"{}{} {expected:.0} {}",
+					style("no candidate reaches q1").yellow(),
+					style(", best").dim(),
+					style(&best.mbid).bold(),
+					expected = best.expected
+				)
+			},
+		)
+	}
+
+	fn summary(&self) -> String {
+		if self.passing == 0 {
+			return self.rejected();
+		}
+
+		format!(
+			"{} {} {} {total} {}",
+			style("forecast").bold(),
+			style(&self.passing).yellow(),
+			style("of").dim(),
+			style(format!(
+				"candidates reach q1 ({calibration})",
+				calibration = self.calibration
+			))
+			.dim(),
+			total = human_readable_number::text(u64::try_from(self.candidate).unwrap_or(u64::MAX))
+		)
+	}
 }
 
 pub(super) fn of(
@@ -59,64 +102,32 @@ pub(super) fn of(
 	passing: usize,
 ) -> Report {
 	Report {
-		tuning: Tuning {
-			one_play: ONE_PLAY,
-			diversity: DIVERSITY,
-			min_support: MIN_SUPPORT,
-			neutral_prior: NEUTRAL_PRIOR,
-			pool: POOL,
-			allow_known_artist,
-		},
+		best_rejected: (passing == 0).then(|| judged.first()).flatten().map(
+			|&(expected, scored)| Rejected {
+				expected,
+				mbid: scored.mbid,
+			},
+		),
 		calibration,
-		rated: point
-			.iter()
-			.map(|point| Rated {
-				recording: Labelled(point.mbid),
-				q: point.q,
-				raw: point.raw,
-			})
-			.collect(),
 		candidate: judged.len(),
 		gate: f32::from(value::NEUTRAL),
 		passing,
 		pool: passing.min(POOL),
-		best_rejected: (passing == 0).then(|| judged.first()).flatten().map(
-			|(expected, scored)| Rejected {
-				mbid: scored.mbid,
-				expected: *expected,
-			},
-		),
-	}
-}
-
-impl Report {
-	pub(in crate::recommend) fn print(&self) {
-		if self.passing > 0 {
-			println!(
-				"{} {} {} {total} {}",
-				style("forecast").bold(),
-				style(&self.passing).yellow(),
-				style("of").dim(),
-				style(format!(
-					"candidates reach q1 ({calibration})",
-					calibration = self.calibration
-				))
-				.dim(),
-				total =
-					human_readable_number::text(u64::try_from(self.candidate).unwrap_or(u64::MAX))
-			);
-			return;
-		}
-
-		match &self.best_rejected {
-			Some(best) => println!(
-				"{}{} {expected:.0} {}",
-				style("no candidate reaches q1").yellow(),
-				style(", best").dim(),
-				style(&best.mbid).bold(),
-				expected = best.expected
-			),
-			None => println!("{}", style("no candidate at all").yellow()),
-		}
+		rated: point
+			.iter()
+			.map(|each| Rated {
+				quality: each.quality,
+				raw: each.raw,
+				recording: Labelled(each.mbid),
+			})
+			.collect(),
+		tuning: Tuning {
+			allow_known_artist,
+			diversity: DIVERSITY,
+			min_support: MIN_SUPPORT,
+			neutral_prior: NEUTRAL_PRIOR,
+			one_play: ONE_PLAY,
+			pool: POOL,
+		},
 	}
 }

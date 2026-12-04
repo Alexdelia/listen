@@ -28,12 +28,18 @@ pub(super) enum Report {
 }
 
 impl Report {
-	pub(super) fn print(&self) {
+	pub(super) fn print(&self) -> miette::Result<()> {
 		match self {
-			Self::Island(report) => report.print(),
-			Self::Forecast(report) => report.print(),
-			Self::ListenCount(report) => report.print(),
-			Self::CollaborativeFiltering { .. } | Self::WeeklyExploration { .. } => {}
+			Self::Island(report) => {
+				report.print();
+				Ok(())
+			}
+			Self::Forecast(report) => report.print(&mut listen_terminal::Screen),
+			Self::ListenCount(report) => {
+				report.print();
+				Ok(())
+			}
+			Self::CollaborativeFiltering { .. } | Self::WeeklyExploration { .. } => Ok(()),
 		}
 	}
 }

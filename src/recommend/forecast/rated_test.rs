@@ -1,22 +1,16 @@
-use std::{fs, path::PathBuf};
+use std::fs;
 
 use crate::{
 	declaration::{Entry, Q, Source},
-	recommend::forecast::rated::of,
+	recommend::forecast::{rated::of, test_support::Scratch},
 };
 
-fn entry(byte: u8, q: Q) -> Entry {
+fn entry(byte: u8, quality: Q) -> Entry {
 	Entry {
 		s: Source::from_bytes([byte; 16]),
-		q,
+		q: quality,
 		playlist: Vec::new(),
 	}
-}
-
-fn log(name: &str, line: &[String]) -> PathBuf {
-	let path = std::env::temp_dir().join(format!("declarative_listen_rated_{name}.jsonl"));
-	let _ = fs::write(&path, line.join("\n"));
-	path
 }
 
 fn shown(byte: u8) -> String {
@@ -28,14 +22,17 @@ fn shown(byte: u8) -> String {
 
 #[test]
 fn a_shown_pick_now_declared_is_rated_at_its_declared_q() {
-	let island = log("island", &[shown(1), shown(2)]);
-	let forecast = log("forecast", &[shown(3)]);
+	let scratch = Scratch::new("rated_shown");
+	let island = scratch.path().join("island.jsonl");
+	let forecast = scratch.path().join("forecast.jsonl");
+	fs::write(&island, [shown(1), shown(2)].join("\n")).unwrap();
+	fs::write(&forecast, shown(3)).unwrap();
 
 	let rated = of(
 		&[entry(1, 3), entry(3, 0), entry(9, 4)],
-		&[island.clone(), forecast.clone()],
+		&[island, forecast],
 	)
-	.unwrap_or_default();
+	.unwrap();
 
 	assert_eq!(
 		rated,
@@ -44,18 +41,25 @@ fn a_shown_pick_now_declared_is_rated_at_its_declared_q() {
 			(Source::from_bytes([3; 16]), 0)
 		]
 	);
-	let _ = fs::remove_file(island);
-	let _ = fs::remove_file(forecast);
 }
 
 #[test]
 fn a_missing_log_or_an_unreadable_line_is_skipped() {
-	let broken = log("broken", &["not json".to_string(), shown(1)]);
-	let missing = std::env::temp_dir().join("declarative_listen_rated_missing.jsonl");
-	let _ = fs::remove_file(&missing);
+	let scratch = Scratch::new("rated_broken");
+	let broken = scratch.path().join("broken.jsonl");
+	fs::write(&broken, ["not json".to_owned(), shown(1)].join("\n")).unwrap();
+	let missing = scratch.path().join("missing.jsonl");
 
-	let rated = of(&[entry(1, 2)], &[broken.clone(), missing]).unwrap_or_default();
+	let rated = of(&[entry(1, 2)], &[broken, missing]).unwrap();
 
 	assert_eq!(rated, vec![(Source::from_bytes([1; 16]), 2)]);
-	let _ = fs::remove_file(broken);
+}
+
+#[test]
+fn a_log_that_cannot_be_read_fails_the_rating() {
+	let scratch = Scratch::new("rated_unreadable");
+
+	let error = of(&[entry(1, 2)], &[scratch.path().to_path_buf()]).unwrap_err();
+
+	assert!(error.to_string().contains("cannot read"), "{error}");
 }

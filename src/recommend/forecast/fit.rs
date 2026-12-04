@@ -1,17 +1,20 @@
+use std::path::Path;
+
 use crate::declaration::{Entry, Q};
 
-use super::{super::island, calibrate::Calibration, log, predict, predict::Point, rated};
+use super::{calibrate::Calibration, log, predict, predict::Point, rated};
 
 pub(super) fn calibrated(
 	db: &duckdb::Connection,
 	entry: &[Entry],
+	island_log: &Path,
+	root: &Path,
 ) -> miette::Result<(Calibration, Vec<Point>)> {
-	let rated = rated::of(entry, &[island::log_path()?, log::path()?])?;
-	let point = predict::rated(db, &rated)?;
-
-	Ok((Calibration::fit(&paired(&point)), point))
+	rated::of(entry, &[island_log.to_path_buf(), log::path(root)])
+		.map_or_else(Err, |rating| predict::rated(db, &rating))
+		.map(|point| (Calibration::fit(&paired(&point)), point))
 }
 
 pub(super) fn paired(point: &[Point]) -> Vec<(Q, f32)> {
-	point.iter().map(|point| (point.q, point.raw)).collect()
+	point.iter().map(|each| (each.quality, each.raw)).collect()
 }

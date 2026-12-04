@@ -1,4 +1,9 @@
-use super::{diversify::Pick, predict::Scored, profile};
+use super::{
+	diversify::Pick,
+	predict::Scored,
+	profile::Profile,
+	shape::{self, Shape},
+};
 
 pub(super) fn picked(
 	db: &duckdb::Connection,
@@ -8,27 +13,28 @@ pub(super) fn picked(
 		return Ok(Vec::new());
 	}
 
-	let pool: Vec<Scored> = judged.iter().map(|(_, scored)| *scored).collect();
-	let mut shape = profile::of(db, &pool)?;
+	let pool: Vec<Scored> = judged.iter().map(|&(_, scored)| scored).collect();
 
-	Ok(judged
-		.into_iter()
-		.map(|(expected, scored)| {
-			let shape = shape
-				.remove(&scored.recording_id)
-				.unwrap_or_else(|| profile::Shape {
-					profile: profile::Profile::default(),
-					near: Vec::new(),
-				});
+	shape::of(db, &pool).map(|mut shape_table| {
+		judged
+			.into_iter()
+			.map(|(expected, scored)| {
+				let shape = shape_table
+					.remove(&scored.recording_id)
+					.unwrap_or_else(|| Shape {
+						near: Vec::new(),
+						profile: Profile::default(),
+					});
 
-			Pick {
-				mbid: scored.mbid,
-				raw: scored.raw,
-				expected,
-				support: scored.support,
-				profile: shape.profile,
-				near: shape.near,
-			}
-		})
-		.collect())
+				Pick {
+					expected,
+					mbid: scored.mbid,
+					near: shape.near,
+					profile: shape.profile,
+					raw: scored.raw,
+					support: scored.support,
+				}
+			})
+			.collect()
+	})
 }

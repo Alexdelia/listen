@@ -10,10 +10,8 @@ pub(super) fn prepare(
 	entry: &[Entry],
 	allow_known_artist: bool,
 ) -> miette::Result<()> {
-	declared::table(db, entry)?;
-	preference::declare(db)?;
-	known_artist::declare(db, allow_known_artist)?;
-	predict::prepare(db)?;
-
-	Ok(())
+	declared::table(db, entry)
+		.map_or_else(Err, |()| preference::declare(db))
+		.map_or_else(Err, |()| known_artist::declare(db, allow_known_artist))
+		.map_or_else(Err, |()| predict::prepare(db))
 }

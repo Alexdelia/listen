@@ -1,13 +1,16 @@
 use crate::{
 	declaration::Q,
-	recommend::forecast::calibrate::{Calibration, MIN_RATED, actual},
+	recommend::forecast::{
+		actual::actual,
+		calibrate::{Calibration, MIN_RATED},
+	},
 };
 
 fn on_line(count: usize, slope: f32, intercept: f32) -> Vec<(Q, f32)> {
 	(0..count)
 		.map(|step| {
-			let q = Q::try_from(step % 5).unwrap_or_default();
-			(q, (actual(q) - intercept) / slope)
+			let quality = Q::try_from(step % 5).unwrap_or_default();
+			(quality, (actual(quality) - intercept) / slope)
 		})
 		.collect()
 }
@@ -50,7 +53,7 @@ fn no_rated_pick_at_all_leaves_it_uncalibrated() {
 fn a_fit_that_falls_with_raw_is_not_trusted() {
 	assert!(matches!(
 		Calibration::fit(&on_line(MIN_RATED, -2.0, 160.0)),
-		Calibration::Uncalibrated { .. }
+		Calibration::Uncalibrated { rated: MIN_RATED }
 	));
 }
 
@@ -62,7 +65,7 @@ fn rated_picks_that_all_share_one_raw_cannot_be_fitted() {
 
 	assert!(matches!(
 		Calibration::fit(&point),
-		Calibration::Uncalibrated { .. }
+		Calibration::Uncalibrated { rated: MIN_RATED }
 	));
 }
 
@@ -71,6 +74,17 @@ fn uncalibrated_expects_the_raw_rating() {
 	let raw = 57.5;
 
 	assert!((Calibration::Uncalibrated { rated: 0 }.expected(raw) - raw).abs() < f32::EPSILON);
+}
+
+#[test]
+fn a_fitted_calibration_expects_the_line_at_the_raw_rating() {
+	let fitted = Calibration::Fitted {
+		intercept: -60.0,
+		slope: 2.0,
+		rated: 40,
+	};
+
+	assert!((fitted.expected(50.0) - 40.0).abs() < 1e-4);
 }
 
 #[test]

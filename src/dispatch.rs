@@ -30,7 +30,7 @@ pub(crate) fn start(args: Args, world: &mut World) -> miette::Result<()> {
 			island,
 			json,
 			limit,
-		}) => block_on(recommend::run(
+		}) => recommend::run(
 			&args.path,
 			recommend::Request {
 				target: target.as_deref(),
@@ -40,7 +40,7 @@ pub(crate) fn start(args: Args, world: &mut World) -> miette::Result<()> {
 				arg: &island,
 				trace: json.then_some(limit),
 			},
-		)),
+		),
 		None => sync::run(&args.path, args.refresh_metadata),
 	}
 }

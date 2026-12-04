@@ -1,4 +1,6 @@
-use std::path::Path;
+use std::{path::Path, sync::Arc};
+
+use async_std::task::block_on;
 
 use crate::args::{IslandArg, RecommendSort, RecommendSource};
 
@@ -19,11 +21,7 @@ pub(super) struct Built {
 	pub local: Option<Local>,
 }
 
-#[expect(
-	clippy::future_not_send,
-	reason = "the feeds are `Box<dyn Feed>` trait objects, which are not `Send`"
-)]
-pub(super) async fn built(
+pub(super) fn built(
 	path: &Path,
 	request: Request<'_>,
 	mode: &Mode,
@@ -52,11 +50,23 @@ pub(super) async fn built(
 		let local = mode.open(path)?;
 
 		if arg.backtest {
-			forecast::backtest(&local)?;
+			forecast::backtest(
+				&local,
+				&island::log_path()?,
+				&listen_cache::root()?,
+				&mut listen_terminal::Screen,
+			)?;
 			return Ok(None);
 		}
 
-		let fed = vec![forecast::feed(&local, arg, mode.log(forecast::log_path)?)?];
+		let fed = vec![forecast::feed(
+			&local,
+			arg,
+			mode.log(|| Ok(forecast::log_path(&listen_cache::root()?)))?,
+			&island::log_path()?,
+			&listen_cache::root()?,
+			Arc::new(listen_clock::Wall),
+		)?];
 
 		return Ok(Some(Built {
 			fed,
@@ -67,7 +77,7 @@ pub(super) async fn built(
 	let target = mode.target(target)?;
 	selection::ensure(source, sort, &target)?;
 
-	let mut fed = remote(&target, source, sort).await?;
+	let mut fed = remote(&target, source, sort)?;
 	let mut local = None;
 
 	if matches!(target, Target::Username(_))
@@ -106,17 +116,20 @@ fn local_feed(
 	}
 
 	if forecast {
-		fed.push(forecast::feed(&local, arg, mode.log(forecast::log_path)?)?);
+		fed.push(forecast::feed(
+			&local,
+			arg,
+			mode.log(|| Ok(forecast::log_path(&listen_cache::root()?)))?,
+			&island::log_path()?,
+			&listen_cache::root()?,
+			Arc::new(listen_clock::Wall),
+		)?);
 	}
 
 	Ok(Some((local, fed)))
 }
 
-#[expect(
-	clippy::future_not_send,
-	reason = "the feeds are `Box<dyn Feed>` trait objects, which are not `Send`"
-)]
-async fn remote(
+fn remote(
 	target: &Target,
 	source: RecommendSource,
 	sort: RecommendSort,
@@ -139,7 +152,7 @@ async fn remote(
 	}
 
 	if let Target::Artist(mbid) = target {
-		fed.push(listen_count::feed(*mbid, sort).await?);
+		fed.push(block_on(listen_count::feed(*mbid, sort))?);
 	}
 
 	Ok(fed)

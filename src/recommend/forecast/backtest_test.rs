@@ -1,52 +1,73 @@
+use console::strip_ansi_codes;
+
 use crate::{
-	declaration::Q,
-	recommend::forecast::backtest::{BAND, Band, band, spearman},
+	recommend::forecast::{backtest::print, calibrate::Calibration},
+	world::test_support::Refusing,
 };
 
-#[test]
-fn a_raw_rating_ordered_like_the_q_correlates_fully() {
-	let point = [(0, 10.0), (1, 20.0), (2, 30.0), (3, 40.0), (4, 50.0)];
+const POINT: [(u8, f32); 5] = [(0, 10.0), (1, 20.0), (2, 30.0), (3, 40.0), (4, 50.0)];
 
-	assert!((spearman(&point) - 1.0).abs() < 1e-6);
+fn printed(calibration: Calibration) -> Vec<String> {
+	let mut out = Vec::new();
+
+	print(&POINT, calibration, &mut out).unwrap();
+
+	strip_ansi_codes(&String::from_utf8(out).unwrap())
+		.lines()
+		.map(str::to_owned)
+		.collect()
 }
 
 #[test]
-fn a_raw_rating_ordered_against_the_q_correlates_negatively() {
-	let point = [(0, 50.0), (1, 40.0), (2, 30.0), (3, 20.0), (4, 10.0)];
+fn the_backtest_opens_with_how_many_picks_it_rates_and_how_they_rank() {
+	let line = printed(Calibration::Uncalibrated { rated: 5 });
 
-	assert!((spearman(&point) + 1.0).abs() < 1e-6);
+	assert_eq!(
+		line.first().map(String::as_str),
+		Some("5 rated picks  spearman 1.00  uncalibrated, 5 rated picks")
+	);
+	assert_eq!(
+		line.get(1).map(String::as_str),
+		Some("band    n  raw  expected  actual   q0  q2+")
+	);
 }
 
 #[test]
-fn tied_q_share_their_rank() {
-	let point = [(0, 10.0), (0, 20.0), (4, 30.0), (4, 40.0)];
+fn the_backtest_prints_one_row_per_band_with_the_expected_rating() {
+	let line = printed(Calibration::Fitted {
+		intercept: 5.0,
+		slope: 2.0,
+		rated: 5,
+	});
 
-	assert!(spearman(&point) > 0.85);
+	assert_eq!(line.len(), 7);
+	assert_eq!(
+		line.get(2).map(String::as_str),
+		Some("   1    1   10        25       5  100%   0%")
+	);
+	assert_eq!(
+		line.get(6).map(String::as_str),
+		Some("   5    1   50       105     100    0% 100%")
+	);
 }
 
 #[test]
-fn too_few_points_correlate_to_nothing() {
-	assert!(spearman(&[(0, 10.0)]).abs() < f32::EPSILON);
-	assert!(spearman(&[]).abs() < f32::EPSILON);
+fn a_backtest_without_a_rated_pick_prints_only_its_two_header_lines() {
+	let mut out = Vec::new();
+
+	print(&[], Calibration::Uncalibrated { rated: 0 }, &mut out).unwrap();
+
+	assert_eq!(String::from_utf8(out).unwrap().lines().count(), 2);
 }
 
 #[test]
-fn rated_picks_split_into_bands_by_raw_rating() {
-	let point: Vec<(Q, f32)> = (0..10u8).map(|step| (step % 5, f32::from(step))).collect();
-
-	let band = band(&point);
-
-	assert_eq!(band.len(), BAND);
-	assert!(band.windows(2).all(|pair| pair[0].raw < pair[1].raw));
-	assert_eq!(band.iter().map(|band| band.count).sum::<usize>(), 10);
-}
-
-#[test]
-fn a_band_counts_its_share_of_q0_and_of_q2_and_above() {
-	let band = band(&[(0, 1.0), (0, 2.0), (2, 3.0), (4, 4.0), (1, 5.0)]);
-	let all: Vec<&Band> = band.iter().collect();
-
-	assert_eq!(all.len(), 5);
-	assert!((all[0].q0 - 1.0).abs() < 1e-6);
-	assert!((all[2].liked - 1.0).abs() < 1e-6);
+fn a_writer_that_refuses_fails_the_backtest() {
+	assert!(
+		print(
+			&POINT,
+			Calibration::Uncalibrated { rated: 5 },
+			&mut Refusing
+		)
+		.is_err()
+	);
 }

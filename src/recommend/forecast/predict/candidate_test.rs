@@ -1,8 +1,8 @@
 use crate::{
 	declaration::{Q, value},
 	recommend::forecast::{
-		predict::{MIN_SUPPORT, NEUTRAL_PRIOR, Scored, candidates, rated},
-		test_support::{self, LOVED, ONCE, fans, mbid},
+		predict::candidate::{MIN_SUPPORT, Scored, candidates},
+		test_support::{LOVED, ONCE, db, fans, mbid, shrunk},
 	},
 };
 
@@ -16,14 +16,8 @@ const SILENT_SEED: u32 = 5;
 fn raw(scored: &[Scored], recording: u32) -> Option<f32> {
 	scored
 		.iter()
-		.find(|scored| scored.mbid == mbid(recording))
-		.map(|scored| scored.raw)
-}
-
-fn shrunk(weight: f32, loving_fan: u16) -> f32 {
-	let mass = f32::from(loving_fan).sqrt();
-
-	weight.mul_add(50.0 * mass / (mass + NEUTRAL_PRIOR), 50.0)
+		.find(|found| found.mbid == mbid(recording))
+		.map(|found| found.raw)
 }
 
 fn served(
@@ -31,7 +25,7 @@ fn served(
 	declared: &[(u32, Q)],
 	shared: &[(u32, u32)],
 ) -> Vec<Scored> {
-	candidates(&test_support::db(&listen.concat(), declared, shared)).unwrap()
+	candidates(&db(&listen.concat(), declared, shared)).unwrap()
 }
 
 #[test]
@@ -172,33 +166,8 @@ fn a_declaration_nobody_in_the_index_plays_changes_nothing() {
 }
 
 #[test]
-fn a_rated_pick_is_judged_without_its_own_declaration() {
-	let db = test_support::db(
-		&[fans(0..5, LIKED_SEED, LOVED), fans(0..5, NEAR_LIKED, LOVED)].concat(),
-		&[(LIKED_SEED, 3), (NEAR_LIKED, 0)],
-		&[],
-	);
+fn an_index_without_its_tables_has_no_candidate_to_offer() {
+	let db = duckdb::Connection::open_in_memory().unwrap();
 
-	let point = rated(&db, &[(mbid(NEAR_LIKED), 0)]).unwrap();
-
-	assert_eq!(point.len(), 1);
-	let judged = point.first().copied().unwrap_or_default();
-	assert_eq!(judged.mbid, mbid(NEAR_LIKED));
-	assert_eq!(judged.q, 0);
-	assert!(
-		(judged.raw - shrunk(value::weight(3), 5)).abs() < 1e-3,
-		"{}",
-		judged.raw
-	);
-}
-
-#[test]
-fn a_rated_pick_nobody_plays_is_left_out_of_the_calibration() {
-	let db = test_support::db(
-		&fans(0..5, LIKED_SEED, LOVED),
-		&[(LIKED_SEED, 3), (SILENT_SEED, 2)],
-		&[],
-	);
-
-	assert!(rated(&db, &[(mbid(SILENT_SEED), 2)]).unwrap().is_empty());
+	assert!(candidates(&db).is_err());
 }

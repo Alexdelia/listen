@@ -1,3 +1,7 @@
+use std::sync::Arc;
+
+use listen_clock::Clock;
+
 use crate::declaration::Source;
 
 use super::{
@@ -9,36 +13,34 @@ use super::{
 		skip::Skip,
 	},
 	log,
-	profile::{Near, Profile},
+	profile::Profile,
+	shape::Near,
 };
 
 pub(super) const DIVERSITY: f32 = 20.0;
 
-pub(in crate::recommend) struct Pick {
-	pub mbid: Source,
-	pub raw: f32,
+pub(super) struct Pick {
 	pub expected: f32,
-	pub support: u32,
-	pub profile: Profile,
+	pub mbid: Source,
 	pub near: Vec<Near>,
+	pub profile: Profile,
+	pub raw: f32,
+	pub support: u32,
 }
 
 pub(super) struct Stream {
-	pick: Vec<Pick>,
-	served: Vec<Profile>,
-	position: usize,
 	allow_known_artist: bool,
+	clock: Arc<dyn Clock>,
 	log: Log,
+	pick: Vec<Pick>,
+	position: usize,
+	served: Vec<Profile>,
 }
 
-pub(super) const fn stream(pick: Vec<Pick>, allow_known_artist: bool, log: Log) -> Stream {
-	Stream {
-		pick,
-		served: Vec::new(),
-		position: 0,
-		allow_known_artist,
-		log,
-	}
+struct Judged {
+	index: usize,
+	redundancy: f32,
+	worth: f32,
 }
 
 impl feed::Feed for Stream {
@@ -50,11 +52,14 @@ impl feed::Feed for Stream {
 		};
 		let pick = self.pick.swap_remove(judged.index);
 
-		self.log
-			.append(&log::Entry::of(&pick, self.allow_known_artist))?;
+		self.log.append(&log::Entry::of(
+			&pick,
+			self.allow_known_artist,
+			self.clock.as_ref(),
+		))?;
 
 		let position = self.position;
-		self.position += 1;
+		self.position = position.saturating_add(1);
 
 		let recommendation = Recommendation {
 			mbid: pick.mbid,
@@ -67,7 +72,7 @@ impl feed::Feed for Stream {
 					.iter()
 					.map(|near| recommendation::Near {
 						recording: Labelled(near.mbid),
-						q: near.q,
+						q: near.quality,
 					})
 					.collect(),
 				position,
@@ -81,12 +86,6 @@ impl feed::Feed for Stream {
 	}
 }
 
-struct Judged {
-	index: usize,
-	worth: f32,
-	redundancy: f32,
-}
-
 impl Stream {
 	fn choose(&self) -> Option<Judged> {
 		self.pick
@@ -97,11 +96,11 @@ impl Stream {
 
 				Judged {
 					index,
-					worth: DIVERSITY.mul_add(-redundancy, pick.expected),
 					redundancy,
+					worth: DIVERSITY.mul_add(-redundancy, pick.expected),
 				}
 			})
-			.max_by(|a, b| a.worth.total_cmp(&b.worth))
+			.max_by(|left, right| left.worth.total_cmp(&right.worth))
 	}
 
 	fn redundancy(&self, pick: &Pick) -> f32 {
@@ -109,5 +108,21 @@ impl Stream {
 			.iter()
 			.map(|served| pick.profile.cosine(served))
 			.fold(0.0, f32::max)
+	}
+}
+
+pub(super) const fn stream(
+	pick: Vec<Pick>,
+	allow_known_artist: bool,
+	log: Log,
+	clock: Arc<dyn Clock>,
+) -> Stream {
+	Stream {
+		allow_known_artist,
+		clock,
+		log,
+		pick,
+		position: 0,
+		served: Vec::new(),
 	}
 }
