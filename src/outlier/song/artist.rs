@@ -14,8 +14,10 @@ impl Artist {
 	fn new(name: &str) -> Self {
 		Self {
 			concat: name.replace(' ', ""),
-			latin: name.chars().any(|c| c.is_ascii_alphabetic()),
-			other: name.chars().any(|c| c.is_alphabetic() && !c.is_ascii()),
+			latin: name.chars().any(|each| each.is_ascii_alphabetic()),
+			other: name
+				.chars()
+				.any(|each| each.is_alphabetic() && !each.is_ascii()),
 		}
 	}
 
@@ -37,19 +39,25 @@ pub(super) fn artists(artist: &str) -> Vec<Artist> {
 	split
 		.split('\n')
 		.map(normalize)
-		.filter(|a| !a.is_empty())
+		.filter(|name| !name.is_empty())
 		.map(|name| Artist::new(&name))
 		.collect()
 }
 
-pub(super) fn compatible(a: &[Artist], b: &[Artist], title: Match) -> bool {
-	if a.is_empty() || b.is_empty() {
+pub(super) fn compatible(first: &[Artist], second: &[Artist], title: Match) -> bool {
+	if first.is_empty() || second.is_empty() {
 		return true;
 	}
 
-	if a.iter().any(|x| b.iter().any(|y| x.same(y))) {
+	if first
+		.iter()
+		.any(|left| second.iter().any(|right| left.same(right)))
+	{
 		return true;
 	}
 
-	title == Match::Exact && !a.iter().any(|x| b.iter().any(|y| x.script_comparable(y)))
+	title == Match::Exact
+		&& !first
+			.iter()
+			.any(|left| second.iter().any(|right| left.script_comparable(right)))
 }

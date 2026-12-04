@@ -2,7 +2,10 @@ use const_format::formatcp;
 
 use crate::{
 	declaration::Source,
-	outlier::age::{SECOND_PER_DAY, parse_log, split_source},
+	outlier::age::{
+		history::{parse_log, split_source},
+		since::SECOND_PER_DAY,
+	},
 };
 
 const AAAA: &str = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
@@ -12,9 +15,23 @@ const OLD: &str = "dddddddd-dddd-dddd-dddd-dddddddddddd";
 const SWAP: &str = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee";
 const BORN: &str = "ffffffff-ffff-ffff-ffff-ffffffffffff";
 
-fn id(mbid: &str) -> Source {
-	mbid.parse().unwrap_or_default()
-}
+const SWAP_LOG: &str = formatcp!(
+	"\
+100000
+diff --git a/listen.ron b/listen.ron
+--- a/listen.ron
++++ b/listen.ron
+@@ -0,0 +1,1 @@
++\t(s: \"{OLD}\", q: 2, playlist: [\"aggressive\"]),
+300000
+diff --git a/listen.ron b/listen.ron
+--- a/listen.ron
++++ b/listen.ron
+@@ -1,1 +1,2 @@
+-\t(s: \"{OLD}\", q: 2, playlist: [\"aggressive\"]),
++\t(s: \"{SWAP}\", q: 2, playlist: [\"aggressive\"]),
++\t(s: \"{BORN}\", q: 2, playlist: []),"
+);
 
 const LOG: &str = formatcp!(
 	"\
@@ -37,11 +54,15 @@ diff --git a/listen.ron b/listen.ron
 +\t(s: \"{CCCC}\", q: 2, playlist: []),"
 );
 
+fn id(mbid: &str) -> Source {
+	mbid.parse().unwrap_or_default()
+}
+
 #[test]
 fn extract_source() {
 	assert_eq!(
 		split_source(formatcp!("\t(s: \"{AAAA}\", q: 4")),
-		Some(("\t(s: \"\", q: 4".to_string(), id(AAAA)))
+		Some(("\t(s: \"\", q: 4".to_owned(), id(AAAA)))
 	);
 }
 
@@ -53,6 +74,11 @@ fn skip_comment() {
 #[test]
 fn skip_invalid_mbid() {
 	assert_eq!(split_source("\t(s: \"not-an-mbid\", q: 4"), None);
+}
+
+#[test]
+fn skip_source_never_closed() {
+	assert_eq!(split_source("\t(s: \"aaaaaaaa-aaaa"), None);
 }
 
 #[test]
@@ -74,24 +100,6 @@ fn uncommenting_counts_as_added() {
 
 	assert_eq!(age.get(&id(CCCC)), Some(&5));
 }
-
-const SWAP_LOG: &str = formatcp!(
-	"\
-100000
-diff --git a/listen.ron b/listen.ron
---- a/listen.ron
-+++ b/listen.ron
-@@ -0,0 +1,1 @@
-+\t(s: \"{OLD}\", q: 2, playlist: [\"aggressive\"]),
-300000
-diff --git a/listen.ron b/listen.ron
---- a/listen.ron
-+++ b/listen.ron
-@@ -1,1 +1,2 @@
--\t(s: \"{OLD}\", q: 2, playlist: [\"aggressive\"]),
-+\t(s: \"{SWAP}\", q: 2, playlist: [\"aggressive\"]),
-+\t(s: \"{BORN}\", q: 2, playlist: []),"
-);
 
 #[test]
 fn source_swap_inherits_first_added_date() {

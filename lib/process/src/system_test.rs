@@ -33,6 +33,14 @@ fn output_holds_what_the_program_printed() {
 }
 
 #[test]
+fn a_child_sees_the_variable_the_caller_set() {
+	let output = System
+		.output(&shell("printf %s \"$LISTEN_PROCESS_PROBE\"").env("LISTEN_PROCESS_PROBE", "seen"))
+		.unwrap();
+	assert_eq!(output.stdout, b"seen");
+}
+
+#[test]
 fn output_applies_a_stream_the_caller_set() {
 	let output = System
 		.output(&shell("printf hi").stdout(Stream::Null))

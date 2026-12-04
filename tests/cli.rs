@@ -32,13 +32,16 @@ mod cli {
 
 	fn run(name: &str, argument: &[&str]) -> Output {
 		let scratch = Scratch::new(name);
-		let call = Call::new(BIN)
+
+		System.output(&call(&scratch, argument)).unwrap()
+	}
+
+	fn call(scratch: &Scratch, argument: &[&str]) -> Call {
+		Call::new(BIN)
 			.argument_list(argument)
 			.dir(&scratch.0)
 			.stdout(Stream::Piped)
-			.stderr(Stream::Piped);
-
-		System.output(&call).unwrap()
+			.stderr(Stream::Piped)
 	}
 
 	#[test]
@@ -72,5 +75,31 @@ mod cli {
 		assert!(!output.status.success());
 		assert_eq!(String::from_utf8(output.stdout).unwrap(), "");
 		assert!(String::from_utf8(output.stderr).unwrap().contains(".env"));
+	}
+
+	#[test]
+	fn outlier_remembers_the_username_in_the_cache_then_stops_at_the_declaration() {
+		let scratch = Scratch::new("outlier");
+		let cache = scratch.0.join("cache");
+
+		let output = System
+			.output(
+				&call(&scratch, &["outlier", "rob"])
+					.env("HOME", &scratch.0)
+					.env("XDG_CACHE_HOME", &cache),
+			)
+			.unwrap();
+
+		assert!(!output.status.success());
+		assert_eq!(String::from_utf8(output.stdout).unwrap(), "");
+		assert!(
+			String::from_utf8(output.stderr)
+				.unwrap()
+				.contains("cannot read listen.ron")
+		);
+		assert_eq!(
+			fs::read_to_string(cache.join("declarative_listen").join("username")).unwrap(),
+			"rob"
+		);
 	}
 }

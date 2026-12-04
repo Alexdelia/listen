@@ -7,6 +7,7 @@ use crate::stream::Stream;
 pub struct Call {
 	argument_list: Vec<OsString>,
 	dir: Option<PathBuf>,
+	env_list: Vec<(OsString, OsString)>,
 	program: OsString,
 	stderr: Option<Stream>,
 	stdin: Option<Stream>,
@@ -53,6 +54,21 @@ impl Call {
 	}
 
 	#[must_use]
+	pub fn env<K, V>(mut self, key: K, value: V) -> Self
+	where
+		K: Into<OsString>,
+		V: Into<OsString>,
+	{
+		self.env_list.push((key.into(), value.into()));
+		self
+	}
+
+	#[must_use]
+	pub fn env_slice(&self) -> &[(OsString, OsString)] {
+		&self.env_list
+	}
+
+	#[must_use]
 	pub fn new<P>(program: P) -> Self
 	where
 		P: Into<OsString>,
@@ -60,6 +76,7 @@ impl Call {
 		Self {
 			argument_list: Vec::new(),
 			dir: None,
+			env_list: Vec::new(),
 			program: program.into(),
 			stderr: None,
 			stdin: None,

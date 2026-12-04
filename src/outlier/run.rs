@@ -1,38 +1,32 @@
 use std::path::Path;
 
-use console::Term;
-use listen_terminal::Screen;
+use crate::{library::recording, meta_brainz::limiter, world::World};
 
-use crate::{declaration::parse, library};
-
-use super::{age, analyze, interactive, listened::listened, meta, render};
+use super::{place::Place, request::Request, session::session};
 
 pub(crate) fn run(
+	world: &mut World,
 	path: &Path,
 	username: Option<&str>,
 	refresh: bool,
 	interactive: bool,
 	api: bool,
 ) -> miette::Result<()> {
-	let username = crate::cache::username::resolve(
-		&crate::cache::root()?,
-		&Term::stderr(),
-		&mut Screen,
-		username,
-	)?;
-
-	let list = parse::parse(path)?;
-	let listened = listened(&username, refresh, api)?;
-	let age = age::days_since_added(path)?;
-	let meta = meta::declared(&list);
-
-	let analysis = analyze::analyze(&list, &listened.count, &age, &meta, &listened.covered);
-
-	if interactive {
-		return interactive::run(&analysis, path, &username);
-	}
-
-	render::render(&analysis, &username, Path::new(library::recording::DIR));
-
-	Ok(())
+	listen_cache::root().map_or_else(Err, |cache| {
+		session(
+			world,
+			&Place {
+				cache: &cache,
+				declaration: path,
+				recording: Path::new(recording::DIR),
+			},
+			&limiter(),
+			Request {
+				api,
+				interactive,
+				refresh,
+				username,
+			},
+		)
+	})
 }

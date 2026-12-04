@@ -1,7 +1,13 @@
+use std::{io::Write, path::Path};
+
 use console::style;
+use miette::IntoDiagnostic as _;
+
+use crate::endpoint::Remote;
 
 use super::{
-	cache, dump,
+	cache,
+	dump::{self, Held},
 	fetch::{self, ListenCount},
 	gap::{self, Covered},
 };
@@ -11,39 +17,73 @@ pub(super) struct Listened {
 	pub covered: Covered,
 }
 
-pub(super) fn listened(username: &str, refresh: bool, api: bool) -> miette::Result<Listened> {
-	if !api && let Some(held) = dump::listen(username, refresh)? {
-		return Ok(Listened {
-			covered: gap::covered(held.ago()?, &held.gap)?,
-			count: held.counted(),
-		});
+pub(super) fn dumped(username: &str, refresh: bool, api: bool) -> miette::Result<Option<Held>> {
+	if api {
+		return Ok(None);
+	}
+
+	dump::listen(username, refresh)
+}
+
+pub(super) fn listened(
+	remote: &Remote<'_>,
+	cache: &Path,
+	out: &mut dyn Write,
+	err: &mut dyn Write,
+	username: &str,
+	refresh: bool,
+	held: Option<&Held>,
+) -> miette::Result<Listened> {
+	if let Some(known) = held {
+		return known
+			.ago()
+			.and_then(|ago| gap::covered(remote.clock, out, err, ago, &known.gap))
+			.map(|covered| Listened {
+				count: known.counted(),
+				covered,
+			});
 	}
 
 	Ok(Listened {
-		count: listen(username, refresh)?,
-		covered: gap::covered(0, &[])?,
+		count: listen(remote, cache, out, err, username, refresh)?,
+		covered: Covered {
+			ago: 0,
+			gap: Vec::new(),
+		},
 	})
 }
 
-fn listen(username: &str, refresh: bool) -> miette::Result<ListenCount> {
-	if !refresh && let Some(cached) = cache::listen::read(username)? {
-		println!(
+fn listen(
+	remote: &Remote<'_>,
+	cache: &Path,
+	out: &mut dyn Write,
+	err: &mut dyn Write,
+	username: &str,
+	refresh: bool,
+) -> miette::Result<ListenCount> {
+	if !refresh && let Some(cached) = cache::listen::read(cache, username)? {
+		writeln!(
+			out,
 			"{} listen stat for {} ({} to update)\n",
 			style("cached").bold().cyan(),
 			style(&username).bold(),
 			style("--refresh").bold()
-		);
+		)
+		.into_diagnostic()?;
+
 		return Ok(cached);
 	}
 
-	let listen = fetch::listen_count(username)?;
-	cache::listen::write(username, &listen)?;
-	println!(
+	let fetched = fetch::listen_count(remote, err, username)?;
+	cache::listen::write(cache, username, &fetched)?;
+	writeln!(
+		out,
 		"{} {count} recording for {}\n",
 		style("fetched").bold().green(),
 		style(&username).bold(),
-		count = listen.len()
-	);
+		count = fetched.len()
+	)
+	.into_diagnostic()?;
 
-	Ok(listen)
+	Ok(fetched)
 }

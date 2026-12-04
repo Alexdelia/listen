@@ -1,20 +1,27 @@
 mod age;
-#[cfg(test)]
-mod age_test;
 mod analyze;
 mod cache;
 mod dump;
 mod fetch;
-mod gap;
 #[cfg(test)]
-mod gap_test;
+mod fetch_test;
+mod gap;
 mod interactive;
 mod listened;
-mod meta;
-mod render;
 #[cfg(test)]
-mod render_test;
+mod listened_test;
+mod meta;
+#[cfg(test)]
+mod meta_test;
+mod place;
+mod render;
+mod request;
 mod run;
+mod session;
+#[cfg(test)]
+mod session_test;
 mod song;
+#[cfg(test)]
+mod test_support;
 
 pub(crate) use run::run;

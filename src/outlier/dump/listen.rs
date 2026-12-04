@@ -21,7 +21,7 @@ pub(in crate::outlier) fn listen(username: &str, refresh: bool) -> miette::Resul
 
 fn held(username: &str, refresh: bool) -> miette::Result<Option<Held>> {
 	let unpacked = own::unpacked(&mut listen_terminal::Complaint, &listen_cache::root()?)?;
-	let cached = cache::dump::read(username)?;
+	let cached = cache::dump::read(&listen_cache::root()?, username)?;
 
 	match kept(cached, unpacked.as_deref(), refresh) {
 		Kept::Cached(held) => Ok(Some(held)),

@@ -30,7 +30,7 @@ pub(super) fn folded(username: &str, held: &mut Held) -> miette::Result<()> {
 		&mut |fold| {
 			absorbed(held, fold);
 
-			cache::dump::write(username, held)
+			cache::dump::write(&cache, username, held)
 		},
 	)
 }

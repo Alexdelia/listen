@@ -78,6 +78,9 @@ fn set_stream(
 fn command(call: &Call) -> Command {
 	let mut command = Command::new(call.program());
 	let _: &mut Command = command.args(call.argument_slice());
+	for each in call.env_slice() {
+		let _: &mut Command = command.env(&each.0, &each.1);
+	}
 	if let Some(dir) = call.dir_path() {
 		let _: &mut Command = command.current_dir(dir);
 	}

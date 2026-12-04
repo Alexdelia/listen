@@ -2,124 +2,124 @@ use crate::outlier::song::{comparable::Song, similarity::Match};
 
 #[test]
 fn join_phrase_still_matches() {
-	let a = Song::new("Somebody That I Used to Know", "Gotye & Kimbra");
-	let b = Song::new("Somebody That I Used to Know", "Gotye feat. Kimbra");
+	let first = Song::new("Somebody That I Used to Know", "Gotye & Kimbra");
+	let second = Song::new("Somebody That I Used to Know", "Gotye feat. Kimbra");
 
-	assert_eq!(a.matches(&b), Some(Match::Exact));
+	assert_eq!(first.matches(&second), Some(Match::Exact));
 }
 
 #[test]
 fn punctuation_and_case_ignored() {
-	let a = Song::new("Do I Wanna Know?", "Arctic Monkeys");
-	let b = Song::new("do i wanna know", "arctic monkeys");
+	let first = Song::new("Do I Wanna Know?", "Arctic Monkeys");
+	let second = Song::new("do i wanna know", "arctic monkeys");
 
-	assert_eq!(a.matches(&b), Some(Match::Exact));
+	assert_eq!(first.matches(&second), Some(Match::Exact));
 }
 
 #[test]
 fn different_title_does_not_match() {
-	let a = Song::new("The Wolf", "SIAMES");
-	let b = Song::new("The Fox", "SIAMES");
+	let first = Song::new("The Wolf", "SIAMES");
+	let second = Song::new("The Fox", "SIAMES");
 
-	assert_eq!(a.matches(&b), None);
+	assert_eq!(first.matches(&second), None);
 }
 
 #[test]
 fn different_artist_does_not_match() {
-	let a = Song::new("Hurt", "Nine Inch Nails");
-	let b = Song::new("Hurt", "Johnny Cash");
+	let first = Song::new("Hurt", "Nine Inch Nails");
+	let second = Song::new("Hurt", "Johnny Cash");
 
-	assert_eq!(a.matches(&b), None);
+	assert_eq!(first.matches(&second), None);
 }
 
 #[test]
 fn empty_title_never_matches() {
-	let a = Song::new("", "Arctic Monkeys");
-	let b = Song::new("", "Arctic Monkeys");
+	let first = Song::new("", "Arctic Monkeys");
+	let second = Song::new("", "Arctic Monkeys");
 
-	assert_eq!(a.matches(&b), None);
+	assert_eq!(first.matches(&second), None);
 }
 
 #[test]
 fn bracket_suffix_matches() {
-	let a = Song::new("Nameless World (official video)", "Skip the Use");
-	let b = Song::new("Nameless World", "Skip the Use");
+	let first = Song::new("Nameless World (official video)", "Skip the Use");
+	let second = Song::new("Nameless World", "Skip the Use");
 
-	assert_eq!(a.matches(&b), Some(Match::Stripped));
-	assert_eq!(b.matches(&a), Some(Match::Stripped));
+	assert_eq!(first.matches(&second), Some(Match::Stripped));
+	assert_eq!(second.matches(&first), Some(Match::Stripped));
 }
 
 #[test]
 fn live_bracket_matches() {
-	let a = Song::new("Angreifer", "Unlucky Morpheus");
-	let b = Song::new(
+	let first = Song::new("Angreifer", "Unlucky Morpheus");
+	let second = Song::new(
 		"Angreifer (LIVE 2022 at Zepp DiverCity)",
 		"Unlucky Morpheus",
 	);
 
-	assert_eq!(a.matches(&b), Some(Match::Stripped));
+	assert_eq!(first.matches(&second), Some(Match::Stripped));
 }
 
 #[test]
 fn bracket_variant_matches_on_both_side() {
-	let a = Song::new("Distortion World (Pokémon Platinum Arrangement)", "mewmore");
-	let b = Song::new("Distortion World (Pokémon Platinum Remix)", "mewmore");
+	let first = Song::new("Distortion World (Pokémon Platinum Arrangement)", "mewmore");
+	let second = Song::new("Distortion World (Pokémon Platinum Remix)", "mewmore");
 
-	assert_eq!(a.matches(&b), Some(Match::Stripped));
+	assert_eq!(first.matches(&second), Some(Match::Stripped));
 }
 
 #[test]
 fn version_suffix_word_matches() {
-	let a = Song::new(
+	let first = Song::new(
 		"Everything will freeze ギターインスト編",
 		"UNDEAD CORPORATION",
 	);
-	let b = Song::new("Everything Will Freeze", "UNDEAD CORPORATION");
+	let second = Song::new("Everything Will Freeze", "UNDEAD CORPORATION");
 
-	assert_eq!(a.matches(&b), Some(Match::Stripped));
+	assert_eq!(first.matches(&second), Some(Match::Stripped));
 }
 
 #[test]
 fn vip_edit_matches() {
-	let a = Song::new("Vitality (VIP edit)", "Mittsies");
-	let b = Song::new("Vitality", "Mittsies");
+	let first = Song::new("Vitality (VIP edit)", "Mittsies");
+	let second = Song::new("Vitality", "Mittsies");
 
-	assert_eq!(a.matches(&b), Some(Match::Stripped));
+	assert_eq!(first.matches(&second), Some(Match::Stripped));
 }
 
 #[test]
 fn remix_bracket_matches_original() {
-	let a = Song::new("Empire of Steel (MASKED remix)", "Essenger feat. Scandroid");
-	let b = Song::new("Empire of Steel", "Essenger & Scandroid");
+	let first = Song::new("Empire of Steel (MASKED remix)", "Essenger feat. Scandroid");
+	let second = Song::new("Empire of Steel", "Essenger & Scandroid");
 
-	assert_eq!(a.matches(&b), Some(Match::Stripped));
+	assert_eq!(first.matches(&second), Some(Match::Stripped));
 }
 
 #[test]
 fn spaceless_artist_matches() {
-	let a = Song::new(
+	let first = Song::new(
 		"Dear You (Higurashi Vocal Drum and Bass Remix)",
 		"DJGenericname",
 	);
-	let b = Song::new("dear you", "dj genericname");
+	let second = Song::new("dear you", "dj genericname");
 
-	assert_eq!(a.matches(&b), Some(Match::Stripped));
+	assert_eq!(first.matches(&second), Some(Match::Stripped));
 }
 
 #[test]
 fn transliterated_artist_is_not_compared_on_exact_title() {
-	let a = Song::new("Stay Alive", "エミリア & 高橋李依");
-	let b = Song::new("Stay Alive", "Emilia");
+	let first = Song::new("Stay Alive", "エミリア & 高橋李依");
+	let second = Song::new("Stay Alive", "Emilia");
 
-	assert_eq!(a.matches(&b), Some(Match::Exact));
+	assert_eq!(first.matches(&second), Some(Match::Exact));
 }
 
 #[test]
 fn transliterated_artist_does_not_reach_through_stripped_title() {
-	let a = Song::new("Bad Apple!! （Tetsuya Komuro Remix）", "小室哲哉 & のみこ");
-	let b = Song::new("Bad Apple!!", "Mini Miku");
+	let first = Song::new("Bad Apple!! （Tetsuya Komuro Remix）", "小室哲哉 & のみこ");
+	let second = Song::new("Bad Apple!!", "Mini Miku");
 
-	assert_eq!(a.matches(&b), None);
+	assert_eq!(first.matches(&second), None);
 }
 
 #[test]
@@ -139,59 +139,68 @@ fn artist_separator_variants_match() {
 
 #[test]
 fn mid_title_bracket_is_part_of_the_title() {
-	let a = Song::new("I (Can't) See You", "Wisp X");
-	let b = Song::new("I See You", "MISSIO");
+	let first = Song::new("I (Can't) See You", "Wisp X");
+	let second = Song::new("I See You", "MISSIO");
 
-	assert_eq!(a.matches(&b), None);
+	assert_eq!(first.matches(&second), None);
 }
 
 #[test]
 fn leading_and_trailing_bracket_are_stripped() {
-	let a = Song::new(
+	let first = Song::new(
 		"[C94] Instrumental Collection Vol.1 [Album XFD]",
 		"Norowareta Night",
 	);
-	let b = Song::new("Instrumental Collection Vol.1", "Norowareta Night");
+	let second = Song::new("Instrumental Collection Vol.1", "Norowareta Night");
 
-	assert_eq!(a.matches(&b), Some(Match::Stripped));
+	assert_eq!(first.matches(&second), Some(Match::Stripped));
 }
 
 #[test]
 fn same_title_different_cover_artist_does_not_match() {
-	let a = Song::new("Bad Apple!!", "Alstroemeria Records");
-	let b = Song::new("Bad Apple!!", "RichaadEB & Cristina Vee");
+	let first = Song::new("Bad Apple!!", "Alstroemeria Records");
+	let second = Song::new("Bad Apple!!", "RichaadEB & Cristina Vee");
 
-	assert_eq!(a.matches(&b), None);
+	assert_eq!(first.matches(&second), None);
 }
 
 #[test]
 fn same_piece_different_performer_does_not_match() {
-	let a = Song::new("Gnossienne no. 1", "Pascal Rogé");
-	let b = Song::new("Gnossienne no. 1", "Otto Tolonen");
+	let first = Song::new("Gnossienne no. 1", "Pascal Rogé");
+	let second = Song::new("Gnossienne no. 1", "Otto Tolonen");
 
-	assert_eq!(a.matches(&b), None);
+	assert_eq!(first.matches(&second), None);
 }
 
 #[test]
 fn sequel_does_not_match() {
-	let a = Song::new("Dreams Pt. II", "Lost Sky feat. Sara Skinner");
-	let b = Song::new("Dreams", "Lost Sky");
+	let first = Song::new("Dreams Pt. II", "Lost Sky feat. Sara Skinner");
+	let second = Song::new("Dreams", "Lost Sky");
 
-	assert_eq!(a.matches(&b), None);
+	assert_eq!(first.matches(&second), None);
 }
 
 #[test]
 fn same_bracket_different_title_does_not_match() {
-	let a = Song::new("Für Elise (Epic Trailer version)", "Hidden Citizens");
-	let b = Song::new("Moonlight Sonata (Epic Trailer version)", "Hidden Citizens");
+	let first = Song::new("Für Elise (Epic Trailer version)", "Hidden Citizens");
+	let second = Song::new("Moonlight Sonata (Epic Trailer version)", "Hidden Citizens");
 
-	assert_eq!(a.matches(&b), None);
+	assert_eq!(first.matches(&second), None);
 }
 
 #[test]
 fn distinct_version_suffix_stays_distinct() {
-	let a = Song::new("Hacking to the Gate", "いとうかなこ");
-	let b = Song::new("Hacking to the Gate -symphonic ver.-", "いとうかなこ");
+	let first = Song::new("Hacking to the Gate", "いとうかなこ");
+	let second = Song::new("Hacking to the Gate -symphonic ver.-", "いとうかなこ");
 
-	assert_eq!(a.matches(&b), None);
+	assert_eq!(first.matches(&second), None);
+}
+
+#[test]
+fn a_song_without_an_artist_matches_on_its_title_alone() {
+	let named = Song::new("Hurt", "Johnny Cash");
+	let anonymous = Song::new("Hurt", "");
+
+	assert_eq!(named.matches(&anonymous), Some(Match::Exact));
+	assert_eq!(anonymous.matches(&named), Some(Match::Exact));
 }

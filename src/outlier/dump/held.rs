@@ -33,7 +33,7 @@ pub(super) struct Carried {
 
 impl Held {
 	pub(crate) fn ago(&self) -> miette::Result<u64> {
-		age::days_since(self.reached_at())
+		age::days_since(&listen_clock::Wall, self.reached_at())
 	}
 
 	pub(super) fn recording(&self) -> usize {

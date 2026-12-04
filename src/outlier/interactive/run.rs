@@ -1,5 +1,7 @@
 use std::path::Path;
 
+use listen_terminal::{Complaint, Screen};
+
 use crate::outlier::{analyze::Analysis, render};
 
 use super::{play::Player, review::review};
@@ -9,9 +11,9 @@ pub(in crate::outlier) fn run(
 	path: &Path,
 	username: &str,
 ) -> miette::Result<()> {
-	render::matched(analysis);
-	render::median(analysis);
-	render::outlier_header(analysis.outlier.len());
+	render::matched(&mut Screen, analysis)?;
+	render::median(&mut Screen, analysis)?;
+	render::outlier_header(&mut Screen, analysis.outlier.len())?;
 
 	if analysis.outlier.is_empty() {
 		println!("none");
@@ -24,7 +26,13 @@ pub(in crate::outlier) fn run(
 		}
 	}
 
-	render::undeclared(&analysis.undeclared, username);
+	render::undeclared(
+		&mut Screen,
+		&mut Complaint,
+		&listen_cache::root()?,
+		&analysis.undeclared,
+		username,
+	)?;
 
 	Ok(())
 }

@@ -21,7 +21,14 @@ pub(crate) fn start(args: Args, world: &mut World) -> miette::Result<()> {
 			refresh,
 			interactive,
 			api,
-		}) => outlier::run(&args.path, username.as_deref(), refresh, interactive, api),
+		}) => outlier::run(
+			world,
+			&args.path,
+			username.as_deref(),
+			refresh,
+			interactive,
+			api,
+		),
 		Some(Command::Recommend {
 			target,
 			unlistened,

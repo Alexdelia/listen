@@ -47,3 +47,18 @@ fn calls_with_the_same_content_are_equal() {
 	assert_eq!(Call::new("a").argument("b"), Call::new("a").argument("b"));
 	assert_ne!(Call::new("a").argument("b"), Call::new("a"));
 }
+
+#[test]
+fn builder_keeps_each_variable_in_the_order_given() {
+	let call = Call::new("true").env("FIRST", "1").env("SECOND", "2");
+	assert_eq!(
+		call.env_slice(),
+		[
+			(OsString::from("FIRST"), OsString::from("1")),
+			(OsString::from("SECOND"), OsString::from("2"))
+		]
+	);
+	let none: [(OsString, OsString); 0] = [];
+	assert_eq!(Call::new("true").env_slice(), none);
+	assert_ne!(Call::new("true").env("A", "1"), Call::new("true"));
+}

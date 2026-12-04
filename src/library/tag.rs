@@ -44,10 +44,6 @@ pub(crate) fn artist(tag: &Tag) -> String {
 	joined(values(tag, ARTIST))
 }
 
-pub(crate) fn title_artist(source: Source) -> Option<(String, String)> {
-	title_artist_in(Path::new(recording::DIR), source)
-}
-
 pub(crate) fn title_artist_in(dir: &Path, source: Source) -> Option<(String, String)> {
 	let tag = sparse::read(&recording::path_in(dir, source), &[TITLE, ARTIST]).ok()?;
 

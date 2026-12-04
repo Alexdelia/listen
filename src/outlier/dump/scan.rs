@@ -50,7 +50,7 @@ pub(super) fn scanned(username: &str, carried: Option<Carried>) -> miette::Resul
 		fold: Some(carried.fold),
 	};
 
-	cache::dump::write(username, &held)?;
+	cache::dump::write(&listen_cache::root()?, username, &held)?;
 
 	Ok(Some(held))
 }

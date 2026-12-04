@@ -1,6 +1,4 @@
-use listen_index::own::Gap;
-
-use crate::outlier::gap::{Covered, Window, covered, seconds};
+use crate::outlier::gap::{Covered, Window};
 
 fn window(from: u64, to: u64) -> Window {
 	Window { from, to }
@@ -57,30 +55,7 @@ fn every_hole_together_is_what_the_count_never_saw() {
 }
 
 #[test]
-fn a_timestamp_is_read_with_or_without_the_offset_it_carries() {
-	assert_eq!(
-		seconds("2026-07-12 00:00:04.001868+00:00"),
-		Some(1_783_814_404)
-	);
-	assert_eq!(seconds("2026-07-12 00:00:04"), Some(1_783_814_404));
-	assert_eq!(seconds("listen"), None);
-}
-
-#[test]
-fn a_window_that_cannot_be_read_leaves_the_others_standing() {
-	let gap = [
-		Gap {
-			from: "listen".to_string(),
-			to: "2026-07-23 00:00:03.690928+00:00".to_string(),
-		},
-		Gap {
-			from: "2026-07-12 00:00:04.001868+00:00".to_string(),
-			to: "2026-07-23 00:00:03.690928+00:00".to_string(),
-		},
-	];
-
-	let covered = covered(0, &gap).unwrap_or_else(|_| unreachable!());
-
-	assert_eq!(covered.gap.len(), 1);
-	assert_eq!(covered.gap[0].days(), 11);
+fn a_window_lasts_the_days_between_its_two_ends() {
+	assert_eq!(window(41, 30).days(), 11);
+	assert_eq!(window(30, 41).days(), 0);
 }

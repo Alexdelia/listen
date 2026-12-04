@@ -33,71 +33,80 @@ const VERSION_MARKER_FRAGMENT: [&str; 7] = [
 ];
 
 pub(super) fn stripped(title: &str) -> String {
-	let mut word = word(&remove_edge_bracket(title));
+	let mut part = word(remove_edge_bracket(title));
+	let marker = part
+		.iter()
+		.rev()
+		.take_while(|each| is_version_marker(each))
+		.count();
 
-	while word.last().is_some_and(|w| is_version_marker(w)) {
-		word.pop();
+	part.truncate(part.len().saturating_sub(marker));
+
+	part.join(" ")
+}
+
+fn remove_edge_bracket(title: &str) -> &str {
+	let mut rest = title.trim();
+
+	while let Some(inner) = without_edge_bracket(rest) {
+		rest = inner.trim();
 	}
 
-	word.join(" ")
+	rest
 }
 
-fn remove_edge_bracket(s: &str) -> String {
-	let mut c: Vec<char> = s.trim().chars().collect();
-
-	loop {
-		if c.last().is_some_and(|l| BRACKET_CLOSE.contains(l)) {
-			let Some(open) = matching_open(&c) else { break };
-			c.truncate(open);
-		} else if c.first().is_some_and(|f| BRACKET_OPEN.contains(f)) {
-			let Some(close) = matching_close(&c) else {
-				break;
-			};
-			c.drain(..=close);
-		} else {
-			break;
-		}
-
-		while c.last().is_some_and(|l| l.is_whitespace()) {
-			c.pop();
-		}
-		while c.first().is_some_and(|f| f.is_whitespace()) {
-			c.remove(0);
-		}
+fn without_edge_bracket(text: &str) -> Option<&str> {
+	if text
+		.chars()
+		.next_back()
+		.is_some_and(|last| BRACKET_CLOSE.contains(&last))
+	{
+		return text.get(..matching_open(text)?);
 	}
 
-	c.into_iter().collect()
-}
-
-fn matching_open(c: &[char]) -> Option<usize> {
-	balanced(c.iter().enumerate().rev(), &BRACKET_CLOSE, &BRACKET_OPEN)
-}
-
-fn matching_close(c: &[char]) -> Option<usize> {
-	balanced(c.iter().enumerate(), &BRACKET_OPEN, &BRACKET_CLOSE)
-}
-
-fn balanced<'c>(
-	char: impl Iterator<Item = (usize, &'c char)>,
-	deeper: &[char],
-	shallower: &[char],
-) -> Option<usize> {
-	let mut depth = 0usize;
-
-	for (i, ch) in char {
-		if deeper.contains(ch) {
-			depth += 1;
-		} else if shallower.contains(ch) {
-			depth -= 1;
-			if depth == 0 {
-				return Some(i);
-			}
-		}
+	if text
+		.chars()
+		.next()
+		.is_some_and(|first| BRACKET_OPEN.contains(&first))
+	{
+		return text.get(matching_close(text)?..);
 	}
 
 	None
 }
 
+fn matching_open(text: &str) -> Option<usize> {
+	balanced(text.char_indices().rev(), &BRACKET_CLOSE, &BRACKET_OPEN).map(|(at, _)| at)
+}
+
+fn matching_close(text: &str) -> Option<usize> {
+	balanced(text.char_indices(), &BRACKET_OPEN, &BRACKET_CLOSE)
+		.map(|(at, closing)| at.saturating_add(closing.len_utf8()))
+}
+
+fn balanced(
+	mut character: impl Iterator<Item = (usize, char)>,
+	deeper: &[char],
+	shallower: &[char],
+) -> Option<(usize, char)> {
+	let mut depth = 0_usize;
+
+	character.find(|&(_, candidate)| {
+		if deeper.contains(&candidate) {
+			depth = depth.saturating_add(1);
+			false
+		} else if shallower.contains(&candidate) {
+			depth = depth.saturating_sub(1);
+			depth == 0
+		} else {
+			false
+		}
+	})
+}
+
 fn is_version_marker(word: &str) -> bool {
-	VERSION_MARKER.contains(&word) || VERSION_MARKER_FRAGMENT.iter().any(|m| word.contains(m))
+	VERSION_MARKER.contains(&word)
+		|| VERSION_MARKER_FRAGMENT
+			.iter()
+			.any(|marker| word.contains(marker))
 }

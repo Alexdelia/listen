@@ -1,5 +1,7 @@
 use std::{ops::ControlFlow, path::Path};
 
+use listen_terminal::Screen;
+
 use crate::{
 	format,
 	library::recording,
@@ -18,7 +20,7 @@ pub(super) fn review(
 	player: &mut Player,
 ) -> miette::Result<ControlFlow<()>> {
 	loop {
-		render::line(record, Path::new(recording::DIR));
+		render::line(&mut Screen, record, Path::new(recording::DIR))?;
 
 		match ask(record)? {
 			Answer::Quit => return Ok(ControlFlow::Break(())),

@@ -1,32 +1,29 @@
 use std::{cmp::Reverse, collections::HashSet};
 
-use serde::Serialize;
-
 use crate::declaration::Source;
 
 use super::super::fetch::ListenCount;
 
-#[derive(Serialize)]
-pub(crate) struct Undeclared {
-	pub mbid: Source,
-	pub listen: u32,
-	pub track: String,
+pub(in crate::outlier) struct Undeclared {
 	pub artist: String,
+	pub listen: u32,
+	pub mbid: Source,
+	pub track: String,
 }
 
 pub(super) fn undeclared(listen: &ListenCount, consumed: &HashSet<&Source>) -> Vec<Undeclared> {
-	let mut undeclared = listen
+	let mut rest = listen
 		.iter()
-		.filter(|(mbid, _)| !consumed.contains(mbid))
-		.map(|(mbid, l)| Undeclared {
+		.filter(|each| !consumed.contains(each.0))
+		.map(|(mbid, heard)| Undeclared {
+			artist: heard.artist.clone(),
+			listen: heard.count,
 			mbid: *mbid,
-			listen: l.count,
-			track: l.track.clone(),
-			artist: l.artist.clone(),
+			track: heard.track.clone(),
 		})
 		.collect::<Vec<_>>();
 
-	undeclared.sort_by_key(|undeclared| Reverse(undeclared.listen));
+	rest.sort_by_key(|each| Reverse(each.listen));
 
-	undeclared
+	rest
 }
