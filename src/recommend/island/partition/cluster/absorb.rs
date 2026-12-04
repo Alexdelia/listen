@@ -3,44 +3,52 @@ use std::{cmp::Reverse, collections::HashMap};
 use super::Similarity;
 
 pub(super) fn small(label: &mut [usize], similarity: &Similarity, min_member: usize) {
-	loop {
-		let mut size: HashMap<usize, usize> = HashMap::new();
-		for community in label.iter() {
-			*size.entry(*community).or_default() += 1;
-		}
-
-		if size.len() <= 1 {
-			return;
-		}
-
-		let Some(smallest) = size
+	while let Some((smallest, largest)) = next_pair(label, min_member) {
+		let member: Vec<usize> = label
 			.iter()
-			.filter(|(_, count)| **count < min_member)
-			.min_by_key(|(community, count)| (**count, **community))
-			.map(|(community, _)| *community)
-		else {
-			return;
-		};
-
-		let member: Vec<usize> = (0..label.len())
-			.filter(|node| label[*node] == smallest)
+			.enumerate()
+			.filter(|&(_, community)| *community == smallest)
+			.map(|(node, _)| node)
 			.collect();
 
-		let mut moved = false;
 		for node in member {
-			let host =
-				nearest(node, label, similarity, smallest).or_else(|| largest(&size, smallest));
+			let host = nearest(node, label, similarity, smallest).unwrap_or(largest);
 
-			if let Some(community) = host {
-				label[node] = community;
-				moved = true;
-			}
-		}
-
-		if !moved {
-			return;
+			label
+				.get_mut(node)
+				.into_iter()
+				.for_each(|slot| *slot = host);
 		}
 	}
+}
+
+fn next_pair(label: &[usize], min_member: usize) -> Option<(usize, usize)> {
+	let census = size(label);
+
+	let smallest = census
+		.iter()
+		.filter(|&(_, count)| *count < min_member)
+		.min_by_key(|&(community, count)| (*count, *community))
+		.map(|(community, _)| *community)?;
+
+	let largest = census
+		.iter()
+		.filter(|&(community, _)| *community != smallest)
+		.max_by_key(|&(community, count)| (*count, Reverse(*community)))
+		.map(|(community, _)| *community)?;
+
+	Some((smallest, largest))
+}
+
+fn size(label: &[usize]) -> HashMap<usize, usize> {
+	let mut size: HashMap<usize, usize> = HashMap::new();
+
+	for community in label {
+		let count = size.entry(*community).or_default();
+		*count = count.saturating_add(1);
+	}
+
+	size
 }
 
 fn nearest(
@@ -57,17 +65,10 @@ fn nearest(
 		}
 
 		let weight = similarity.of(node, peer);
-		if weight > 0.0 && best.is_none_or(|(_, top)| weight > top) {
+		if weight > 0.0_f64 && best.is_none_or(|(_, top)| weight > top) {
 			best = Some((*community, weight));
 		}
 	}
 
 	best.map(|(community, _)| community)
-}
-
-fn largest(size: &HashMap<usize, usize>, smallest: usize) -> Option<usize> {
-	size.iter()
-		.filter(|(community, _)| **community != smallest)
-		.max_by_key(|(community, count)| (**count, Reverse(**community)))
-		.map(|(community, _)| *community)
 }

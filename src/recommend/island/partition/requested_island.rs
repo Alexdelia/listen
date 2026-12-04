@@ -6,5 +6,5 @@ pub(in crate::recommend::island) fn requested(
 ) -> miette::Result<Vec<Island>> {
 	let (name, member) = super::requested::island(library, &read_genre(library), request)?;
 
-	Ok(vec![Island { name, member }])
+	Ok(vec![Island { member, name }])
 }

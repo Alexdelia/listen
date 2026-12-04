@@ -8,10 +8,10 @@ pub(in crate::recommend::island::partition) fn seeded(listener: &[&[u32]]) -> Ve
 	listener
 		.iter()
 		.enumerate()
-		.map(|(index, listener)| Seed {
+		.map(|(index, audience)| Seed {
 			mbid: Source::from_bytes([u8::try_from(index).unwrap_or_default(); 16]),
 			quality: 2,
-			listener: listener
+			listener: audience
 				.iter()
 				.map(|user| Listener {
 					user: *user,
@@ -23,7 +23,7 @@ pub(in crate::recommend::island::partition) fn seeded(listener: &[&[u32]]) -> Ve
 }
 
 pub(super) fn edge(pair: &[(usize, usize)]) -> Vec<(usize, usize, f64)> {
-	pair.iter().map(|(a, b)| (*a, *b, 1.0)).collect()
+	pair.iter().map(|&(from, to)| (from, to, 1.0_f64)).collect()
 }
 
 pub(in crate::recommend::island::partition) fn group(label: &[usize]) -> Vec<Vec<usize>> {

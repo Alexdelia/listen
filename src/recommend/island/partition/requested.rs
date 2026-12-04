@@ -17,20 +17,18 @@ pub(super) fn island(
 
 	for mbid in &request.recording {
 		match library.seed.iter().position(|seed| seed.mbid == *mbid) {
-			Some(index) => {
-				member.insert(index);
-			}
+			Some(index) => member.extend([index]),
 			None if library.declared.contains(mbid) => return Err(unsupported(*mbid)),
 			None => return Err(undeclared(*mbid)),
 		}
 	}
 
-	for token in &request.genre {
-		let token = token.to_lowercase();
+	for asked in &request.genre {
+		let token = asked.to_lowercase();
 		let matched: Vec<usize> = genre
 			.iter()
 			.enumerate()
-			.filter(|(_, genre)| genre.contains(&token))
+			.filter(|&(_, tag)| tag.contains(&token))
 			.map(|(index, _)| index)
 			.collect();
 

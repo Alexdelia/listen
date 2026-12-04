@@ -1,47 +1,46 @@
-use crate::recommend::count::wide;
-
-use super::super::super::seed::Seed;
+use super::{
+	super::super::seed::Seed,
+	audience::{Audience, WORD_BIT},
+};
 
 pub(in crate::recommend::island::partition) struct Similarity {
-	value: Vec<f64>,
-	seed: usize,
+	value: Vec<Vec<f64>>,
 }
 
 impl Similarity {
-	pub(super) fn of(&self, a: usize, b: usize) -> f64 {
-		self.value[a * self.seed + b]
+	pub(super) fn edge(&self, threshold: f64) -> Vec<(usize, usize, f64)> {
+		self.value
+			.iter()
+			.enumerate()
+			.flat_map(|(from, row)| {
+				row.iter()
+					.enumerate()
+					.skip(from.saturating_add(1))
+					.filter(|&(_, weight)| *weight >= threshold)
+					.map(move |(to, weight)| (from, to, *weight))
+			})
+			.collect()
 	}
 
-	pub(super) const fn seed(&self) -> usize {
-		self.seed
+	pub(super) fn of(&self, from: usize, to: usize) -> f64 {
+		self.value
+			.get(from)
+			.and_then(|row| row.get(to))
+			.copied()
+			.unwrap_or_default()
 	}
 
 	pub(in crate::recommend::island::partition) fn restrict(&self, keep: &[usize]) -> Self {
-		let seed = keep.len();
-		let mut value = vec![0.0; seed * seed];
-
-		for (a, from_a) in keep.iter().enumerate() {
-			for (b, from_b) in keep.iter().enumerate() {
-				value[a * seed + b] = self.of(*from_a, *from_b);
-			}
+		Self {
+			value: keep
+				.iter()
+				.map(|from| keep.iter().map(|to| self.of(*from, *to)).collect())
+				.collect(),
 		}
-
-		Self { value, seed }
 	}
 
-	pub(super) fn edge(&self, threshold: f64) -> Vec<(usize, usize, f64)> {
-		let mut edge = Vec::new();
-
-		for a in 0..self.seed {
-			for b in (a + 1)..self.seed {
-				let weight = self.of(a, b);
-				if weight >= threshold {
-					edge.push((a, b, weight));
-				}
-			}
-		}
-
-		edge
+	pub(super) const fn seed(&self) -> usize {
+		self.value.len()
 	}
 }
 
@@ -49,46 +48,26 @@ pub(in crate::recommend::island::partition) fn similarity(
 	seed: &[Seed],
 	user: usize,
 ) -> Similarity {
-	let word = user.div_ceil(u64::BITS as usize).max(1);
-	let mut bit = vec![0u64; seed.len() * word];
+	let word = user.div_ceil(WORD_BIT).max(1);
+	let audience: Vec<Audience> = seed.iter().map(|one| Audience::of(one, word)).collect();
+	let mut value = vec![vec![0.0_f64; audience.len()]; audience.len()];
 
-	for (index, seed) in seed.iter().enumerate() {
-		for listener in &seed.listener {
-			let listener = listener.user as usize;
-			bit[index * word + listener / 64] |= 1 << (listener % 64);
+	for (from, left) in audience.iter().enumerate() {
+		for (to, right) in audience.iter().enumerate().skip(from.saturating_add(1)) {
+			let cosine = left.cosine(right);
+
+			put(&mut value, from, to, cosine);
+			put(&mut value, to, from, cosine);
 		}
 	}
 
-	let mut value = vec![0.0; seed.len() * seed.len()];
+	Similarity { value }
+}
 
-	for a in 0..seed.len() {
-		let size_a = seed[a].listener.len();
-		if size_a == 0 {
-			continue;
-		}
-
-		for b in (a + 1)..seed.len() {
-			let size_b = seed[b].listener.len();
-			if size_b == 0 {
-				continue;
-			}
-
-			let shared: u32 = (0..word)
-				.map(|w| (bit[a * word + w] & bit[b * word + w]).count_ones())
-				.sum();
-			if shared == 0 {
-				continue;
-			}
-
-			let cosine = f64::from(shared) / (wide(size_a) * wide(size_b)).sqrt();
-
-			value[a * seed.len() + b] = cosine;
-			value[b * seed.len() + a] = cosine;
-		}
-	}
-
-	Similarity {
-		value,
-		seed: seed.len(),
-	}
+fn put(value: &mut [Vec<f64>], from: usize, to: usize, weight: f64) {
+	value
+		.get_mut(from)
+		.and_then(|row| row.get_mut(to))
+		.into_iter()
+		.for_each(|cell| *cell = weight);
 }

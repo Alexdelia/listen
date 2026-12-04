@@ -1,8 +1,8 @@
 use crate::declaration::Source;
 
 pub(in crate::recommend::island) struct Request {
-	pub recording: Vec<Source>,
 	pub genre: Vec<String>,
+	pub recording: Vec<Source>,
 }
 
 impl Request {

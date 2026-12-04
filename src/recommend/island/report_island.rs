@@ -39,7 +39,7 @@ impl Island {
 			cohort: Cohort::of(member),
 			name: island.name.clone(),
 			promise: rank::promise(island, member.len(), library),
-			quality: island.q(&library.seed),
+			quality: island.quality(&library.seed),
 			seed: island
 				.member
 				.iter()

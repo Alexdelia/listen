@@ -1,4 +1,4 @@
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 use super::{super::seed::Library, cluster, island::Island, library_genre::read_genre, name};
 
@@ -33,19 +33,18 @@ pub(in crate::recommend::island) fn of(
 		MIN_MEMBER,
 	);
 
-	let detected = label.iter().copied().max().map_or(0, |label| label + 1);
-
-	let mut member: Vec<Vec<usize>> = vec![Vec::new(); detected];
-	for (node, label) in label.iter().enumerate() {
-		if let Some(seed) = kept.get(node) {
-			member[*label].push(*seed);
-		}
+	let mut group: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+	for (community, seed) in label.into_iter().zip(kept) {
+		group.entry(community).or_default().push(seed);
 	}
-	member.retain(|member| !member.is_empty());
+	let member: Vec<Vec<usize>> = group.into_values().collect();
 
 	name::name(&terrain.genre, &member)
 		.into_iter()
 		.zip(member)
-		.map(|(name, member)| Island { name, member })
+		.map(|(name, found)| Island {
+			name,
+			member: found,
+		})
 		.collect()
 }

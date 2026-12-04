@@ -1,6 +1,9 @@
 mod absorb;
 #[cfg(test)]
 mod absorb_test;
+mod audience;
+#[cfg(test)]
+mod audience_test;
 mod detect;
 #[cfg(test)]
 mod detect_test;

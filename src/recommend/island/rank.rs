@@ -31,6 +31,6 @@ pub(super) fn promise(island: &Island, cohort: usize, library: &Library) -> f32 
 
 	library
 		.quality()
-		.mul_add(full_cohort, island.q(&library.seed) * support)
+		.mul_add(full_cohort, island.quality(&library.seed) * support)
 		/ (support + full_cohort)
 }

@@ -1,15 +1,24 @@
-use id3::{Tag, TagLike};
+use std::path::Path;
 
-use crate::{declaration::Source, library};
+use id3::{Tag, TagLike as _};
+
+use crate::{declaration::Source, library::recording};
 
 const PLACEHOLDER: [&str; 4] = ["music", "other", "misc", "unknown"];
 const ATTRIBUTE: char = ':';
 
-pub(super) fn read(mbid: Source) -> Vec<String> {
-	let Ok(tag) = Tag::read_from_path(library::recording::path(mbid)) else {
-		return Vec::new();
-	};
+pub(super) fn read(directory: &Path, mbid: Source) -> Vec<String> {
+	Tag::read_from_path(
+		directory
+			.join(mbid.to_string())
+			.with_extension(recording::EXT),
+	)
+	.ok()
+	.as_ref()
+	.map_or_default(genre_of)
+}
 
+pub(super) fn genre_of(tag: &Tag) -> Vec<String> {
 	tag.genres_parsed()
 		.iter()
 		.map(|genre| genre.trim().to_lowercase())

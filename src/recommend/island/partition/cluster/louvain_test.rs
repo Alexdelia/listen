@@ -64,3 +64,46 @@ fn a_higher_resolution_splits_at_least_as_much() {
 
 	assert!(fine >= coarse, "coarse {coarse} fine {fine}");
 }
+
+#[test]
+fn a_heavy_pair_stays_together_across_a_light_edge() {
+	let label = of(4, &[(0, 1, 5.0_f64), (2, 3, 5.0_f64), (1, 2, 0.1_f64)], 1.0);
+
+	assert_eq!(group(&label), vec![vec![0, 1], vec![2, 3]]);
+}
+
+#[test]
+fn a_self_loop_weighs_on_its_own_node() {
+	let label = of(3, &[(0, 0, 3.0_f64), (0, 1, 1.0_f64), (2, 2, 1.0_f64)], 1.0);
+
+	assert_eq!(group(&label), vec![vec![0, 1], vec![2]]);
+}
+
+#[test]
+fn a_chain_of_cliques_merges_level_after_level() {
+	let pair = edge(&[
+		(0, 1),
+		(1, 2),
+		(0, 2),
+		(3, 4),
+		(4, 5),
+		(3, 5),
+		(6, 7),
+		(7, 8),
+		(6, 8),
+	]);
+
+	assert_eq!(
+		group(&of(9, &pair, 1.0)),
+		vec![vec![0, 1, 2], vec![3, 4, 5], vec![6, 7, 8]]
+	);
+}
+
+#[test]
+fn equal_gains_split_a_square_the_same_way_on_every_run() {
+	let square = edge(&[(0, 1), (1, 2), (2, 3), (3, 0)]);
+
+	for _ in 0..32_u8 {
+		assert_eq!(of(4, &square, 1.0), vec![0, 0, 1, 1]);
+	}
+}

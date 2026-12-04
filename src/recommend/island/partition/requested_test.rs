@@ -28,17 +28,16 @@ fn library(supported: &[u8], declared: &[u8]) -> Library {
 	}
 }
 
-fn genre(token: &[&[&str]]) -> Vec<Vec<String>> {
-	token
-		.iter()
-		.map(|token| token.iter().map(|token| (*token).to_string()).collect())
+fn genre(row: &[&[&str]]) -> Vec<Vec<String>> {
+	row.iter()
+		.map(|tag_list| tag_list.iter().map(|tag| (*tag).to_owned()).collect())
 		.collect()
 }
 
 fn request(recording: &[u8], genre: &[&str]) -> Request {
 	Request {
 		recording: recording.iter().map(|nibble| mbid(*nibble)).collect(),
-		genre: genre.iter().map(|genre| (*genre).to_string()).collect(),
+		genre: genre.iter().map(|token| (*token).to_owned()).collect(),
 	}
 }
 
@@ -87,8 +86,7 @@ fn an_undeclared_seed_is_refused_and_says_so() {
 	let library = library(&[1], &[1]);
 	let said = island(&library, &genre(&[&[]]), &request(&[9], &[]))
 		.err()
-		.map(|e| format!("{e:?}"))
-		.unwrap_or_default();
+		.map_or_default(|error| format!("{error:?}"));
 
 	assert!(said.contains("not declared"), "{said}");
 }
@@ -98,8 +96,7 @@ fn a_declared_seed_nobody_listens_to_is_refused_separately() {
 	let library = library(&[1], &[1, 7]);
 	let said = island(&library, &genre(&[&[]]), &request(&[7], &[]))
 		.err()
-		.map(|e| format!("{e:?}"))
-		.unwrap_or_default();
+		.map_or_default(|error| format!("{error:?}"));
 
 	assert!(said.contains("no listener"), "{said}");
 }
@@ -109,8 +106,7 @@ fn an_unknown_genre_is_refused() {
 	let library = library(&[1], &[1]);
 	let said = island(&library, &genre(&[&["pop"]]), &request(&[], &["touhou"]))
 		.err()
-		.map(|e| format!("{e:?}"))
-		.unwrap_or_default();
+		.map_or_default(|error| format!("{error:?}"));
 
 	assert!(said.contains("touhou"), "{said}");
 }
