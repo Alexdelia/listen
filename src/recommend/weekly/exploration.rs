@@ -1,7 +1,7 @@
 use std::cmp::Reverse;
 
 use chrono::NaiveDate;
-use miette::{IntoDiagnostic, WrapErr};
+use miette::{IntoDiagnostic as _, WrapErr as _};
 
 use crate::declaration::Source;
 

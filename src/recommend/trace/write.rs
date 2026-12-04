@@ -1,13 +1,14 @@
-use std::io::{self, Write};
+use std::io::Write;
 
-use miette::IntoDiagnostic;
+use miette::IntoDiagnostic as _;
 
 use super::Document;
 
-pub(in crate::recommend) fn write(document: &Document<'_>) -> miette::Result<()> {
-	let mut stdout = io::stdout().lock();
-	serde_json::to_writer_pretty(&mut stdout, document).into_diagnostic()?;
-	writeln!(stdout).into_diagnostic()?;
-
-	Ok(())
+pub(in crate::recommend) fn write(
+	document: &Document<'_>,
+	out: &mut dyn Write,
+) -> miette::Result<()> {
+	serde_json::to_string_pretty(document)
+		.into_diagnostic()
+		.map_or_else(Err, |text| writeln!(out, "{text}").into_diagnostic())
 }

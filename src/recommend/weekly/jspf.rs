@@ -14,8 +14,8 @@ pub(super) struct Wrapper {
 #[derive(Deserialize)]
 pub(super) struct Playlist {
 	pub date: DateTime<Utc>,
+	pub extension: Extension,
 	pub identifier: String,
-	extension: Extension,
 	#[serde(default)]
 	pub track: Vec<Track>,
 }
@@ -38,7 +38,7 @@ impl Playlist {
 }
 
 #[derive(Default, Deserialize)]
-struct Extension {
+pub(super) struct Extension {
 	#[serde(default, rename = "https://musicbrainz.org/doc/jspf#playlist")]
 	playlist: PlaylistExtension,
 }

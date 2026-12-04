@@ -2,7 +2,11 @@ use std::{path::Path, sync::Arc};
 
 use async_std::task::block_on;
 
-use crate::args::{IslandArg, RecommendSort, RecommendSource};
+use crate::{
+	args::{IslandArg, RecommendSort, RecommendSource},
+	endpoint::{Endpoint, Remote},
+	meta_brainz::limiter,
+};
 
 use super::{
 	collaborative_filtering,
@@ -147,15 +151,31 @@ fn remote(
 	sort: RecommendSort,
 ) -> miette::Result<Vec<Fed>> {
 	let mut fed = Vec::new();
+	let endpoint = Endpoint::real();
+	let limiter = limiter();
+	let remote = Remote {
+		agent: listen_agent::status_kept(),
+		clock: &listen_clock::Wall,
+		endpoint: &endpoint,
+		limiter: &limiter,
+	};
 
 	if let Target::Username(username) = target {
-		if let Some(weekly) = weekly::feed(username, source)? {
+		if let Some(weekly) =
+			weekly::feed(username, source, &remote, &mut listen_terminal::Complaint)?
+		{
 			fed.push(weekly);
 		}
 
 		if selection::collaborative_filtering(source) {
 			fed.push(Fed {
-				feed: Box::new(collaborative_filtering::feed(username.clone())),
+				feed: Box::new(collaborative_filtering::feed(
+					username.clone(),
+					listen_agent::status_kept().clone(),
+					Arc::new(listen_clock::Wall),
+					Endpoint::real(),
+					limiter.clone(),
+				)),
 				report: feed::Report::CollaborativeFiltering {
 					username: username.clone(),
 				},
@@ -164,7 +184,12 @@ fn remote(
 	}
 
 	if let Target::Artist(mbid) = target {
-		fed.push(block_on(listen_count::feed(*mbid, sort))?);
+		fed.push(block_on(listen_count::feed(
+			*mbid,
+			sort,
+			&remote,
+			listen_agent::shared(),
+		))?);
 	}
 
 	Ok(fed)

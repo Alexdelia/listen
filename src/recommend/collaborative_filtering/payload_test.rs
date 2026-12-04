@@ -1,7 +1,4 @@
-use crate::recommend::{
-	collaborative_filtering::payload::{Page, page},
-	recommendation::Origin,
-};
+use crate::recommend::collaborative_filtering::payload::{Page, page};
 
 const BODY: &str = r#"{
 		"payload": {
@@ -39,13 +36,20 @@ fn positions(page: &Page) -> Vec<usize> {
 fn the_offset_carries_over_into_the_position() {
 	let page = page(BODY, 50);
 
-	assert!(page.is_ok());
-	assert_eq!(positions(&page.unwrap_or_else(|_| empty())), vec![50, 51]);
+	assert_eq!(positions(&page.unwrap()), vec![50, 51]);
+}
+
+#[test]
+fn a_body_that_is_not_json_is_an_error() {
+	assert_eq!(
+		page("not json", 0).err().map(|error| error.to_string()),
+		Some("failed to parse recommendation".to_owned())
+	);
 }
 
 #[test]
 fn the_count_and_the_total_come_from_the_payload() {
-	let page = page(BODY, 0).unwrap_or_else(|_| empty());
+	let page = page(BODY, 0).unwrap();
 
 	assert_eq!(page.fetched, 2);
 	assert_eq!(page.total, 1234);
@@ -53,29 +57,17 @@ fn the_count_and_the_total_come_from_the_payload() {
 
 #[test]
 fn every_recording_keeps_its_score_and_last_listen() {
-	let page = page(BODY, 0).unwrap_or_else(|_| empty());
+	let page = page(BODY, 0).unwrap();
+	let origin = |position: usize| {
+		serde_json::to_value(&page.recommendation[position].origin)
+			.unwrap()
+			.get("collaborative_filtering")
+			.cloned()
+			.unwrap_or_default()
+	};
 
-	assert!(matches!(
-		page.recommendation.first().map(|r| &r.origin),
-		Some(Origin::CollaborativeFiltering {
-			score,
-			latest_listened_at: Some(_),
-			..
-		}) if (score - 8.5).abs() < f32::EPSILON
-	));
-	assert!(matches!(
-		page.recommendation.get(1).map(|r| &r.origin),
-		Some(Origin::CollaborativeFiltering {
-			latest_listened_at: None,
-			..
-		})
-	));
-}
-
-fn empty() -> Page {
-	Page {
-		recommendation: Vec::new(),
-		fetched: 0,
-		total: 0,
-	}
+	assert_eq!(origin(0)["score"], 8.5_f32);
+	assert_eq!(origin(0)["latest_listened_at"], "2026-07-01T10:00:00Z");
+	assert_eq!(origin(1)["score"], 7.25_f32);
+	assert!(origin(1)["latest_listened_at"].is_null());
 }

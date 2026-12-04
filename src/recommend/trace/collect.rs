@@ -6,12 +6,12 @@ use super::super::{recommendation::Recommendation, skip::Skip, stream::Stream};
 
 #[derive(Serialize)]
 pub(in crate::recommend) struct Pick {
-	pub index: usize,
-	pub turn: usize,
 	#[serde(skip_serializing_if = "Vec::is_empty")]
 	pub artist: Vec<Source>,
+	pub index: usize,
 	#[serde(flatten)]
 	pub recommendation: Recommendation,
+	pub turn: usize,
 }
 
 pub(in crate::recommend) fn collect(
@@ -27,10 +27,10 @@ pub(in crate::recommend) fn collect(
 		};
 
 		pick.push(Pick {
-			index: shown.index,
-			turn: shown.turn,
 			artist: Vec::new(),
+			index: shown.index,
 			recommendation: shown.recommendation,
+			turn: shown.turn,
 		});
 	}
 

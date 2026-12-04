@@ -5,7 +5,7 @@ use crate::{
 
 fn report(sort: RecommendSort, recording: usize, dated: usize, ranked: usize) -> Report {
 	Report {
-		artist: "Mili".to_string(),
+		artist: "Mili".to_owned(),
 		sort,
 		recording,
 		dated,

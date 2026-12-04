@@ -11,10 +11,10 @@ use crate::{
 use super::{catalogue::Catalogue, payload::Popularity};
 
 struct Listened {
-	mbid: Source,
 	listen: u64,
-	user: u64,
+	mbid: Source,
 	released: Option<NaiveDate>,
+	user: u64,
 }
 
 pub(super) fn rank(
@@ -31,17 +31,17 @@ pub(super) fn rank(
 		.recording
 		.iter()
 		.map(|mbid| {
-			let found = count.get(mbid);
+			let counted = count.get(mbid);
 
 			Listened {
+				listen: counted
+					.and_then(|entry| entry.total_listen_count)
+					.unwrap_or_default(),
 				mbid: *mbid,
-				listen: found
-					.and_then(|found| found.total_listen_count)
-					.unwrap_or_default(),
-				user: found
-					.and_then(|found| found.total_user_count)
-					.unwrap_or_default(),
 				released: catalogue.released.get(mbid).copied(),
+				user: counted
+					.and_then(|entry| entry.total_user_count)
+					.unwrap_or_default(),
 			}
 		})
 		.collect::<Vec<_>>();
@@ -61,9 +61,9 @@ pub(super) fn rank(
 			mbid: entry.mbid,
 			origin: Origin::ListenCount {
 				listen: entry.listen,
-				user: entry.user,
-				released: entry.released,
 				position,
+				released: entry.released,
+				user: entry.user,
 			},
 		})
 		.collect()

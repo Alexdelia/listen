@@ -1,5 +1,5 @@
 use chrono::NaiveDate;
-use miette::{IntoDiagnostic, WrapErr};
+use miette::{IntoDiagnostic as _, WrapErr as _};
 
 use crate::recommend::recommendation::{Origin, Recommendation};
 

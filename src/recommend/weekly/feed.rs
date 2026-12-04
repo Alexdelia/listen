@@ -1,8 +1,10 @@
+use std::io::Write;
+
 use chrono::NaiveDate;
 use console::style;
-use miette::miette;
+use miette::{IntoDiagnostic as _, miette};
 
-use crate::args::RecommendSource;
+use crate::{args::RecommendSource, endpoint::Remote};
 
 use super::{
 	super::{
@@ -19,29 +21,31 @@ use super::{
 pub(in crate::recommend) fn feed(
 	username: &str,
 	source: RecommendSource,
+	remote: &Remote<'_>,
+	err: &mut dyn Write,
 ) -> miette::Result<Option<Fed>> {
 	if !selection::weekly(source) {
 		return Ok(None);
 	}
 
-	let fetched = fetch::created_for(username).and_then(|body| explorations(&body));
-	let Some(found) = tolerated(source, fetched)? else {
+	let listed = fetch::created_for(remote, username).and_then(|body| explorations(&body));
+	let Some(found) = tolerated(source, listed, err)? else {
 		return Ok(None);
 	};
 
 	let chosen = choose(&found, source);
 	if chosen.is_empty() {
-		return missing(username, source);
+		return missing(username, source, err);
 	}
 
 	let week: Vec<NaiveDate> = chosen.iter().map(|exploration| exploration.week).collect();
 
 	let mut recommendation = Vec::new();
 	for exploration in chosen {
-		let fetched =
-			fetch::playlist(exploration.mbid).and_then(|body| tracks(&body, exploration.week));
+		let read = fetch::playlist(remote, exploration.mbid)
+			.and_then(|body| tracks(&body, exploration.week));
 
-		if let Some(track) = tolerated(source, fetched)? {
+		if let Some(track) = tolerated(source, read, err)? {
 			recommendation.extend(track);
 		}
 	}
@@ -49,30 +53,42 @@ pub(in crate::recommend) fn feed(
 	Ok(Some(Fed {
 		feed: Box::new(Queue::new(recommendation)),
 		report: feed::Report::WeeklyExploration {
-			username: username.to_string(),
+			username: username.to_owned(),
 			week,
 		},
 	}))
 }
 
-fn tolerated<T>(source: RecommendSource, fetched: miette::Result<T>) -> miette::Result<Option<T>> {
+fn tolerated<T>(
+	source: RecommendSource,
+	fetched: miette::Result<T>,
+	err: &mut dyn Write,
+) -> miette::Result<Option<T>> {
 	match fetched {
-		Ok(fetched) => Ok(Some(fetched)),
-		Err(e) if selection::tolerates_missing_weekly(source) => {
-			eprintln!("{e:?}");
+		Ok(value) => Ok(Some(value)),
+		Err(failure) if selection::tolerates_missing_weekly(source) => {
+			let shown = format!("{failure:?}");
+			writeln!(err, "{shown}").into_diagnostic()?;
+
 			Ok(None)
 		}
-		Err(e) => Err(e),
+		Err(failure) => Err(failure),
 	}
 }
 
-fn missing(username: &str, source: RecommendSource) -> miette::Result<Option<Fed>> {
+fn missing(
+	username: &str,
+	source: RecommendSource,
+	err: &mut dyn Write,
+) -> miette::Result<Option<Fed>> {
 	if selection::tolerates_missing_weekly(source) {
-		eprintln!(
+		writeln!(
+			err,
 			"{}{}",
 			style("no weekly-exploration playlist for ").yellow(),
 			style(&username).bold().yellow()
-		);
+		)
+		.into_diagnostic()?;
 
 		return Ok(None);
 	}

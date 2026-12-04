@@ -41,26 +41,39 @@ pub(crate) fn run(path: &Path, request: Request<'_>) -> miette::Result<()> {
 		trace::attach_artist(&local.index.db, &mut recommendation)?;
 	}
 
-	trace::write(&trace::Document {
-		arg: trace::Arg {
-			target: request.target,
-			source: request.source,
-			sort: request.sort,
-			unlistened: request.unlistened,
-			limit,
-			island: request.arg,
+	trace::write(
+		&trace::Document {
+			arg: trace::Arg {
+				target: request.target,
+				source: request.source,
+				sort: request.sort,
+				unlistened: request.unlistened,
+				limit,
+				island: request.arg,
+			},
+			index: local.as_ref().map(|local| &local.index.meta),
+			skip: count,
+			feed: report,
+			recommendation,
+			skipped: stream.skipped(),
 		},
-		index: local.as_ref().map(|local| &local.index.meta),
-		skip: count,
-		feed: report,
-		recommendation,
-		skipped: stream.skipped(),
-	})
+		&mut listen_terminal::Screen,
+	)
 }
 
 fn interact(path: &Path, stream: &mut Stream, skip: &mut Skip) -> miette::Result<()> {
 	while let Some(shown) = stream.next(skip)? {
-		if block_on(consider::consider(path, shown.index, &shown.recommendation))?.is_break() {
+		if block_on(consider::consider(
+			path,
+			shown.index,
+			shown.recommendation,
+			&listen_clock::Wall,
+			&mut listen_terminal::Screen,
+			&mut listen_terminal::Complaint,
+			&console::Term::stderr(),
+		))?
+		.is_break()
+		{
 			return Ok(());
 		}
 	}

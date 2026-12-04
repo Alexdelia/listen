@@ -1,4 +1,6 @@
-use crate::{args::RecommendSort, declaration::Source};
+use ureq::Agent;
+
+use crate::{args::RecommendSort, declaration::Source, endpoint::Remote, music_brainz::client};
 
 use super::{
 	super::{
@@ -12,21 +14,30 @@ use super::{
 	report::Report,
 };
 
-pub(in crate::recommend) async fn feed(mbid: Source, sort: RecommendSort) -> miette::Result<Fed> {
-	let catalogue = catalogue(mbid).await?;
+pub(in crate::recommend) async fn feed(
+	mbid: Source,
+	sort: RecommendSort,
+	remote: &Remote<'_>,
+	catalogue_agent: &Agent,
+) -> miette::Result<Fed> {
+	let catalogue = catalogue(
+		&client(remote.endpoint, catalogue_agent, remote.limiter),
+		mbid,
+	)
+	.await?;
 
 	let mut found = Vec::new();
 	for batch in catalogue.recording.chunks(fetch::BATCH) {
-		found.extend(popularity(&fetch::popularity(batch)?)?);
+		found.extend(popularity(&fetch::popularity(remote, batch)?)?);
 	}
 
 	let ranked = rank(sort, &catalogue, found);
 	let report = Report {
 		artist: catalogue.artist.clone(),
-		sort,
-		recording: catalogue.recording.len(),
 		dated: catalogue.released.len(),
 		ranked: ranked.len(),
+		recording: catalogue.recording.len(),
+		sort,
 	};
 
 	Ok(Fed {

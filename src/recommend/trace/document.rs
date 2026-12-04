@@ -9,23 +9,23 @@ use super::{
 };
 
 #[derive(Serialize)]
-pub(in crate::recommend) struct Arg<'a> {
-	pub target: Option<&'a str>,
-	pub source: RecommendSource,
-	pub sort: RecommendSort,
-	pub unlistened: bool,
-	pub limit: usize,
+pub(in crate::recommend) struct Arg<'arg> {
 	#[serde(flatten)]
-	pub island: &'a IslandArg,
+	pub island: &'arg IslandArg,
+	pub limit: usize,
+	pub sort: RecommendSort,
+	pub source: RecommendSource,
+	pub target: Option<&'arg str>,
+	pub unlistened: bool,
 }
 
 #[derive(Serialize)]
-pub(in crate::recommend) struct Document<'a> {
-	pub arg: Arg<'a>,
-	#[serde(skip_serializing_if = "Option::is_none")]
-	pub index: Option<&'a Meta>,
-	pub skip: Count,
+pub(in crate::recommend) struct Document<'document> {
+	pub arg: Arg<'document>,
 	pub feed: Vec<feed::Report>,
+	#[serde(skip_serializing_if = "Option::is_none")]
+	pub index: Option<&'document Meta>,
 	pub recommendation: Vec<Pick>,
-	pub skipped: &'a [Skipped],
+	pub skip: Count,
+	pub skipped: &'document [Skipped],
 }

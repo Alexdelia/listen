@@ -1,52 +1,64 @@
-use chrono::NaiveDate;
-use musicbrainz_rs::entity::artist::Artist;
+use async_std::task::block_on;
+use listen_agent::test_support::Answer;
 
-use crate::recommend::listen_count::catalogue::{confirmed, release_date};
+use crate::{
+	declaration::Source,
+	endpoint::test_support::Local,
+	recommend::listen_count::{
+		catalogue::catalogue,
+		test_support::{ARTIST, artist, browse, client_on},
+	},
+};
 
-const ID: &str = "beff21d3-88c7-4ee0-8b7a-40b6db22c6d7";
+const FIRST: &str = "5ecaf4e8-c19d-4756-b697-20b8478b0c8c";
 
-#[test]
-fn an_entity_under_the_asked_mbid_is_confirmed() {
-	let artist = Artist {
-		id: ID.to_string(),
-		name: "Pendulum".to_string(),
-		..Default::default()
-	};
-
-	assert!(confirmed(&artist.id, ID));
+fn mbid() -> Source {
+	ARTIST.parse().expect("a uuid")
 }
 
 #[test]
-fn a_musicbrainz_error_payload_confirms_nothing() {
-	assert!(!confirmed(&Artist::default().id, ID));
-	assert!(!confirmed("", ID));
+fn a_catalogue_is_the_artist_name_with_its_recordings() {
+	let local = Local::in_turn(vec![
+		artist(ARTIST, "Pendulum"),
+		browse(1, &[(FIRST, Some("2008-05-09"))]),
+	]);
+
+	let found = block_on(catalogue(&client_on(&local), mbid())).expect("a catalogue");
+
+	assert_eq!(found.artist, "Pendulum");
+	assert_eq!(found.recording.len(), 1);
+	assert_eq!(found.released.len(), 1);
 }
 
 #[test]
-fn a_full_date_is_read_as_it_is() {
-	assert_eq!(
-		release_date("2008-05-09"),
-		NaiveDate::from_ymd_opt(2008, 5, 9)
+fn a_mbid_that_is_no_artist_has_no_catalogue() {
+	let local = Local::in_turn(vec![
+		Answer::new(404, b"{\"error\":\"Not Found\"}"),
+		Answer::new(404, b"{\"error\":\"Not Found\"}"),
+	]);
+
+	let error = block_on(catalogue(&client_on(&local), mbid()))
+		.err()
+		.expect("no artist");
+
+	assert_eq!(error.to_string(), format!("no artist under {ARTIST}"));
+}
+
+#[test]
+fn an_artist_whose_recordings_cannot_be_browsed_has_no_catalogue() {
+	let local = Local::in_turn(vec![
+		artist(ARTIST, "Pendulum"),
+		Answer::new(404, b"{\"error\":\"Not Found\"}"),
+	]);
+
+	let error = block_on(catalogue(&client_on(&local), mbid()))
+		.err()
+		.expect("no recording");
+
+	assert!(
+		error
+			.to_string()
+			.starts_with("failed to browse the recordings of Pendulum"),
+		"{error}"
 	);
-}
-
-#[test]
-fn a_partial_date_falls_back_to_the_start_of_what_it_gives() {
-	assert_eq!(release_date("2008"), NaiveDate::from_ymd_opt(2008, 1, 1));
-	assert_eq!(release_date("2008-05"), NaiveDate::from_ymd_opt(2008, 5, 1));
-	assert_eq!(
-		release_date("2008-??-09"),
-		NaiveDate::from_ymd_opt(2008, 1, 9)
-	);
-}
-
-#[test]
-fn a_date_without_a_year_is_no_date() {
-	assert_eq!(release_date(""), None);
-	assert_eq!(release_date("????-05-09"), None);
-}
-
-#[test]
-fn an_impossible_date_is_no_date() {
-	assert_eq!(release_date("2008-13-42"), None);
 }

@@ -5,10 +5,10 @@ use crate::recommend::{feed::Feed, recommendation::Recommendation, skip::Skip};
 use super::payload::Page;
 
 pub(super) struct Cursor<F> {
+	buffer: VecDeque<Recommendation>,
+	drained: bool,
 	fetch: F,
 	offset: usize,
-	drained: bool,
-	buffer: VecDeque<Recommendation>,
 }
 
 impl<F> Cursor<F>
@@ -17,10 +17,10 @@ where
 {
 	pub(super) const fn new(fetch: F) -> Self {
 		Self {
+			buffer: VecDeque::new(),
+			drained: false,
 			fetch,
 			offset: 0,
-			drained: false,
-			buffer: VecDeque::new(),
 		}
 	}
 }
@@ -40,7 +40,7 @@ where
 
 		let page = (self.fetch)(self.offset)?;
 
-		self.offset += page.fetched;
+		self.offset = self.offset.saturating_add(page.fetched);
 		self.drained = page.fetched == 0 || self.offset >= page.total;
 		self.buffer.extend(page.recommendation);
 

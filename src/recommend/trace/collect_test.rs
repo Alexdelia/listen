@@ -1,8 +1,10 @@
 use chrono::NaiveDate;
+use miette::miette;
 
 use crate::{
 	declaration::Source,
 	recommend::{
+		feed::Feed,
 		recommendation::{Origin, Recommendation},
 		skip::Skip,
 		stream::Stream,
@@ -10,6 +12,14 @@ use crate::{
 		trace::collect::{Pick, collect},
 	},
 };
+
+struct Failing;
+
+impl Feed for Failing {
+	fn next(&mut self, _skip: &Skip) -> miette::Result<Option<Recommendation>> {
+		Err(miette!("the feed broke"))
+	}
+}
 
 fn weekly(nibble: u8) -> Recommendation {
 	Recommendation {
@@ -60,4 +70,15 @@ fn a_pick_carries_the_turn_of_the_feed_it_came_from() {
 		.collect();
 
 	assert_eq!(turn, vec![0, 1, 0, 1]);
+}
+
+#[test]
+fn a_feed_that_fails_fails_the_trace() {
+	let mut stream = Stream::new(vec![Box::new(Failing)], false);
+
+	let error = collect(&mut stream, &mut Skip::default(), 3)
+		.err()
+		.expect("a failing feed");
+
+	assert_eq!(error.to_string(), "the feed broke");
 }

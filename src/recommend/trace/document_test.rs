@@ -13,7 +13,7 @@ fn island() -> IslandArg {
 		island: None,
 		ask: false,
 		seed: Vec::new(),
-		genre: vec!["touhou".to_string()],
+		genre: vec!["touhou".to_owned()],
 		allow_known_artist: false,
 		backtest: false,
 	}
@@ -61,5 +61,5 @@ fn the_island_args_sit_flat_beside_the_others() {
 
 	assert_eq!(value["arg"]["source"], "island");
 	assert_eq!(value["arg"]["genre"][0], "touhou");
-	assert_eq!(value["arg"]["limit"], 10);
+	assert_eq!(value["arg"]["limit"], 10_i32);
 }

@@ -8,6 +8,8 @@ mod document;
 #[cfg(test)]
 mod document_test;
 mod write;
+#[cfg(test)]
+mod write_test;
 
 pub(super) use artist::attach as attach_artist;
 pub(super) use collect::collect;

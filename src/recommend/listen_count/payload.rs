@@ -1,4 +1,4 @@
-use miette::{IntoDiagnostic, WrapErr};
+use miette::{IntoDiagnostic as _, WrapErr as _};
 use serde::Deserialize;
 
 use crate::declaration::Source;

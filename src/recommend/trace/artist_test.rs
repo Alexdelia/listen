@@ -1,4 +1,15 @@
-use crate::{declaration::Source, recommend::trace::artist::of};
+use chrono::NaiveDate;
+
+use crate::{
+	declaration::Source,
+	recommend::{
+		recommendation::{Origin, Recommendation},
+		trace::{
+			artist::{attach, of},
+			collect::Pick,
+		},
+	},
+};
 
 const RECORDING: &str = "00000000-0000-0000-0000-000000000001";
 const ARTIST: &str = "00000000-0000-0000-0000-0000000000a1";
@@ -8,7 +19,7 @@ const UNINDEXED: &str = "00000000-0000-0000-0000-000000000009";
 fn db() -> duckdb::Connection {
 	let db = duckdb::Connection::open_in_memory().unwrap();
 	db.execute_batch(&format!(
-		r"
+		"
 create table recording (recording_id uinteger, mbid uuid);
 create table recording_artist (recording_id uinteger, artist_mbid uuid);
 insert into recording values (0, '{RECORDING}');
@@ -38,4 +49,36 @@ fn a_recording_absent_from_the_index_has_no_artist() {
 	let artist = of(&db(), [mbid(UNINDEXED)].into_iter()).unwrap();
 
 	assert!(artist.is_empty());
+}
+
+fn pick(text: &str) -> Pick {
+	Pick {
+		artist: Vec::new(),
+		index: 0,
+		recommendation: Recommendation {
+			mbid: mbid(text),
+			origin: Origin::WeeklyExploration {
+				position: 0,
+				week: NaiveDate::default(),
+			},
+		},
+		turn: 0,
+	}
+}
+
+#[test]
+fn every_pick_carries_the_artist_credited_on_its_recording() {
+	let mut pick_list = [pick(RECORDING), pick(UNINDEXED)];
+
+	attach(&db(), &mut pick_list).unwrap();
+
+	assert_eq!(pick_list[0].artist, [mbid(ARTIST), mbid(FEATURED)]);
+	assert_eq!(pick_list[1].artist, Vec::<Source>::new());
+}
+
+#[test]
+fn an_index_without_credit_fails_the_attach() {
+	let db = duckdb::Connection::open_in_memory().unwrap();
+
+	drop(attach(&db, &mut [pick(RECORDING)]).unwrap_err());
 }

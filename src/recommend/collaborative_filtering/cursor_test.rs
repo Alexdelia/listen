@@ -4,7 +4,7 @@ use crate::{
 	declaration::Source,
 	recommend::{
 		collaborative_filtering::{cursor::Cursor, payload::Page},
-		feed::Feed,
+		feed::Feed as _,
 		recommendation::{Origin, Recommendation},
 		skip::Skip,
 	},
@@ -86,6 +86,6 @@ fn an_empty_page_stops_the_paging() {
 		Ok(page(&[], 100))
 	});
 
-	assert_eq!(drain(&mut cursor), [] as [u8; 0]);
+	assert_eq!(drain(&mut cursor), Vec::<u8>::new());
 	assert_eq!(*asked.borrow(), vec![0]);
 }

@@ -20,7 +20,7 @@ fn every_recording_keeps_its_counts() {
 	assert_eq!(
 		found
 			.iter()
-			.map(|p| (p.total_listen_count, p.total_user_count))
+			.map(|entry| (entry.total_listen_count, entry.total_user_count))
 			.collect::<Vec<_>>(),
 		vec![(Some(12791), Some(1492)), (None, None)]
 	);

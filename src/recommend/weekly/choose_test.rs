@@ -10,7 +10,7 @@ use crate::{
 };
 
 fn weeks(chosen: &[&Exploration]) -> Vec<NaiveDate> {
-	chosen.iter().map(|e| e.week).collect()
+	chosen.iter().map(|exploration| exploration.week).collect()
 }
 
 #[test]
