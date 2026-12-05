@@ -1,7 +1,7 @@
 use std::{collections::HashSet, path::Path};
 
-use id3::{Tag, TagLike, Version, frame::ExtendedText};
-use miette::{IntoDiagnostic, WrapErr};
+use id3::{Tag, TagLike as _, Version, frame::ExtendedText};
+use miette::{IntoDiagnostic as _, WrapErr as _};
 use musicbrainz_rs::entity::recording::Recording;
 
 use crate::{
@@ -28,23 +28,17 @@ pub(super) fn write(path: &Path, recording: &Recording) -> miette::Result<()> {
 
 	match title_sort(recording) {
 		Some(sort) => tag.set_text(TITLE_SORT, sort),
-		None => {
-			tag.remove(TITLE_SORT);
-		}
+		None => drop(tag.remove(TITLE_SORT)),
 	}
 
 	match artist_sort(recording) {
 		Some(sort) => tag.set_text_values(ARTIST_SORT, sort),
-		None => {
-			tag.remove(ARTIST_SORT);
-		}
+		None => drop(tag.remove(ARTIST_SORT)),
 	}
 
 	match subtitle(recording) {
 		Some(subtitle) => tag.set_text(SUBTITLE, subtitle),
-		None => {
-			tag.remove(SUBTITLE);
-		}
+		None => drop(tag.remove(SUBTITLE)),
 	}
 
 	let genre = genre(recording);
@@ -54,10 +48,10 @@ pub(super) fn write(path: &Path, recording: &Recording) -> miette::Result<()> {
 		tag.set_text_values(GENRE, genre);
 	}
 
-	tag.add_frame(ExtendedText {
-		description: RECORDING_MBID.to_string(),
+	drop(tag.add_frame(ExtendedText {
+		description: RECORDING_MBID.to_owned(),
 		value: recording.id.clone(),
-	});
+	}));
 
 	tag.write_to_path(path, Version::default())
 		.into_diagnostic()
@@ -80,9 +74,13 @@ fn reading(recording: &Recording) -> Option<&str> {
 
 	alias
 		.iter()
-		.find(|a| a.name.trim() == title && romaji::kana(a.sort_name.trim()))
-		.or_else(|| alias.iter().find(|a| romaji::kana(a.sort_name.trim())))
-		.map(|a| a.sort_name.trim())
+		.find(|each| each.name.trim() == title && romaji::kana(each.sort_name.trim()))
+		.or_else(|| {
+			alias
+				.iter()
+				.find(|each| romaji::kana(each.sort_name.trim()))
+		})
+		.map(|each| each.sort_name.trim())
 }
 
 fn artist(recording: &Recording) -> Vec<&str> {
@@ -91,7 +89,7 @@ fn artist(recording: &Recording) -> Vec<&str> {
 		.as_deref()
 		.unwrap_or_default()
 		.iter()
-		.map(|ac| ac.artist.name.trim())
+		.map(|credit| credit.artist.name.trim())
 		.filter(|name| !name.is_empty())
 		.collect()
 }
@@ -102,22 +100,22 @@ pub(super) fn artist_sort(recording: &Recording) -> Option<Vec<String>> {
 
 	let sort = artist_credit
 		.iter()
-		.map(|ac| {
-			let name = ac.artist.name.trim();
+		.map(|credit| {
+			let name = credit.artist.name.trim();
 
 			if romaji::latin(name) {
-				return name.to_string();
+				return name.to_owned();
 			}
 
-			let sort_name = ac.artist.sort_name.trim();
+			let sort_name = credit.artist.sort_name.trim();
 
 			if !sort_name.is_empty() && romaji::latin(sort_name) {
 				moved = true;
-				return sort_name.to_string();
+				return sort_name.to_owned();
 			}
 
 			romaji::of(name).map_or_else(
-				|| name.to_string(),
+				|| name.to_owned(),
 				|romaji| {
 					moved = true;
 					romaji
@@ -138,25 +136,27 @@ pub(super) fn subtitle(recording: &Recording) -> Option<String> {
 		.filter(|comment| !comment.is_empty());
 
 	match (other_name, comment) {
-		(Some(other_name), Some(comment)) => Some(format!("{other_name} ({comment})")),
-		(Some(other_name), None) => Some(other_name.to_string()),
-		(None, Some(comment)) => Some(comment.to_string()),
+		(Some(name), Some(said)) => Some(format!("{name} ({said})")),
+		(Some(name), None) => Some(name.to_owned()),
+		(None, Some(said)) => Some(said.to_owned()),
 		(None, None) => None,
 	}
 }
 
 fn genre(recording: &Recording) -> Vec<&str> {
-	let mut all = HashSet::new();
+	let genre_list = recording
+		.genres
+		.iter()
+		.flatten()
+		.map(|genre| genre.name.as_str());
+	let tag_list = recording.tags.iter().flatten().map(|tag| tag.name.as_str());
 
-	if let Some(genres) = &recording.genres {
-		all.extend(genres.iter().map(|g| g.name.as_str()));
-	}
-	if let Some(tags) = &recording.tags {
-		all.extend(tags.iter().map(|t| t.name.as_str()));
-	}
+	let mut name_list = genre_list
+		.chain(tag_list)
+		.collect::<HashSet<_>>()
+		.into_iter()
+		.collect::<Vec<_>>();
+	name_list.sort_unstable();
 
-	let mut all = all.into_iter().collect::<Vec<_>>();
-	all.sort_unstable();
-
-	all
+	name_list
 }

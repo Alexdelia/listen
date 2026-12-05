@@ -1,53 +1,55 @@
-use indicatif::ProgressBar;
+use std::path::Path;
+
 use miette::miette;
-use musicbrainz_rs::{Fetch, entity::recording::Recording};
+use musicbrainz_rs::{Fetch as _, MusicBrainzClient, entity::recording::Recording};
 
-use crate::{
-	bar, declaration::Entry, endpoint::Endpoint, library, meta_brainz::limiter, music_brainz,
-};
+use crate::{declaration::Entry, library::recording::path_in};
 
-use super::super::tag;
+use super::{super::tag, Walk, said};
 
-pub(crate) async fn run(list: &[Entry]) -> miette::Result<()> {
-	let client = music_brainz::client(&Endpoint::real(), listen_agent::shared(), &limiter());
-
+pub(in crate::sync) async fn run(
+	list: &[Entry],
+	client: &MusicBrainzClient,
+	walk: &mut Walk<'_>,
+) -> miette::Result<()> {
 	let existing = list
 		.iter()
-		.filter(|entry| library::recording::path(entry.s).exists())
+		.filter(|entry| path_in(walk.recording_dir, entry.s).exists())
 		.collect::<Vec<_>>();
 
-	let pb = ProgressBar::new(existing.len() as u64);
-	pb.set_style(bar::template("metadata", "green")?);
-	pb.tick();
+	walk.start(existing.len());
 
-	let mut err = vec![];
+	let mut error_list = vec![];
 
 	for entry in existing {
-		let path = library::recording::path(entry.s);
-
-		match Recording::fetch()
-			.id(&entry.s.to_string())
-			.with_aliases()
-			.with_artists()
-			.with_genres()
-			.with_tags()
-			.execute_with_client_async(&client)
-			.await
-		{
-			Ok(recording) => {
-				if let Err(e) = tag::write(&path, &recording) {
-					err.push(e);
-				}
-			}
-			Err(e) => err.push(miette!("failed to fetch {}\n{e}", entry.s)),
+		if let Err(error) = refreshed(entry, client, walk.recording_dir).await {
+			error_list.push(error);
 		}
 
-		pb.inc(1);
+		walk.bar.inc(1);
 	}
 
-	pb.finish();
+	walk.bar.finish();
 
-	super::said(&err);
+	said(&error_list, walk.err)
+}
 
-	Ok(())
+async fn refreshed(
+	entry: &Entry,
+	client: &MusicBrainzClient,
+	recording_dir: &Path,
+) -> miette::Result<()> {
+	let path = path_in(recording_dir, entry.s);
+
+	let recording = Recording::fetch()
+		.id(&entry.s.to_string())
+		.with_aliases()
+		.with_artists()
+		.with_genres()
+		.with_tags()
+		.execute_with_client_async(client)
+		.await
+		.map_err(|error| miette!("failed to fetch {}\n{error}", entry.s))?;
+
+	tag::write(&path, &recording)
 }

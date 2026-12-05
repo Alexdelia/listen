@@ -2,53 +2,43 @@ use std::{
 	fs,
 	num::NonZeroUsize,
 	path::{Path, PathBuf},
-	process::Command,
-	sync::Mutex,
+	sync::{Mutex, PoisonError},
 	thread, vec,
 };
 
-use miette::{IntoDiagnostic, WrapErr, bail, miette};
+use listen_process::{Call, Run};
+use miette::{IntoDiagnostic as _, WrapErr as _, bail, miette};
 
 const PROGRAM: &str = "rsgain";
 const REPLAY_GAIN_2_REFERENCE: &str = "--loudness=-18";
 
-pub(super) fn ready() -> miette::Result<()> {
-	Command::new(PROGRAM)
-		.arg("--version")
-		.output()
+pub(super) fn ready(run: &dyn Run) -> miette::Result<()> {
+	run.output(&Call::new(PROGRAM).argument("--version"))
 		.map(drop)
-		.map_err(|e| {
+		.map_err(|error| {
 			miette!(
 				help = "enter the dev shell (nix develop, or direnv reload), which provides it",
-				"cannot run {PROGRAM}\n{e}"
+				"cannot run {PROGRAM}\n{error}"
 			)
 		})
 }
 
-pub(super) fn write(path: &Path) -> miette::Result<()> {
+pub(super) fn write(run: &dyn Run, path: &Path) -> miette::Result<()> {
 	let hidden = hidden_sibling(path)?;
 
-	fs::copy(path, &hidden)
+	let _: u64 = fs::copy(path, &hidden)
 		.into_diagnostic()
 		.wrap_err_with(|| format!("failed to copy {} to {}", path.display(), hidden.display()))?;
 
-	if let Err(e) = tag(&hidden) {
-		fs::remove_file(&hidden).ok();
-		return Err(e.wrap_err(format!(
+	if let Err(error) = tag(run, &hidden) {
+		drop(fs::remove_file(&hidden));
+		return Err(error.wrap_err(format!(
 			"failed to write the replaygain of {}",
 			path.display()
 		)));
 	}
 
-	fs::rename(&hidden, path)
-		.into_diagnostic()
-		.wrap_err_with(|| {
-			format!(
-				"failed to move {} onto {}",
-				hidden.display(),
-				path.display()
-			)
-		})
+	moved_over(&hidden, path)
 }
 
 pub(super) fn hidden_sibling(path: &Path) -> miette::Result<PathBuf> {
@@ -59,11 +49,25 @@ pub(super) fn hidden_sibling(path: &Path) -> miette::Result<PathBuf> {
 	Ok(path.with_file_name(format!(".{}", name.to_string_lossy())))
 }
 
-fn tag(file: &Path) -> miette::Result<()> {
-	let output = Command::new(PROGRAM)
-		.args(["custom", "--tagmode=i", REPLAY_GAIN_2_REFERENCE, "--quiet"])
-		.arg(file)
-		.output()
+pub(super) fn moved_over(hidden: &Path, path: &Path) -> miette::Result<()> {
+	fs::rename(hidden, path)
+		.into_diagnostic()
+		.wrap_err_with(|| {
+			format!(
+				"failed to move {} onto {}",
+				hidden.display(),
+				path.display()
+			)
+		})
+}
+
+fn tag(run: &dyn Run, file: &Path) -> miette::Result<()> {
+	let output = run
+		.output(
+			&Call::new(PROGRAM)
+				.argument_list(["custom", "--tagmode=i", REPLAY_GAIN_2_REFERENCE, "--quiet"])
+				.argument(file),
+		)
 		.into_diagnostic()
 		.wrap_err_with(|| format!("failed to execute {PROGRAM}"))?;
 
@@ -78,22 +82,26 @@ fn tag(file: &Path) -> miette::Result<()> {
 	))
 }
 
-pub(super) fn each(path: Vec<PathBuf>, done: impl Fn(miette::Result<()>) + Sync) {
-	let queue = Mutex::new(path.into_iter());
+pub(super) fn each(
+	run: &dyn Run,
+	path_list: Vec<PathBuf>,
+	done: impl Fn(miette::Result<()>) + Sync,
+) {
+	let queue = Mutex::new(path_list.into_iter());
 
 	thread::scope(|scope| {
 		for _ in 0..worker() {
-			scope.spawn(|| {
+			drop(scope.spawn(|| {
 				while let Some(path) = next(&queue) {
-					done(write(&path));
+					done(write(run, &path));
 				}
-			});
+			}));
 		}
 	});
 }
 
 fn next(queue: &Mutex<vec::IntoIter<PathBuf>>) -> Option<PathBuf> {
-	queue.lock().ok()?.next()
+	queue.lock().unwrap_or_else(PoisonError::into_inner).next()
 }
 
 fn worker() -> usize {

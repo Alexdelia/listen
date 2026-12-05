@@ -1,7 +1,10 @@
-use std::{env, path::PathBuf};
+use std::{
+	env,
+	path::{Path, PathBuf},
+};
 
 use crate::declaration::Q;
-use crate::library::playlist::{existing_in, header, parse_q, q_path, q_stem};
+use crate::library::playlist::{DIR, existing_in, header, parse_q, path_in, q_path_in, q_stem};
 
 #[test]
 fn test_q_stem() {
@@ -14,10 +17,18 @@ fn test_q_stem() {
 fn test_q_path() {
 	for i in 0..10 {
 		assert_eq!(
-			q_path(i),
+			q_path_in(Path::new(DIR), i),
 			PathBuf::from(format!("./output/playlist/+q{i}.m3u"))
 		);
 	}
+}
+
+#[test]
+fn a_named_playlist_lies_in_the_given_dir() {
+	assert_eq!(
+		path_in(Path::new("/scratch/playlist"), "drive"),
+		Path::new("/scratch/playlist/drive.m3u")
+	);
 }
 
 #[test]

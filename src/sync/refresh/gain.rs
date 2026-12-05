@@ -1,34 +1,42 @@
 use std::sync::{Mutex, PoisonError};
 
-use indicatif::ProgressBar;
+use listen_process::Run;
 
-use crate::{bar, declaration::Entry, library};
+use crate::{declaration::Entry, library::recording::path_in};
 
-use super::super::gain;
+use super::{super::gain, Walk, said};
 
-pub(crate) fn run(list: &[Entry]) -> miette::Result<()> {
+pub(in crate::sync) fn run(
+	list: &[Entry],
+	run: &dyn Run,
+	walk: &mut Walk<'_>,
+) -> miette::Result<()> {
 	let existing = list
 		.iter()
-		.map(|entry| library::recording::path(entry.s))
+		.map(|entry| path_in(walk.recording_dir, entry.s))
 		.filter(|path| path.exists())
 		.collect::<Vec<_>>();
 
-	let pb = ProgressBar::new(existing.len() as u64);
-	pb.set_style(bar::template("gain", "white")?);
-	pb.tick();
+	walk.start(existing.len());
 
-	let err = Mutex::new(vec![]);
+	let error_list = Mutex::new(vec![]);
 
-	gain::each(existing, |status| {
-		if let Err(e) = status {
-			err.lock().unwrap_or_else(PoisonError::into_inner).push(e);
+	gain::each(run, existing, |status| {
+		if let Err(error) = status {
+			error_list
+				.lock()
+				.unwrap_or_else(PoisonError::into_inner)
+				.push(error);
 		}
-		pb.inc(1);
+		walk.bar.inc(1);
 	});
 
-	pb.finish();
+	walk.bar.finish();
 
-	super::said(&err.into_inner().unwrap_or_else(PoisonError::into_inner));
-
-	Ok(())
+	said(
+		&error_list
+			.into_inner()
+			.unwrap_or_else(PoisonError::into_inner),
+		walk.err,
+	)
 }

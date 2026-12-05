@@ -9,6 +9,8 @@ mod prune;
 mod prune_test;
 mod store;
 #[cfg(test)]
+mod store_test;
+#[cfg(test)]
 mod test_support;
 
 pub(crate) use store::Prefetch;

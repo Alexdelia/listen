@@ -20,10 +20,6 @@ pub(crate) type Sort = (bool, String, bool, String);
 
 const SORT_FRAME: [&str; 4] = [ARTIST, TITLE, ARTIST_SORT, TITLE_SORT];
 
-pub(crate) fn sort(source: Source) -> miette::Result<Sort> {
-	sort_in(Path::new(recording::DIR), source)
-}
-
 pub(crate) fn sort_in(dir: &Path, source: Source) -> miette::Result<Sort> {
 	let path = recording::path_in(dir, source);
 

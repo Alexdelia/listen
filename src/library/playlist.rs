@@ -20,12 +20,12 @@ pub(crate) fn q_stem(q: Q) -> String {
 	format!("{PREFIX}{q}")
 }
 
-pub(crate) fn q_path(q: Q) -> PathBuf {
-	PathBuf::from(DIR).join(q_stem(q)).with_extension(EXT)
+pub(crate) fn q_path_in(dir: &Path, q: Q) -> PathBuf {
+	dir.join(q_stem(q)).with_extension(EXT)
 }
 
-pub(crate) fn path(playlist: &str) -> PathBuf {
-	PathBuf::from(DIR).join(playlist).with_extension(EXT)
+pub(crate) fn path_in(dir: &Path, playlist: &str) -> PathBuf {
+	dir.join(playlist).with_extension(EXT)
 }
 
 pub(crate) fn parse_q(name: &str) -> miette::Result<Q> {

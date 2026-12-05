@@ -5,14 +5,16 @@ use std::{
 
 use async_std::{channel::Sender, task::block_on};
 use console::Term;
+use indicatif::ProgressBar;
 
 use crate::{
+	bar,
 	declaration::{Entry, Source, parse},
 	endpoint::Endpoint,
 	env::{self, Var},
 	library,
 	meta_brainz::limiter,
-	music_brainz::auth,
+	music_brainz::{self, auth},
 	prefetch::Prefetch,
 	prompt,
 };
@@ -29,10 +31,7 @@ use super::{
 
 pub(crate) fn run(path: &Path, refresh_metadata: bool) -> miette::Result<()> {
 	if refresh_metadata {
-		gain::ready()?;
-		let list = parse::parse(path)?;
-		block_on(refresh::metadata::run(&list))?;
-		return refresh::gain::run(&list);
+		return refreshed(path);
 	}
 
 	env::load()?;
@@ -57,7 +56,7 @@ pub(crate) fn run(path: &Path, refresh_metadata: bool) -> miette::Result<()> {
 		}
 	}
 
-	let ungained = match gain::ready() {
+	let ungained = match gain::ready(&listen_process::System) {
 		Ok(()) => Some(ungained(kept)),
 		Err(e) => {
 			eprintln!("{:?}", e.wrap_err("no replaygain is written this run"));
@@ -82,6 +81,30 @@ pub(crate) fn run(path: &Path, refresh_metadata: bool) -> miette::Result<()> {
 	process(sync, ungained, rating.submission, tx);
 	println!();
 	progress::render(total, &rx)
+}
+
+fn refreshed(path: &Path) -> miette::Result<()> {
+	gain::ready(&listen_process::System)?;
+	let list = parse::parse(path)?;
+	let recording_dir = Path::new(library::recording::DIR);
+	block_on(refresh::metadata::run(
+		&list,
+		&music_brainz::client(&Endpoint::real(), listen_agent::shared(), &limiter()),
+		&mut refresh::Walk {
+			bar: &ProgressBar::new(0).with_style(bar::template("metadata", "green")?),
+			err: &mut listen_terminal::Complaint,
+			recording_dir,
+		},
+	))?;
+	refresh::gain::run(
+		&list,
+		&listen_process::System,
+		&mut refresh::Walk {
+			bar: &ProgressBar::new(0).with_style(bar::template("gain", "white")?),
+			err: &mut listen_terminal::Complaint,
+			recording_dir,
+		},
+	)
 }
 
 fn ungained(kept: Vec<Source>) -> Vec<PathBuf> {

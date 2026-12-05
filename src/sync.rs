@@ -5,11 +5,15 @@ mod download_order;
 #[cfg(test)]
 mod download_order_test;
 mod fetch;
+#[cfg(test)]
+mod fetch_test;
 mod filter;
 mod gain;
 #[cfg(test)]
 mod gain_test;
 mod playlist;
+#[cfg(test)]
+mod playlist_test;
 mod process;
 mod progress;
 mod rate;

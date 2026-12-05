@@ -5,50 +5,61 @@ use std::{
 };
 
 use async_std::channel::Sender;
-use miette::{IntoDiagnostic, WrapErr};
+use miette::{IntoDiagnostic as _, WrapErr as _};
 
 use crate::{
 	declaration::{Q, Source},
-	library::{self, playlist::parse_content, tag::Sort},
+	library::{
+		self,
+		playlist::{parse_content, path_in, q_path_in},
+		tag::Sort,
+	},
 };
 
 use super::{
 	channel::{Action, Status, report},
-	filter::SyncEntry,
+	filter::{LibraryDir, SyncEntry},
 };
 
-#[derive(Default)]
-struct SortName {
+struct SortName<'dir> {
 	name: HashMap<Source, Sort>,
+	recording_dir: &'dir Path,
 	unread: Vec<miette::Report>,
 }
 
-impl SortName {
+impl SortName<'_> {
 	fn of(&mut self, source: Source) -> Sort {
 		if let Some(sort) = self.name.get(&source) {
 			return sort.clone();
 		}
 
-		let sort = library::tag::sort(source).unwrap_or_else(|e| {
-			self.unread.push(e);
+		let sort = library::tag::sort_in(self.recording_dir, source).unwrap_or_else(|error| {
+			self.unread.push(error);
 			library::tag::unnamed()
 		});
-		self.name.insert(source, sort.clone());
+		drop(self.name.insert(source, sort.clone()));
 
 		sort
 	}
 }
 
 pub(super) async fn all(
-	q: HashMap<Q, SyncEntry>,
-	playlist: HashMap<String, SyncEntry>,
+	dir: &LibraryDir<'_>,
+	quality: HashMap<Q, SyncEntry>,
+	named: HashMap<String, SyncEntry>,
 	tx: Sender<Status>,
 ) {
-	let mut sort_name = SortName::default();
+	let mut sort_name = SortName {
+		name: HashMap::new(),
+		recording_dir: dir.recording,
+		unread: Vec::new(),
+	};
 
-	for (q, sync_entry) in q {
+	let mut quality_list = Vec::from_iter(quality);
+	quality_list.sort_unstable_by_key(|pair| pair.0);
+	for (level, sync_entry) in quality_list {
 		synced(
-			&library::playlist::q_path(q),
+			&q_path_in(dir.playlist, level),
 			sync_entry,
 			&mut sort_name,
 			&tx,
@@ -56,9 +67,11 @@ pub(super) async fn all(
 		.await;
 	}
 
-	for (playlist, sync_entry) in playlist {
+	let mut named_list = Vec::from_iter(named);
+	named_list.sort_unstable_by(|left, right| left.0.cmp(&right.0));
+	for (name, sync_entry) in named_list {
 		synced(
-			&library::playlist::path(&playlist),
+			&path_in(dir.playlist, &name),
 			sync_entry,
 			&mut sort_name,
 			&tx,
@@ -67,7 +80,12 @@ pub(super) async fn all(
 	}
 }
 
-async fn synced(path: &Path, sync_entry: SyncEntry, sort_name: &mut SortName, tx: &Sender<Status>) {
+async fn synced(
+	path: &Path,
+	sync_entry: SyncEntry,
+	sort_name: &mut SortName<'_>,
+	tx: &Sender<Status>,
+) {
 	let status = sync(path, sync_entry, sort_name);
 
 	for unread in sort_name.unread.drain(..) {
@@ -77,32 +95,17 @@ async fn synced(path: &Path, sync_entry: SyncEntry, sort_name: &mut SortName, tx
 	report(tx, Action::SyncPlaylist, status).await;
 }
 
-fn sync(path: &Path, sync: SyncEntry, sort_name: &mut SortName) -> miette::Result<()> {
-	let previous = if path.exists() {
-		fs::read_to_string(path)
-			.into_diagnostic()
-			.wrap_err_with(|| format!("cannot read {}", path.display()))?
-	} else {
-		String::new()
-	};
+fn sync(path: &Path, sync: SyncEntry, sort_name: &mut SortName<'_>) -> miette::Result<()> {
+	let previous = previous(path)?;
 
 	let mut set = parse_content(&previous);
-
-	for entry in sync.add {
-		set.insert(entry);
-	}
-	for entry in sync.remove {
-		set.remove(&entry);
+	set.extend(sync.add);
+	for entry in &sync.remove {
+		let _: bool = set.remove(entry);
 	}
 
 	if set.is_empty() {
-		if !path.exists() {
-			return Ok(());
-		}
-		fs::remove_file(path)
-			.into_diagnostic()
-			.wrap_err_with(|| format!("cannot remove {}", path.display()))?;
-		return Ok(());
+		return removed(path);
 	}
 
 	let content = content(&library::playlist::header(&previous), set, sort_name)?;
@@ -113,20 +116,39 @@ fn sync(path: &Path, sync: SyncEntry, sort_name: &mut SortName) -> miette::Resul
 
 	fs::write(path, content)
 		.into_diagnostic()
-		.wrap_err_with(|| format!("cannot write {}", path.display()))?;
-
-	Ok(())
+		.wrap_err_with(|| format!("cannot write {}", path.display()))
 }
 
-fn content(header: &str, set: HashSet<Source>, sort_name: &mut SortName) -> miette::Result<String> {
-	let recording_path = std::env::current_dir()
+fn previous(path: &Path) -> miette::Result<String> {
+	if !path.exists() {
+		return Ok(String::new());
+	}
+
+	fs::read_to_string(path)
 		.into_diagnostic()
-		.wrap_err("cannot read the current directory")?
-		.join(library::recording::DIR);
-	let recording_path = recording_path
+		.wrap_err_with(|| format!("cannot read {}", path.display()))
+}
+
+fn removed(path: &Path) -> miette::Result<()> {
+	if !path.exists() {
+		return Ok(());
+	}
+
+	fs::remove_file(path)
+		.into_diagnostic()
+		.wrap_err_with(|| format!("cannot remove {}", path.display()))
+}
+
+fn content(
+	header: &str,
+	set: HashSet<Source>,
+	sort_name: &mut SortName<'_>,
+) -> miette::Result<String> {
+	let recording_dir = sort_name
+		.recording_dir
 		.canonicalize()
 		.into_diagnostic()
-		.wrap_err_with(|| format!("cannot resolve {}", recording_path.display()))?;
+		.wrap_err_with(|| format!("cannot resolve {}", sort_name.recording_dir.display()))?;
 
 	let mut list = set
 		.into_iter()
@@ -137,11 +159,9 @@ fn content(header: &str, set: HashSet<Source>, sort_name: &mut SortName) -> miet
 	let body = list
 		.into_iter()
 		.map(|(_, entry)| {
-			recording_path
-				.join(entry.to_string())
-				.with_extension(library::recording::EXT)
+			library::recording::path_in(&recording_dir, entry)
 				.to_string_lossy()
-				.to_string()
+				.into_owned()
 		})
 		.collect::<Vec<_>>()
 		.join("\n");
