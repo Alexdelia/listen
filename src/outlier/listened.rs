@@ -7,7 +7,7 @@ use crate::endpoint::Remote;
 
 use super::{
 	cache,
-	dump::{self, Held},
+	dump::{self, Access, Held},
 	fetch::{self, ListenCount},
 	gap::{self, Covered},
 };
@@ -17,12 +17,19 @@ pub(super) struct Listened {
 	pub covered: Covered,
 }
 
-pub(super) fn dumped(username: &str, refresh: bool, api: bool) -> miette::Result<Option<Held>> {
+pub(super) fn dumped(
+	access: &Access<'_>,
+	out: &mut dyn Write,
+	err: &mut (dyn Write + Send),
+	username: &str,
+	refresh: bool,
+	api: bool,
+) -> miette::Result<Option<Held>> {
 	if api {
 		return Ok(None);
 	}
 
-	dump::listen(username, refresh)
+	dump::listen(access, out, err, username, refresh)
 }
 
 pub(super) fn listened(
@@ -36,7 +43,7 @@ pub(super) fn listened(
 ) -> miette::Result<Listened> {
 	if let Some(known) = held {
 		return known
-			.ago()
+			.ago(remote.clock)
 			.and_then(|ago| gap::covered(remote.clock, out, err, ago, &known.gap))
 			.map(|covered| Listened {
 				count: known.counted(),

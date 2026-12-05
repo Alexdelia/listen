@@ -880,6 +880,7 @@ dependencies = [
  "ron",
  "serde",
  "serde_json",
+ "tar",
  "thiserror",
  "ureq",
  "uuid",

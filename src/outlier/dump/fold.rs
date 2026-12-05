@@ -1,6 +1,6 @@
-use listen_index::{keep, own};
+use std::io::Write;
 
-use crate::ask;
+use listen_index::own;
 
 use super::{
 	super::{
@@ -8,29 +8,28 @@ use super::{
 		fetch::{Listen, ListenCount},
 	},
 	Held,
+	access::Access,
 };
 
-pub(super) fn folded(username: &str, held: &mut Held) -> miette::Result<()> {
-	let reached = held.reach().to_string();
-	let cache = listen_cache::root()?;
+pub(super) fn folded(
+	access: &Access<'_>,
+	err: &mut (dyn Write + Send),
+	username: &str,
+	held: &mut Held,
+) -> miette::Result<()> {
+	let reached = held.reach().to_owned();
 
 	own::fresh(
 		username,
 		&reached,
 		held.through,
-		&listen_index::Source {
-			cache: &cache,
-			clock: &listen_clock::Wall,
-			keep: keep::requested(),
-			over: listen_index::OVER,
-			run: &listen_process::System,
-		},
-		&mut listen_terminal::Complaint,
-		&ask::Terminal(console::Term::stderr()),
+		&access.source(),
+		err,
+		access.decide,
 		&mut |fold| {
 			absorbed(held, fold);
 
-			cache::dump::write(&cache, username, held)
+			cache::dump::write(access.cache, username, held)
 		},
 	)
 }
@@ -43,12 +42,12 @@ pub(super) fn absorbed(held: &mut Held, fold: own::Fold) {
 	held.through = Some(fold.through);
 }
 
-pub(super) fn merge(count: &mut ListenCount, play: Vec<own::Play>) {
-	for play in play {
+pub(super) fn merge(count: &mut ListenCount, play_list: Vec<own::Play>) {
+	for play in play_list {
 		let listen = count.entry(play.mbid).or_insert_with(|| Listen {
+			artist: play.artist,
 			count: 0,
 			track: play.track,
-			artist: play.artist,
 		});
 
 		listen.count = listen.count.saturating_add(play.plays);

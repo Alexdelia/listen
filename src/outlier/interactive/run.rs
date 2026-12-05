@@ -1,38 +1,37 @@
-use std::path::Path;
+use listen_process::Run;
+use miette::IntoDiagnostic as _;
 
-use listen_terminal::{Complaint, Screen};
+use crate::outlier::{analyze::Analysis, place::Place, render};
 
-use crate::outlier::{analyze::Analysis, render};
-
-use super::{play::Player, review::review};
+use super::{desk::Desk, play::Player, review::review};
 
 pub(in crate::outlier) fn run(
+	desk: &mut Desk<'_>,
+	process: &dyn Run,
+	place: &Place<'_>,
 	analysis: &Analysis,
-	path: &Path,
 	username: &str,
 ) -> miette::Result<()> {
-	render::matched(&mut Screen, analysis)?;
-	render::median(&mut Screen, analysis)?;
-	render::outlier_header(&mut Screen, analysis.outlier.len())?;
+	render::matched(desk.out, analysis)?;
+	render::median(desk.out, analysis)?;
+	render::outlier_header(desk.out, analysis.outlier.len())?;
 
 	if analysis.outlier.is_empty() {
-		println!("none");
+		writeln!(desk.out, "none").into_diagnostic()?;
 	}
 
-	let mut player = Player::new();
+	let mut player = Player::new(process, place.recording);
 	for record in analysis.outlier.iter().filter(|record| record.listen > 0) {
-		if review(record, path, &mut player)?.is_break() {
+		if review(desk, place, record, &mut player)?.is_break() {
 			return Ok(());
 		}
 	}
 
 	render::undeclared(
-		&mut Screen,
-		&mut Complaint,
-		&listen_cache::root()?,
+		desk.out,
+		desk.err,
+		place.cache,
 		&analysis.undeclared,
 		username,
-	)?;
-
-	Ok(())
+	)
 }

@@ -1,54 +1,63 @@
-use std::{
-	path::{Path, PathBuf},
-	process::Command,
-};
+use std::path::{Path, PathBuf};
 
-use miette::{IntoDiagnostic, WrapErr, miette};
+use listen_process::{Call, Run};
+use miette::{IntoDiagnostic as _, WrapErr as _, miette};
 
-use crate::{declaration::Source, library};
+use crate::{declaration::Source, library::recording};
 
 const PLAYER: &str = "mpc";
 
-pub(super) struct Player {
+pub(super) struct Player<'player> {
+	recording: &'player Path,
 	root: Option<PathBuf>,
+	run: &'player dyn Run,
 }
 
-impl Player {
-	pub(super) const fn new() -> Self {
-		Self { root: None }
+impl<'player> Player<'player> {
+	fn indexed_root(&self, path: &Path) -> Option<(PathBuf, String)> {
+		path.ancestors()
+			.skip(1)
+			.filter_map(|root| {
+				relative(root, path)
+					.ok()
+					.map(|uri| (root.to_path_buf(), uri))
+			})
+			.find(|candidate| indexed(self.run, &candidate.1))
+	}
+
+	pub(super) const fn new(run: &'player dyn Run, recording: &'player Path) -> Self {
+		Self {
+			recording,
+			root: None,
+			run,
+		}
 	}
 
 	pub(super) fn play(&mut self, mbid: Source) -> miette::Result<()> {
 		let uri = self.uri(mbid)?;
 
-		mpc(&["insert", &uri])?;
-		mpc(&["next"])?;
-		mpc(&["play"])
+		mpc(self.run, &["insert", &uri])?;
+		mpc(self.run, &["next"])?;
+		mpc(self.run, &["play"])
 	}
 
 	fn uri(&mut self, mbid: Source) -> miette::Result<String> {
-		let path = library::recording::path(mbid);
-		let path = path
+		let declared = recording::path_in(self.recording, mbid);
+		let path = declared
 			.canonicalize()
 			.into_diagnostic()
-			.wrap_err_with(|| format!("cannot resolve {}", path.display()))?;
+			.wrap_err_with(|| format!("cannot resolve {}", declared.display()))?;
 
-		if let Some(root) = &self.root {
-			return relative(root, &path);
+		if let Some(known) = self.root.as_ref() {
+			return relative(known, &path);
 		}
 
-		for root in path.ancestors().skip(1) {
-			let Ok(uri) = relative(root, &path) else {
-				continue;
-			};
+		let (root, uri) = self
+			.indexed_root(&path)
+			.ok_or_else(|| miette!("{PLAYER} does not index {mbid}"))?;
+		self.root = Some(root);
 
-			if indexed(&uri) {
-				self.root = Some(root.to_path_buf());
-				return Ok(uri);
-			}
-		}
-
-		Err(miette!("{PLAYER} does not index {mbid}"))
+		Ok(uri)
 	}
 }
 
@@ -61,25 +70,21 @@ fn relative(root: &Path, path: &Path) -> miette::Result<String> {
 		.into_owned())
 }
 
-fn indexed(uri: &str) -> bool {
-	Command::new(PLAYER)
-		.arg("listall")
-		.arg(uri)
-		.output()
+fn indexed(run: &dyn Run, uri: &str) -> bool {
+	run.output(&Call::new(PLAYER).argument("listall").argument(uri))
 		.is_ok_and(|output| output.status.success())
 }
 
-fn mpc(arg: &[&str]) -> miette::Result<()> {
-	let output = Command::new(PLAYER)
-		.args(arg)
-		.output()
+fn mpc(run: &dyn Run, argument: &[&str]) -> miette::Result<()> {
+	let output = run
+		.output(&Call::new(PLAYER).argument_list(argument.iter().copied()))
 		.into_diagnostic()
 		.wrap_err_with(|| format!("failed to execute {PLAYER}"))?;
 
 	if !output.status.success() {
 		return Err(miette!(
-			"{PLAYER} {arg}\n{err}",
-			arg = arg.join(" "),
+			"{PLAYER} {argument}\n{err}",
+			argument = argument.join(" "),
 			err = String::from_utf8_lossy(&output.stderr)
 		));
 	}

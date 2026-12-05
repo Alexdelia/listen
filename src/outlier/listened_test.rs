@@ -16,7 +16,7 @@ use crate::{
 		dump::Held,
 		fetch::{Listen, ListenCount},
 		listened::{dumped, listened},
-		test_support::{Scratch, listen_stat, recording},
+		test_support::{Bench, Scratch, listen_stat, recording},
 	},
 	world::test_support::RefusingOn,
 };
@@ -62,7 +62,38 @@ fn held() -> Held {
 
 #[test]
 fn an_api_run_asks_no_dump() {
-	assert!(dumped("rob", false, true).unwrap().is_none());
+	let bench = Bench::new("listened_api");
+
+	let held = dumped(
+		&bench.access(),
+		&mut Vec::new(),
+		&mut Vec::new(),
+		"rob",
+		false,
+		true,
+	)
+	.unwrap();
+
+	assert!(held.is_none());
+}
+
+#[test]
+fn a_dump_run_with_nothing_unpacked_or_cached_holds_nothing() {
+	let bench = Bench::new("listened_dump_nothing");
+	let mut out = Vec::new();
+
+	let held = dumped(
+		&bench.access(),
+		&mut out,
+		&mut Vec::new(),
+		"rob",
+		false,
+		false,
+	)
+	.unwrap();
+
+	assert!(held.is_none());
+	assert_eq!(out, b"");
 }
 
 #[test]

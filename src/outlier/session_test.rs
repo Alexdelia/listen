@@ -291,3 +291,50 @@ fn an_out_that_refuses_stops_the_report() {
 
 	assert_eq!(error.to_string(), "refused");
 }
+
+#[test]
+fn an_interactive_session_with_no_outlier_says_none_then_the_undeclared() {
+	let ground = Ground::new("session_interactive");
+	declared(&ground);
+	let (mut world, heard, _server) = served(vec![once_listened()]);
+	aged(&mut world, added_at_the_epoch());
+
+	session(
+		&mut world,
+		&ground.place(),
+		&permissive(),
+		Request {
+			interactive: true,
+			..request(Some("rob"), false)
+		},
+	)
+	.unwrap();
+
+	assert!(
+		console::strip_ansi_codes(&heard.out.text())
+			.ends_with("\n0 outlier\nnone\n\n0 listen not in file\nnone\n")
+	);
+}
+
+#[test]
+fn a_dump_cache_that_cannot_be_read_stops_the_run_before_the_listens() {
+	let ground = Ground::new("session_dump_unreadable");
+	declared(&ground);
+	fs::create_dir_all(ground.cache().join("own").join("rob.json")).unwrap();
+	let (mut world, heard, server) = served(Vec::new());
+
+	let error = session(
+		&mut world,
+		&ground.place(),
+		&permissive(),
+		Request {
+			api: false,
+			..request(Some("rob"), false)
+		},
+	)
+	.unwrap_err();
+
+	assert!(error.to_string().starts_with("cannot read "));
+	assert_eq!(heard.out.text(), "");
+	assert_eq!(server.path_list(), Vec::<String>::new());
+}

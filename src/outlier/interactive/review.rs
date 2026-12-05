@@ -1,40 +1,53 @@
-use std::{ops::ControlFlow, path::Path};
+use std::ops::ControlFlow;
 
-use listen_terminal::Screen;
+use miette::IntoDiagnostic as _;
 
 use crate::{
 	format,
-	library::recording,
-	outlier::{analyze::Record, render},
+	outlier::{analyze::Record, place::Place, render},
 };
 
 use super::{
 	answer::{Answer, ask},
 	apply,
+	desk::Desk,
 	play::Player,
 };
 
 pub(super) fn review(
+	desk: &mut Desk<'_>,
+	place: &Place<'_>,
 	record: &Record,
-	path: &Path,
-	player: &mut Player,
+	player: &mut Player<'_>,
 ) -> miette::Result<ControlFlow<()>> {
 	loop {
-		render::line(&mut Screen, record, Path::new(recording::DIR))?;
+		render::line(desk.out, record, place.recording)?;
 
-		match ask(record)? {
+		match ask(desk.term, record)? {
 			Answer::Quit => return Ok(ControlFlow::Break(())),
 			Answer::Skip => return Ok(ControlFlow::Continue(())),
-			Answer::Apply(q) => {
-				apply::set_q(path, record.mbid, q)?;
-				println!("{}", format::q_style(q).bold().apply_to(format!("q{q}")));
+			Answer::Apply(quality) => {
+				apply::set_q(place.declaration, record.mbid, quality)?;
+				writeln!(
+					desk.out,
+					"{}",
+					format::q_style(quality)
+						.bold()
+						.apply_to(format!("q{quality}"))
+				)
+				.into_diagnostic()?;
 				return Ok(ControlFlow::Continue(()));
 			}
-			Answer::Play => {
-				if let Err(e) = player.play(record.mbid) {
-					eprintln!("{e:?}");
-				}
-			}
+			Answer::Play => played(desk, player, record)?,
 		}
 	}
+}
+
+fn played(desk: &mut Desk<'_>, player: &mut Player<'_>, record: &Record) -> miette::Result<()> {
+	let Err(failure) = player.play(record.mbid) else {
+		return Ok(());
+	};
+	let shown = format!("{failure:?}");
+
+	writeln!(desk.err, "{shown}").into_diagnostic()
 }

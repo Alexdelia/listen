@@ -1,13 +1,18 @@
+use console::strip_ansi_codes;
+use listen_index::own::Fold;
+
 use crate::outlier::{
 	dump::{
 		Held,
 		fold::absorbed,
 		held::Carried,
-		kept::{Kept, Rescan, kept},
+		kept::{Kept, Rescan, kept, told},
 		test_support::{DUMP, LATEST, MBID, NEWER, THROUGH, fold, held},
 	},
 	fetch::{Listen, ListenCount},
 };
+
+const UNREADABLE: &str = "END_TIMESTAMP";
 
 fn cached_dump(kept: Kept) -> Option<String> {
 	match kept {
@@ -17,10 +22,29 @@ fn cached_dump(kept: Kept) -> Option<String> {
 }
 
 fn carried(kept: Kept) -> Option<Carried> {
-	match kept {
-		Kept::Rescan(Rescan::Carried(carried)) => Some(carried),
-		_ => None,
+	if let Kept::Rescan(Rescan::Carried(carried)) = kept {
+		return Some(carried);
 	}
+
+	None
+}
+
+fn wedged() -> Held {
+	let mut wedged = held();
+	absorbed(&mut wedged, fold(LATEST, 7, Vec::new()));
+	wedged.reached = UNREADABLE.to_owned();
+
+	wedged
+}
+
+fn told_text(rescan: Rescan) -> (bool, String) {
+	let mut out = Vec::new();
+	let carried = told(&mut out, rescan).unwrap();
+
+	(
+		carried.is_some(),
+		strip_ansi_codes(&String::from_utf8(out).unwrap()).into_owned(),
+	)
 }
 
 #[test]
@@ -46,15 +70,14 @@ fn a_refresh_reads_the_dump_again_without_dropping_what_was_folded_onto_it() {
 	let mut folded = held();
 	absorbed(&mut folded, fold(LATEST, 7, Vec::new()));
 
-	let carried = carried(kept(Some(folded), Some(DUMP), true))
-		.unwrap_or_else(|| unreachable!("a refresh of the same dump carries the fold over"));
+	let refreshed = carried(kept(Some(folded), Some(DUMP), true)).unwrap();
 
-	assert_eq!(carried.reached, LATEST);
+	assert_eq!(refreshed.reached, LATEST);
 	assert_eq!(
-		carried
+		refreshed
 			.fold
 			.get(&MBID.parse().unwrap_or_default())
-			.map(|l| l.count),
+			.map(|listen| listen.count),
 		Some(7)
 	);
 }
@@ -64,48 +87,44 @@ fn an_incremental_that_added_no_play_still_leaves_the_dump_and_the_fold_apart() 
 	let mut quiet = held();
 	absorbed(
 		&mut quiet,
-		listen_index::own::Fold {
-			reached: LATEST.to_string(),
-			through: THROUGH,
+		Fold {
 			covered: 0,
-			play: Vec::new(),
 			gap: Vec::new(),
+			play: Vec::new(),
+			reached: LATEST.to_owned(),
+			through: THROUGH,
 		},
 	);
 
 	assert_eq!(quiet.reach(), LATEST);
 
-	let carried = carried(kept(Some(quiet), Some(DUMP), true)).unwrap_or_else(|| {
-		unreachable!("an incremental holding nothing of ours is still an incremental read")
-	});
+	let refreshed = carried(kept(Some(quiet), Some(DUMP), true)).unwrap();
 
-	assert_eq!(carried.reached, LATEST);
-	assert_eq!(carried.through, Some(THROUGH));
+	assert_eq!(refreshed.reached, LATEST);
+	assert_eq!(refreshed.through, Some(THROUGH));
 }
 
 #[test]
 fn a_refresh_clears_counts_stopped_at_a_stamp_no_dump_can_be_held_against() {
-	let mut wedged = held();
-	absorbed(&mut wedged, fold(LATEST, 7, Vec::new()));
-	wedged.reached = "END_TIMESTAMP".to_string();
+	let stuck = wedged();
 
-	assert!(!wedged.foldable());
-	assert!(carried(kept(Some(wedged), Some(DUMP), true)).is_none());
+	assert!(!stuck.foldable());
+	assert!(carried(kept(Some(stuck), Some(DUMP), true)).is_none());
 }
 
 #[test]
 fn a_cache_written_before_the_fold_was_kept_apart_is_read_from_the_dump_up_again() {
 	let merged = Held {
-		reached: LATEST.to_string(),
-		fold: None,
 		count: ListenCount::from([(
 			MBID.parse().unwrap_or_default(),
 			Listen {
+				artist: String::new(),
 				count: 47,
 				track: String::new(),
-				artist: String::new(),
 			},
 		)]),
+		fold: None,
+		reached: LATEST.to_owned(),
 		..held()
 	};
 
@@ -115,8 +134,8 @@ fn a_cache_written_before_the_fold_was_kept_apart_is_read_from_the_dump_up_again
 #[test]
 fn an_unpacked_dump_the_counts_never_came_from_is_read_as_that_and_nothing_else() {
 	let merged = Held {
-		reached: LATEST.to_string(),
 		fold: None,
+		reached: LATEST.to_owned(),
 		..held()
 	};
 
@@ -129,8 +148,8 @@ fn an_unpacked_dump_the_counts_never_came_from_is_read_as_that_and_nothing_else(
 #[test]
 fn a_refresh_of_a_cache_that_cannot_tell_its_fold_apart_is_read_as_that() {
 	let merged = Held {
-		reached: LATEST.to_string(),
 		fold: None,
+		reached: LATEST.to_owned(),
 		..held()
 	};
 
@@ -142,13 +161,9 @@ fn a_refresh_of_a_cache_that_cannot_tell_its_fold_apart_is_read_as_that() {
 
 #[test]
 fn a_refresh_of_counts_stopped_at_an_unreadable_stamp_says_where_they_stopped() {
-	let mut wedged = held();
-	absorbed(&mut wedged, fold(LATEST, 7, Vec::new()));
-	wedged.reached = "END_TIMESTAMP".to_string();
-
 	assert!(matches!(
-		kept(Some(wedged), Some(DUMP), true),
-		Kept::Rescan(Rescan::Stuck(reached)) if reached == "END_TIMESTAMP"
+		kept(Some(wedged()), Some(DUMP), true),
+		Kept::Rescan(Rescan::Stuck(reached)) if reached == UNREADABLE
 	));
 }
 
@@ -177,4 +192,29 @@ fn nothing_cached_is_nothing_to_keep() {
 	assert!(cached_dump(kept(None, Some(DUMP), false)).is_none());
 	assert!(cached_dump(kept(None, None, false)).is_none());
 	assert!(carried(kept(None, Some(DUMP), true)).is_none());
+}
+
+#[test]
+fn a_fresh_read_is_told_nothing_and_carries_nothing() {
+	assert_eq!(told_text(Rescan::Fresh), (false, String::new()));
+}
+
+#[test]
+fn a_carried_fold_is_handed_on_silently() {
+	assert_eq!(
+		told_text(Rescan::Carried(Carried::of(DUMP))),
+		(true, String::new())
+	);
+}
+
+#[test]
+fn another_dump_merged_counts_and_a_stuck_reach_are_each_said() {
+	let (another, another_said) = told_text(Rescan::Another(NEWER.to_owned()));
+	let (merged, merged_said) = told_text(Rescan::Merged);
+	let (stuck, stuck_said) = told_text(Rescan::Stuck(UNREADABLE.to_owned()));
+
+	assert!(!another && !merged && !stuck);
+	assert!(another_said.contains(NEWER));
+	assert!(merged_said.starts_with("the cached count cannot tell"));
+	assert!(stuck_said.contains(UNREADABLE));
 }

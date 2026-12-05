@@ -1,56 +1,63 @@
-use listen_index::{keep, own};
+use std::io::Write;
+
+use listen_index::own::{self, Own};
 
 use super::{
-	super::{cache, fetch::Listen},
+	super::{
+		cache,
+		fetch::{Listen, ListenCount},
+	},
 	Held,
+	access::Access,
 	held::Carried,
 	say,
 };
 
-pub(super) fn scanned(username: &str, carried: Option<Carried>) -> miette::Result<Option<Held>> {
-	say::reading();
+pub(super) fn scanned(
+	access: &Access<'_>,
+	out: &mut dyn Write,
+	err: &mut dyn Write,
+	username: &str,
+	carried: Option<Carried>,
+) -> miette::Result<Option<Held>> {
+	say::reading(out)?;
 
-	let Some(own) = own::played(
-		&listen_index::Source {
-			cache: &listen_cache::root()?,
-			clock: &listen_clock::Wall,
-			keep: keep::requested(),
-			over: listen_index::OVER,
-			run: &listen_process::System,
-		},
-		&mut listen_terminal::Complaint,
-		username,
-	)?
-	else {
+	let Some(played) = own::played(&access.source(), err, username)? else {
 		return Ok(None);
 	};
 
-	let carried = carried.unwrap_or_else(|| Carried::of(&own.dump));
-
-	let held = Held {
-		dump: own.dump,
-		reached: carried.reached,
-		through: carried.through,
-		gap: carried.gap,
-		covered: carried.covered.max(own.covered),
-		count: own
-			.play
-			.into_iter()
-			.map(|play| {
-				(
-					play.mbid,
-					Listen {
-						count: play.plays,
-						track: play.track,
-						artist: play.artist,
-					},
-				)
-			})
-			.collect(),
-		fold: Some(carried.fold),
-	};
-
-	cache::dump::write(&listen_cache::root()?, username, &held)?;
+	let held = held_of(played, carried);
+	cache::dump::write(access.cache, username, &held)?;
 
 	Ok(Some(held))
+}
+
+fn held_of(played: Own, carried: Option<Carried>) -> Held {
+	let kept = carried.unwrap_or_else(|| Carried::of(&played.dump));
+
+	Held {
+		count: counted(played.play),
+		covered: kept.covered.max(played.covered),
+		dump: played.dump,
+		fold: Some(kept.fold),
+		gap: kept.gap,
+		reached: kept.reached,
+		through: kept.through,
+	}
+}
+
+fn counted(play_list: Vec<own::Play>) -> ListenCount {
+	play_list
+		.into_iter()
+		.map(|play| {
+			(
+				play.mbid,
+				Listen {
+					artist: play.artist,
+					count: play.plays,
+					track: play.track,
+				},
+			)
+		})
+		.collect()
 }

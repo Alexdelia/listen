@@ -1,3 +1,5 @@
+use std::io::Write;
+
 use super::{
 	Held,
 	held::Carried,
@@ -10,24 +12,24 @@ pub(super) enum Kept {
 }
 
 pub(super) enum Rescan {
-	Fresh,
 	Another(String),
+	Carried(Carried),
+	Fresh,
 	Merged,
 	Stuck(String),
-	Carried(Carried),
 }
 
-pub(super) fn kept(held: Option<Held>, unpacked: Option<&str>, refresh: bool) -> Kept {
-	let Some(held) = held else {
+pub(super) fn kept(cached: Option<Held>, unpacked: Option<&str>, refresh: bool) -> Kept {
+	let Some(held) = cached else {
 		return Kept::Rescan(Rescan::Fresh);
 	};
 
-	let Some(unpacked) = unpacked else {
+	let Some(name) = unpacked else {
 		return Kept::Cached(held);
 	};
 
-	if held.dump != unpacked {
-		return Kept::Rescan(Rescan::Another(unpacked.to_string()));
+	if held.dump != name {
+		return Kept::Rescan(Rescan::Another(name.to_owned()));
 	}
 
 	if !refresh {
@@ -39,27 +41,18 @@ pub(super) fn kept(held: Option<Held>, unpacked: Option<&str>, refresh: bool) ->
 	}
 
 	if !held.foldable() {
-		return Kept::Rescan(Rescan::Stuck(held.reach().to_string()));
+		return Kept::Rescan(Rescan::Stuck(held.reach().to_owned()));
 	}
 
 	Kept::Rescan(Rescan::Carried(held.carried()))
 }
 
-pub(super) fn told(rescan: Rescan) -> Option<Carried> {
+pub(super) fn told(out: &mut dyn Write, rescan: Rescan) -> miette::Result<Option<Carried>> {
 	match rescan {
-		Rescan::Carried(carried) => Some(carried),
-		Rescan::Fresh => None,
-		Rescan::Another(dump) => {
-			another_dump(&dump);
-			None
-		}
-		Rescan::Merged => {
-			merged_in();
-			None
-		}
-		Rescan::Stuck(reached) => {
-			stuck_at(&reached);
-			None
-		}
+		Rescan::Carried(carried) => Ok(Some(carried)),
+		Rescan::Fresh => Ok(None),
+		Rescan::Another(dump) => another_dump(out, &dump).map(|()| None),
+		Rescan::Merged => merged_in(out).map(|()| None),
+		Rescan::Stuck(reached) => stuck_at(out, &reached).map(|()| None),
 	}
 }

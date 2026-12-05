@@ -7,64 +7,59 @@ use crate::{
 	prompt::{self, Choice},
 };
 
-const TOP_Q: Q = 4;
+const LEVEL: [(char, Q); 5] = [('0', 0), ('1', 1), ('2', 2), ('3', 3), ('4', 4)];
 
 pub(super) enum Answer {
 	Apply(Q),
-	Skip,
 	Play,
 	Quit,
+	Skip,
 }
 
-pub(super) fn ask(record: &Record) -> miette::Result<Answer> {
-	let answer = prompt::press(&Term::stderr(), "apply", &choices(record), 'y')?;
+pub(super) fn ask(term: &Term, record: &Record) -> miette::Result<Answer> {
+	let answer = prompt::press(term, "apply", &choices(record), 'y')?;
 
 	Ok(match answer {
 		'y' => Answer::Apply(record.observed),
 		'p' => Answer::Play,
 		'q' => Answer::Quit,
-		digit @ '0'..='4' => Answer::Apply(digit as Q - b'0'),
-		_ => Answer::Skip,
+		other => leveled(other),
 	})
 }
 
+fn leveled(pressed: char) -> Answer {
+	LEVEL
+		.iter()
+		.find(|&&(key, _)| key == pressed)
+		.map_or(Answer::Skip, |&(_, quality)| Answer::Apply(quality))
+}
+
 fn choices(record: &Record) -> Vec<Choice> {
-	let mut choices = Vec::with_capacity(9);
-
-	choices.push(Choice {
-		key: 'y',
-		label: Some("apply"),
-		style: format::q_style(record.observed).bold(),
-		either_case: true,
-	});
-	choices.push(Choice {
-		key: 'n',
-		label: Some("skip"),
-		style: Style::new(),
-		either_case: true,
-	});
-	choices.push(Choice {
-		key: 'p',
-		label: Some("play"),
-		style: Style::new().cyan(),
-		either_case: true,
-	});
-
-	for q in 0..=TOP_Q {
-		choices.push(Choice {
-			key: char::from(b'0' + q),
-			label: None,
-			style: format::q_style(q),
-			either_case: false,
-		});
-	}
-
-	choices.push(Choice {
-		key: 'q',
-		label: Some("quit"),
-		style: Style::new().red(),
-		either_case: true,
-	});
+	let mut choices = vec![
+		labelled('y', "apply", format::q_style(record.observed).bold()),
+		labelled('n', "skip", Style::new()),
+		labelled('p', "play", Style::new().cyan()),
+	];
+	choices.extend(LEVEL.iter().map(|&(key, quality)| level(key, quality)));
+	choices.push(labelled('q', "quit", Style::new().red()));
 
 	choices
+}
+
+const fn labelled(key: char, label: &'static str, style: Style) -> Choice {
+	Choice {
+		either_case: true,
+		key,
+		label: Some(label),
+		style,
+	}
+}
+
+const fn level(key: char, quality: Q) -> Choice {
+	Choice {
+		either_case: false,
+		key,
+		label: None,
+		style: format::q_style(quality),
+	}
 }
