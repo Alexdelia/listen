@@ -1,34 +1,36 @@
-use std::{
-	path::{Path, PathBuf},
-	sync::Arc,
-	thread,
-};
+use std::{collections::HashMap, path::PathBuf, sync::Arc, thread};
 
 use async_std::{channel::Sender, task::block_on};
 
 use crate::{
-	endpoint::Endpoint,
-	env::{self, Var},
-	library, r#match,
-	meta_brainz::limiter,
+	declaration::{Q, Source},
 	music_brainz,
 };
 
 use super::{
 	channel::{self, Action, Status},
-	fetch::{self, Fetching},
+	fetch,
+	fetch_crew::FetchCrew,
 	filter::{GroupedEntry, LibraryDir, SyncEntry},
 	gain, playlist, rate, remove,
 };
 
+struct Added {
+	add: Vec<Source>,
+	named: HashMap<String, SyncEntry>,
+	quality: HashMap<Q, SyncEntry>,
+	ungained: Option<Vec<PathBuf>>,
+}
+
 pub(super) fn process(
+	fetch_crew: FetchCrew,
 	sync: GroupedEntry<SyncEntry>,
 	ungained: Option<Vec<PathBuf>>,
 	rating: Option<(String, rate::Pending)>,
-	tx: Sender<Status>,
+	sender: Sender<Status>,
 ) {
 	if let Some((bearer, pending)) = rating {
-		detach(&tx, |tx| block_on(rate::sync(bearer, pending, tx)));
+		detach(&sender, |tx| block_on(rate::sync(bearer, pending, tx)));
 	}
 
 	let GroupedEntry {
@@ -37,60 +39,59 @@ pub(super) fn process(
 		quality,
 	} = sync;
 	let SyncEntry { add, remove } = fs;
+	let recording_dir = fetch_crew.fetching.recording_dir.clone();
+	let added = Added {
+		add,
+		named: playlist,
+		quality,
+		ungained,
+	};
 
-	detach(&tx, move |tx| {
-		let gain_ready = ungained.is_some();
-		thread::scope(|scope| {
-			scope.spawn(|| {
-				gain::each(
-					&listen_process::System,
-					ungained.unwrap_or_default(),
-					|status| {
-						block_on(channel::report(&tx, Action::AddGain, status));
-					},
-				);
+	detach(&sender, move |tx| fetched(fetch_crew, added, tx));
+	detach(&sender, move |tx| {
+		block_on(remove::remove(&recording_dir, &remove, tx));
+	});
+
+	drop(sender);
+}
+
+fn fetched(fetch_crew: FetchCrew, added: Added, tx: Sender<Status>) {
+	let FetchCrew {
+		agent,
+		endpoint,
+		fetching,
+		limiter,
+		playlist_dir,
+	} = fetch_crew;
+	let recording_dir = fetching.recording_dir.clone();
+	let run = Arc::clone(&fetching.run);
+
+	thread::scope(|scope| {
+		drop(scope.spawn(|| {
+			gain::each(run.as_ref(), added.ungained.unwrap_or_default(), |status| {
+				block_on(channel::report(&tx, Action::AddGain, status));
 			});
-			block_on(fetch::fetch(
-				&add,
-				&music_brainz::client(&Endpoint::real(), listen_agent::shared(), &limiter()),
-				Arc::new(fetching(gain_ready)),
-				tx.clone(),
-			));
-		});
-		block_on(playlist::all(
-			&LibraryDir {
-				playlist: Path::new(library::playlist::DIR),
-				recording: Path::new(library::recording::DIR),
-			},
-			quality,
-			playlist,
-			tx,
+		}));
+		block_on(fetch::fetch(
+			&added.add,
+			&music_brainz::client(&endpoint, &agent, &limiter),
+			Arc::new(fetching),
+			tx.clone(),
 		));
 	});
-	detach(&tx, move |tx| {
-		block_on(remove::remove(
-			Path::new(library::recording::DIR),
-			&remove,
-			tx,
-		));
-	});
-
-	drop(tx);
+	block_on(playlist::all(
+		&LibraryDir {
+			playlist: &playlist_dir,
+			recording: &recording_dir,
+		},
+		added.quality,
+		added.named,
+		tx,
+	));
 }
 
-fn fetching(gain_ready: bool) -> Fetching {
-	Fetching {
-		cache_root: listen_cache::root(),
-		client_id: Box::new(|| env::get(Var::SoundcloudClientId)),
-		gain_ready,
-		is_song: Box::new(|url| r#match::is_song(url).unwrap_or(false)),
-		recording_dir: PathBuf::from(library::recording::DIR),
-		run: Arc::new(listen_process::System),
-	}
-}
+fn detach(sender: &Sender<Status>, work: impl FnOnce(Sender<Status>) + Send + 'static) {
+	let tx = sender.clone();
 
-fn detach(tx: &Sender<Status>, work: impl FnOnce(Sender<Status>) + Send + 'static) {
-	let tx = tx.clone();
-
-	thread::spawn(move || work(tx));
+	drop(thread::spawn(move || work(tx)));
 }

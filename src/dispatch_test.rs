@@ -65,3 +65,14 @@ fn recommend_stops_on_its_first_read_of_the_declaration() {
 	assert_eq!(heard.out.text(), "");
 	assert_eq!(heard.err.text(), "");
 }
+
+#[test]
+fn sync_refreshing_metadata_stops_without_rsgain_before_reading_the_declaration() {
+	let (mut world, heard) = in_memory();
+
+	let error = start(args_of(&["--refresh-metadata", MISSING]), &mut world).unwrap_err();
+
+	assert!(error.to_string().starts_with("cannot run rsgain"));
+	assert_eq!(heard.out.text(), "");
+	assert_eq!(heard.err.text(), "");
+}

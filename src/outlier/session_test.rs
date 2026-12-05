@@ -55,7 +55,7 @@ fn aged(world: &mut World, run: Script) {
 			.checked_add(Duration::from_secs(THIRTY_DAY))
 			.expect("a time after the epoch"),
 	));
-	world.run = Box::new(run);
+	world.run = Arc::new(run);
 }
 
 fn declared(ground: &Ground) {

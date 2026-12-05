@@ -33,3 +33,10 @@ fn the_real_world_prompts_on_stderr() {
 
 	assert!(matches!(world.term.target(), console::TermTarget::Stderr));
 }
+
+#[test]
+fn the_real_world_draws_its_bars_on_stderr() {
+	let world = world::real();
+
+	assert!(matches!(world.bar.target(), console::TermTarget::Stderr));
+}

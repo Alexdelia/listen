@@ -49,6 +49,6 @@ pub(crate) fn start(args: Args, world: &mut World) -> miette::Result<()> {
 				trace: json.then_some(limit),
 			},
 		),
-		None => sync::run(&args.path, args.refresh_metadata),
+		None => sync::run(world, &args.path, args.refresh_metadata),
 	}
 }

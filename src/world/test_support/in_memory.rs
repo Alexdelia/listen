@@ -16,11 +16,12 @@ pub(crate) fn in_memory() -> (World, Heard) {
 
 	(
 		World {
+			bar: mute(),
 			clock: Arc::new(Manual::at(SystemTime::UNIX_EPOCH)),
 			endpoint: Endpoint::pointed_at(NOTHING_ANSWERS),
 			err: Box::new(heard.err.clone()),
 			out: Box::new(heard.out.clone()),
-			run: Box::new(Script::new(Vec::new())),
+			run: Arc::new(Script::new(Vec::new())),
 			term: mute(),
 		},
 		heard,

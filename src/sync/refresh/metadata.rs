@@ -5,7 +5,10 @@ use musicbrainz_rs::{Fetch as _, MusicBrainzClient, entity::recording::Recording
 
 use crate::{declaration::Entry, library::recording::path_in};
 
-use super::{super::tag, Walk, said};
+use super::{
+	super::{said::said, tag},
+	Walk,
+};
 
 pub(in crate::sync) async fn run(
 	list: &[Entry],

@@ -12,7 +12,7 @@ pub(crate) struct Prefetch {
 
 impl Prefetch {
 	pub(crate) fn cached() -> miette::Result<Self> {
-		Ok(Self::in_cache(&listen_cache::root()?))
+		listen_cache::root().map(|root| Self::in_cache(&root))
 	}
 
 	pub(crate) fn in_cache(root: &Path) -> Self {

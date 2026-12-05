@@ -10,11 +10,12 @@ use crate::endpoint::Endpoint;
 
 pub(crate) fn real() -> World {
 	World {
+		bar: Term::buffered_stderr(),
 		clock: Arc::new(Wall),
 		endpoint: Endpoint::real(),
 		err: Box::new(Complaint),
 		out: Box::new(Screen),
-		run: Box::new(System),
+		run: Arc::new(System),
 		term: Term::stderr(),
 	}
 }

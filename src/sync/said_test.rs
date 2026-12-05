@@ -1,7 +1,7 @@
 use miette::miette;
 
 use crate::{
-	sync::refresh::said::said,
+	sync::said::said,
 	world::test_support::{Refusing, RefusingOn},
 };
 

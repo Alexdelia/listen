@@ -20,7 +20,7 @@ pub(in crate::recommend) fn on_index_day(world: &mut World) {
 }
 
 pub(in crate::recommend) fn publishing_nothing(world: &mut World) {
-	world.run = Box::new(Script::new(vec![Reply::Output(Output {
+	world.run = Arc::new(Script::new(vec![Reply::Output(Output {
 		status: ExitStatus::from_raw(0),
 		stderr: Vec::new(),
 		stdout: Vec::new(),

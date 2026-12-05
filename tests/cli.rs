@@ -102,4 +102,28 @@ mod cli {
 			"rob"
 		);
 	}
+
+	#[test]
+	fn sync_loads_the_dotenv_then_stops_at_the_declaration_before_the_cache() {
+		let scratch = Scratch::new("sync");
+		let cache = scratch.0.join("cache");
+		fs::write(scratch.0.join(".env"), "").unwrap();
+
+		let output = System
+			.output(
+				&call(&scratch, &[])
+					.env("HOME", &scratch.0)
+					.env("XDG_CACHE_HOME", &cache),
+			)
+			.unwrap();
+
+		assert!(!output.status.success());
+		assert_eq!(String::from_utf8(output.stdout).unwrap(), "");
+		assert!(
+			String::from_utf8(output.stderr)
+				.unwrap()
+				.contains("cannot read listen.ron")
+		);
+		assert!(!cache.exists());
+	}
 }

@@ -53,3 +53,10 @@ fn an_in_memory_term_reads_nothing_and_shows_nothing() {
 
 	assert!(!world.term.is_term());
 }
+
+#[test]
+fn an_in_memory_bar_term_shows_nothing() {
+	let (world, _heard) = in_memory();
+
+	assert!(!world.bar.is_term());
+}

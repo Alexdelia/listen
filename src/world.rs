@@ -15,10 +15,11 @@ use crate::endpoint::Endpoint;
 pub(crate) use real::real;
 
 pub(crate) struct World {
+	pub bar: Term,
 	pub clock: Arc<dyn Clock>,
 	pub endpoint: Endpoint,
 	pub err: Box<dyn Write + Send>,
 	pub out: Box<dyn Write + Send>,
-	pub run: Box<dyn Run>,
+	pub run: Arc<dyn Run>,
 	pub term: Term,
 }

@@ -4,7 +4,10 @@ use listen_process::Run;
 
 use crate::{declaration::Entry, library::recording::path_in};
 
-use super::{super::gain, Walk, said};
+use super::{
+	super::{gain, said::said},
+	Walk,
+};
 
 pub(in crate::sync) fn run(
 	list: &[Entry],
