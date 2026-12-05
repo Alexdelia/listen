@@ -1,4 +1,7 @@
-use std::{fs, path::PathBuf};
+use std::{
+	fs,
+	path::{Path, PathBuf},
+};
 
 use miette::{IntoDiagnostic, WrapErr};
 
@@ -7,16 +10,16 @@ pub(super) struct Named {
 	pub stem: String,
 }
 
-pub(super) fn with_extension(dir: &str, ext: &str) -> miette::Result<Vec<Named>> {
+pub(super) fn with_extension(dir: &Path, ext: &str) -> miette::Result<Vec<Named>> {
 	let mut found = Vec::new();
 
 	for entry in fs::read_dir(dir)
 		.into_diagnostic()
-		.wrap_err_with(|| format!("cannot list {dir}"))?
+		.wrap_err_with(|| format!("cannot list {}", dir.display()))?
 	{
 		let path = entry
 			.into_diagnostic()
-			.wrap_err_with(|| format!("cannot list {dir}"))?
+			.wrap_err_with(|| format!("cannot list {}", dir.display()))?
 			.path();
 
 		if !path.is_file() || path.extension().map(|found| found.to_str()) != Some(Some(ext)) {

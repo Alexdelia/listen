@@ -20,13 +20,13 @@ pub(super) fn fs(
 	}
 }
 
-pub(super) fn q(
+pub(super) fn quality(
 	existing: &mut HashMap<Q, HashSet<Source>>,
 	add: &mut HashMap<Q, SyncEntry>,
 	entry: &Entry,
 ) {
-	for q in 0..=entry.q {
-		grouped(existing, add, &q, entry.s);
+	for quality in 0..=entry.q {
+		grouped(existing, add, &quality, entry.s);
 	}
 }
 
@@ -48,10 +48,7 @@ fn grouped<K>(
 ) where
 	K: Clone + Eq + Hash,
 {
-	if let Some(set) = existing.get_mut(key)
-		&& set.contains(&source)
-	{
-		set.remove(&source);
+	if existing.get_mut(key).is_some_and(|set| set.remove(&source)) {
 		return;
 	}
 

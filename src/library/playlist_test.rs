@@ -1,7 +1,7 @@
-use std::path::PathBuf;
+use std::{env, path::PathBuf};
 
 use crate::declaration::Q;
-use crate::library::playlist::{header, parse_q, q_path, q_stem};
+use crate::library::playlist::{existing_in, header, parse_q, q_path, q_stem};
 
 #[test]
 fn test_q_stem() {
@@ -43,4 +43,18 @@ fn test_parse_q() {
 			Err(e) => panic!("{e:?}"),
 		}
 	}
+}
+
+#[test]
+fn a_playlist_dir_that_cannot_be_listed_is_an_error() {
+	let missing = env::temp_dir().join("declarative_listen_playlist_dir_never_created");
+
+	let error = existing_in(&missing)
+		.err()
+		.expect("a missing dir cannot be listed");
+
+	assert_eq!(
+		error.to_string(),
+		format!("cannot list {}", missing.display())
+	);
 }

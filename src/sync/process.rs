@@ -1,6 +1,11 @@
-use std::{path::PathBuf, thread};
+use std::{
+	path::{Path, PathBuf},
+	thread,
+};
 
 use async_std::{channel::Sender, task::block_on};
+
+use crate::library;
 
 use super::{
 	channel::{self, Action, Status},
@@ -19,7 +24,11 @@ pub(super) fn process(
 		detach(&tx, |tx| block_on(rate::sync(bearer, pending, tx)));
 	}
 
-	let GroupedEntry { fs, q, playlist } = sync;
+	let GroupedEntry {
+		fs,
+		playlist,
+		quality,
+	} = sync;
 	let SyncEntry { add, remove } = fs;
 
 	detach(&tx, move |tx| {
@@ -32,10 +41,14 @@ pub(super) fn process(
 			});
 			block_on(fetch::fetch(&add, gain_ready, tx.clone()));
 		});
-		block_on(playlist::all(q, playlist, tx));
+		block_on(playlist::all(quality, playlist, tx));
 	});
 	detach(&tx, move |tx| {
-		block_on(remove::remove(&remove, tx));
+		block_on(remove::remove(
+			Path::new(library::recording::DIR),
+			&remove,
+			tx,
+		));
 	});
 
 	drop(tx);

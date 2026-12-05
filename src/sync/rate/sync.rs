@@ -8,16 +8,13 @@ use crate::{
 use super::{Pending, cache, submit};
 
 pub(in crate::sync) async fn sync(bearer: String, pending: Pending, tx: Sender<Status>) {
-	let Pending {
-		mut submitted,
-		rating,
-		..
-	} = pending;
+	let mut submitted = pending.submitted;
+	let remote = pending.wire.remote();
 
-	for chunk in rating.chunks(submit::CHUNK) {
-		let sent = submit::submit(&bearer, chunk).and_then(|()| {
+	for chunk in pending.rating.chunks(submit::CHUNK) {
+		let sent = submit::submit(&remote, &bearer, chunk).and_then(|()| {
 			submitted.extend(chunk.iter().copied());
-			cache::write(&submitted)
+			cache::write(&pending.cache_root, &submitted)
 		});
 
 		let gave_up = sent.as_ref().err().is_some_and(meta_brainz::gave_up);

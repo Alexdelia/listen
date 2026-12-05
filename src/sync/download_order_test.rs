@@ -1,3 +1,5 @@
+use std::cell::RefCell;
+
 use crate::{streaming_source::StreamingSource, sync::download_order::sort};
 
 const SONG: &str = "https://music.youtube.com/watch?v=C6NOCEYCv3M";
@@ -7,14 +9,26 @@ const SOUNDCLOUD: &str = "https://soundcloud.com/artist/track";
 fn urls(listed: &[&str]) -> Vec<(StreamingSource, String)> {
 	listed
 		.iter()
-		.map(|url| (StreamingSource::try_from(*url).unwrap(), (*url).to_string()))
+		.map(|url| (StreamingSource::try_from(*url).unwrap(), (*url).to_owned()))
 		.collect()
 }
 
-fn sorted(listed: &[&str]) -> Vec<String> {
+fn sorted_probing(listed: &[&str]) -> (Vec<String>, Vec<String>) {
+	let probed = RefCell::new(Vec::new());
 	let mut urls = urls(listed);
-	sort(&mut urls, |url| url == SONG);
-	urls.into_iter().map(|(_, url)| url).collect()
+	sort(&mut urls, |url| {
+		probed.borrow_mut().push(url.to_owned());
+		url == SONG
+	});
+
+	(
+		urls.into_iter().map(|(_, url)| url).collect(),
+		probed.into_inner(),
+	)
+}
+
+fn sorted(listed: &[&str]) -> Vec<String> {
+	sorted_probing(listed).0
 }
 
 #[test]
@@ -37,9 +51,8 @@ fn the_host_priority_still_outranks_being_a_song() {
 
 #[test]
 fn a_lone_youtube_music_link_is_never_probed() {
-	let mut urls = urls(&[VIDEO, SOUNDCLOUD]);
-	sort(&mut urls, |_| unreachable!());
-
-	let order: Vec<_> = urls.into_iter().map(|(_, url)| url).collect();
-	assert_eq!(order, [SOUNDCLOUD, VIDEO]);
+	assert_eq!(
+		sorted_probing(&[VIDEO, SOUNDCLOUD]),
+		(vec![SOUNDCLOUD.to_owned(), VIDEO.to_owned()], Vec::new())
+	);
 }

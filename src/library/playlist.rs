@@ -71,10 +71,10 @@ pub(crate) struct Existing {
 	pub playlist: HashMap<String, HashSet<Source>>,
 }
 
-pub(crate) fn existing() -> miette::Result<Existing> {
+pub(crate) fn existing_in(dir: &Path) -> miette::Result<Existing> {
 	let mut ret = Existing::default();
 
-	for found in file::with_extension(DIR, EXT)? {
+	for found in file::with_extension(dir, EXT)? {
 		let list = parse_content(
 			&fs::read_to_string(&found.path)
 				.into_diagnostic()

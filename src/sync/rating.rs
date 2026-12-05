@@ -5,44 +5,37 @@ use super::{
 	rate,
 };
 
-pub(super) enum Rating {
-	Submit(String, rate::Pending),
-	Failed(usize),
-	Skip,
+const SKIPPED: Rating = Rating {
+	count: 0,
+	submission: None,
+};
+
+pub(super) struct Rating {
+	pub count: usize,
+	pub submission: Option<(String, rate::Pending)>,
 }
 
-impl Rating {
-	pub(super) const fn count(&self) -> usize {
-		match self {
-			Self::Submit(_, pending) => pending.rating.len(),
-			Self::Failed(count) => *count,
-			Self::Skip => 0,
-		}
-	}
-
-	pub(super) fn submit(self) -> Option<(String, rate::Pending)> {
-		match self {
-			Self::Submit(bearer, pending) => Some((bearer, pending)),
-			_ => None,
-		}
-	}
-}
-
-pub(super) fn acquire_rating(pending: Option<rate::Pending>, tx: &Sender<Status>) -> Rating {
-	let Some(pending) = pending else {
-		return Rating::Skip;
+pub(super) fn acquire_rating(
+	pending: Option<rate::Pending>,
+	login: &mut rate::Login<'_>,
+	tx: &Sender<Status>,
+) -> Rating {
+	let Some(waiting) = pending.filter(|found| !found.rating.is_empty()) else {
+		return SKIPPED;
 	};
 
-	if pending.rating.is_empty() {
-		return Rating::Skip;
-	}
-
-	match rate::acquire(&pending) {
-		Ok(Some(bearer)) => Rating::Submit(bearer, pending),
-		Ok(None) => Rating::Skip,
-		Err(e) => {
-			block_on(channel::report(tx, Action::SubmitRating(0), Err(e)));
-			Rating::Failed(pending.rating.len())
+	match rate::acquire(&waiting, login) {
+		Ok(Some(bearer)) => Rating {
+			count: waiting.rating.len(),
+			submission: Some((bearer, waiting)),
+		},
+		Ok(None) => SKIPPED,
+		Err(error) => {
+			block_on(channel::report(tx, Action::SubmitRating(0), Err(error)));
+			Rating {
+				count: waiting.rating.len(),
+				submission: None,
+			}
 		}
 	}
 }

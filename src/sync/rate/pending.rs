@@ -1,65 +1,50 @@
-use console::Term;
+use std::{io::Write, path::PathBuf};
 
 use crate::{
 	declaration::{
 		Entry, Source,
 		value::{self, Value},
 	},
-	endpoint::{Endpoint, Remote},
-	env::{self, Var},
-	meta_brainz::limiter,
 	music_brainz::auth,
 };
 
-use super::cache;
+use super::{Wire, cache};
 
 pub(super) type Rating = (Source, Value);
 
 pub(in crate::sync) struct Pending {
-	client: auth::Client,
-	pub submitted: cache::Submitted,
+	pub cache_root: PathBuf,
+	pub client: auth::Client,
 	pub rating: Vec<Rating>,
+	pub submitted: cache::Submitted,
+	pub wire: Wire,
 }
 
-pub(in crate::sync) fn pending(list: &[Entry]) -> miette::Result<Option<Pending>> {
-	if !env::enabled_unless_off(Var::MusicBrainzRating) {
-		return Ok(None);
-	}
-
-	let Some(client) = auth::client(&mut listen_terminal::Complaint)? else {
+pub(in crate::sync) fn pending(
+	list: &[Entry],
+	client: Option<auth::Client>,
+	cache_root: miette::Result<PathBuf>,
+	wire: Wire,
+	err: &mut dyn Write,
+) -> miette::Result<Option<Pending>> {
+	let Some(found) = client else {
 		return Ok(None);
 	};
 
-	let submitted = cache::read()?;
+	let root = cache_root?;
+	let submitted = cache::read(&root, err)?;
 
 	let rating = list
 		.iter()
 		.map(|entry| (entry.s, value::from_q(entry.q)))
-		.filter(|(source, value)| submitted.get(source) != Some(value))
+		.filter(|&(source, value)| submitted.get(&source) != Some(&value))
 		.collect();
 
 	Ok(Some(Pending {
-		client,
-		submitted,
+		cache_root: root,
+		client: found,
 		rating,
+		submitted,
+		wire,
 	}))
-}
-
-pub(in crate::sync) fn acquire(pending: &Pending) -> miette::Result<Option<String>> {
-	crate::cache::root().and_then(|root| {
-		auth::acquire(
-			&Remote {
-				agent: listen_agent::status_kept(),
-				clock: &listen_clock::Wall,
-				endpoint: &Endpoint::real(),
-				limiter: &limiter(),
-			},
-			&pending.client,
-			&root,
-			&mut listen_terminal::Screen,
-			&mut listen_terminal::Complaint,
-			&Term::stderr(),
-			&listen_process::System,
-		)
-	})
 }

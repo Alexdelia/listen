@@ -1,72 +1,114 @@
-use console::{Style, style};
+use std::{collections::HashMap, io::Write};
 
-use crate::format;
+use console::{Style, style};
+use miette::IntoDiagnostic as _;
+
+use crate::{
+	declaration::{Q, Source},
+	format,
+};
 
 use super::filter::{GroupedEntry, SyncEntry};
 
-pub(super) fn report(sync: &GroupedEntry<SyncEntry>) -> bool {
-	let mut ret = false;
-
-	ret |= single_report("file", Style::new().cyan(), &sync.fs);
-
-	let mut q = sync.q.iter().collect::<Vec<_>>();
-	if q.iter().any(|(_, update)| update.changed()) {
-		section("q");
-		q.sort_by_key(|(q, _)| *q);
-		for (q, update) in q {
-			ret |= single_report(&q.to_string(), format::q_style(*q), update);
-		}
-	}
-
-	let mut playlist = sync.playlist.iter().collect::<Vec<_>>();
-	if playlist.iter().any(|(_, update)| update.changed()) {
-		section("playlist");
-		playlist.sort_by_key(|(playlist, _)| *playlist);
-		for (playlist, update) in playlist {
-			ret |= single_report(playlist, Style::new().cyan(), update);
-		}
-	}
-
-	ret
-}
-
-fn section(title: &str) {
-	println!("\n# {}", style(&title).bold().magenta());
-}
-
 const LEN_REPORT_LIMIT: usize = 4;
 
-fn single_report(title: &str, color: Style, update: &SyncEntry) -> bool {
-	if !update.changed() {
-		return false;
+struct Row<'entry> {
+	color: Style,
+	title: String,
+	update: &'entry SyncEntry,
+}
+
+pub(super) fn report(out: &mut dyn Write, sync: &GroupedEntry<SyncEntry>) -> miette::Result<bool> {
+	let file = single_report(
+		out,
+		Row {
+			color: Style::new().cyan(),
+			title: String::from("file"),
+			update: &sync.fs,
+		},
+	)?;
+	let quality = section(out, "q", quality_row_list(&sync.quality))?;
+	let playlist = section(out, "playlist", playlist_row_list(&sync.playlist))?;
+
+	Ok(file || quality || playlist)
+}
+
+fn quality_row_list(quality: &HashMap<Q, SyncEntry>) -> Vec<Row<'_>> {
+	let mut row_list = quality
+		.iter()
+		.map(|(&found, update)| (found, update))
+		.collect::<Vec<_>>();
+	row_list.sort_by_key(|&(found, _)| found);
+
+	row_list
+		.into_iter()
+		.map(|(found, update)| Row {
+			color: format::q_style(found),
+			title: found.to_string(),
+			update,
+		})
+		.collect()
+}
+
+fn playlist_row_list(playlist: &HashMap<String, SyncEntry>) -> Vec<Row<'_>> {
+	let mut row_list = playlist
+		.iter()
+		.map(|(name, update)| Row {
+			color: Style::new().cyan(),
+			title: name.clone(),
+			update,
+		})
+		.collect::<Vec<_>>();
+	row_list.sort_by(|left, right| left.title.cmp(&right.title));
+
+	row_list
+}
+
+fn section(out: &mut dyn Write, title: &str, row_list: Vec<Row<'_>>) -> miette::Result<bool> {
+	if !row_list.iter().any(|row| row.update.changed()) {
+		return Ok(false);
 	}
 
-	println!("{}:", color.bold().apply_to(title));
+	writeln!(out, "\n# {}", style(&title).bold().magenta()).into_diagnostic()?;
 
-	if update.add.len() > LEN_REPORT_LIMIT {
-		println!(
+	let mut removed = false;
+	for row in row_list {
+		removed |= single_report(out, row)?;
+	}
+
+	Ok(removed)
+}
+
+fn single_report(out: &mut dyn Write, row: Row<'_>) -> miette::Result<bool> {
+	if !row.update.changed() {
+		return Ok(false);
+	}
+
+	writeln!(out, "{}:", row.color.bold().apply_to(&row.title)).into_diagnostic()?;
+	side(out, '+', &row.update.add, &Style::new().bold().green())?;
+	side(out, '-', &row.update.remove, &Style::new().bold().red())?;
+
+	Ok(!row.update.remove.is_empty())
+}
+
+fn side(
+	out: &mut dyn Write,
+	sign: char,
+	source_list: &[Source],
+	color: &Style,
+) -> miette::Result<()> {
+	if source_list.len() > LEN_REPORT_LIMIT {
+		return writeln!(
+			out,
 			"{}",
-			style(format!("+ {len} entry", len = update.add.len()))
-				.bold()
-				.green()
-		);
-	} else {
-		for source in &update.add {
-			println!("{}", style(format!("+ {source}")).bold().green());
-		}
-	}
-	if update.remove.len() > LEN_REPORT_LIMIT {
-		println!(
-			"{}",
-			style(format!("- {len} entry", len = update.remove.len()))
-				.bold()
-				.red()
-		);
-	} else {
-		for source in &update.remove {
-			println!("{}", style(format!("- {source}")).bold().red());
-		}
+			color.apply_to(format!("{sign} {len} entry", len = source_list.len()))
+		)
+		.into_diagnostic();
 	}
 
-	!update.remove.is_empty()
+	for source in source_list {
+		writeln!(out, "{}", color.apply_to(format!("{sign} {source}"))).into_diagnostic()?;
+	}
+
+	Ok(())
 }

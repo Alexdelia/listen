@@ -6,7 +6,7 @@ use crate::declaration::Q;
 pub(in crate::sync) struct GroupedEntry<T> {
 	pub fs: T,
 
-	pub q: HashMap<Q, T>,
-
 	pub playlist: HashMap<String, T>,
+
+	pub quality: HashMap<Q, T>,
 }
