@@ -1,12 +1,22 @@
+use std::io::Write;
+
 use console::style;
+use miette::IntoDiagnostic as _;
 
 use crate::{declaration::Q, format};
 
-pub(in crate::r#match) fn already_declared(q: &str) {
-	let q = q.parse::<Q>().map_or_else(
-		|_| style(format!("q{q}")).dim().to_string(),
-		|q| format::q_style(q).apply_to(format!("q{q}")).to_string(),
+pub(in crate::r#match) fn already_declared(
+	out: &mut dyn Write,
+	written: &str,
+) -> miette::Result<()> {
+	let shown = written.parse::<Q>().map_or_else(
+		|_| style(format!("q{written}")).dim().to_string(),
+		|parsed| {
+			format::q_style(parsed)
+				.apply_to(format!("q{parsed}"))
+				.to_string()
+		},
 	);
 
-	println!("{} {q}", style("already declared").bold());
+	writeln!(out, "{} {shown}", style("already declared").bold()).into_diagnostic()
 }

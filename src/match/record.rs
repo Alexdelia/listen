@@ -1,18 +1,21 @@
-use std::path::Path;
-
-use super::{declare, find::Found, output};
+use super::{
+	declare::declare, desk::Desk, find::Found, lookup::Lookup, measured::Measured, output,
+};
 
 pub(super) fn run(
-	path: &Path,
-	mbid: &str,
-	found: &Found,
-	length: i64,
-	recommend: bool,
+	lookup: &Lookup<'_>,
+	desk: &mut Desk<'_>,
+	measured: &Measured<'_>,
+	song: &Found,
 ) -> miette::Result<bool> {
-	output::found(&found.info, length);
-	output::url(&found.url);
+	output::found(desk.out, song, measured.length)?;
+	output::musicbrainz(
+		desk.out,
+		lookup.run,
+		&lookup.endpoint.musicbrainz_web,
+		measured.mbid,
+		&song.url,
+	)?;
 
-	output::musicbrainz(mbid, &found.url)?;
-
-	declare::run(path, mbid, recommend)
+	declare(desk, measured.mbid)
 }

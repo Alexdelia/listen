@@ -1,13 +1,9 @@
-use std::process::Command;
+use listen_process::{Call, Run};
+use miette::{IntoDiagnostic as _, WrapErr as _};
 
-use miette::{IntoDiagnostic, WrapErr};
-
-pub(super) fn copy(text: &str) -> miette::Result<()> {
-	Command::new("wl-copy")
-		.arg(text)
-		.status()
+pub(super) fn copy(run: &dyn Run, text: &str) -> miette::Result<()> {
+	run.status(&Call::new("wl-copy").argument(text))
+		.map(drop)
 		.into_diagnostic()
-		.wrap_err("failed to execute wl-copy")?;
-
-	Ok(())
+		.wrap_err("failed to execute wl-copy")
 }

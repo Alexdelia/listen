@@ -76,3 +76,21 @@ fn sync_refreshing_metadata_stops_without_rsgain_before_reading_the_declaration(
 	assert_eq!(heard.out.text(), "");
 	assert_eq!(heard.err.text(), "");
 }
+
+#[test]
+fn match_stops_on_its_fetch_from_a_musicbrainz_nothing_answers() {
+	let (mut world, heard) = in_memory();
+
+	let error = start(
+		args_of(&["match", "6a04afe4-cf2f-4052-a1e5-b6eea14eaefd"]),
+		&mut world,
+	)
+	.unwrap_err();
+
+	assert!(
+		error
+			.to_string()
+			.starts_with("failed to fetch recording 6a04afe4-cf2f-4052-a1e5-b6eea14eaefd\n")
+	);
+	assert_eq!(heard.out.text(), "");
+}

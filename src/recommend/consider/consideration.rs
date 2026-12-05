@@ -1,42 +1,68 @@
 use std::{io::Write, ops::ControlFlow};
 
 use console::Term;
-use listen_clock::Clock;
 
-use crate::{library, r#match};
+use crate::{
+	library,
+	r#match::{self, Desk, Reach},
+	tag_suggestion,
+};
 
 use super::{
 	super::{declined, place::Place, recommendation::Recommendation},
 	reader::Reader,
 	settle::{Step, settle},
+	shared_out::SharedOut,
 };
 
 pub(in crate::recommend) async fn consider(
 	place: &Place<'_>,
 	index: usize,
 	recommendation: Recommendation,
-	clock: &dyn Clock,
+	reach: &Reach<'_>,
 	out: &mut (dyn Write + Send),
 	err: &mut (dyn Write + Send),
 	term: &Term,
 ) -> miette::Result<ControlFlow<()>> {
 	let mbid = recommendation.mbid;
 	let id = mbid.to_string();
+	let shared_out = SharedOut::new(out);
+	let mut matching = Desk {
+		declaration: place.declaration,
+		out: &mut &shared_out,
+		recommend: true,
+		term,
+	};
 
 	settle(
-		out,
+		&mut &shared_out,
 		err,
 		term,
 		index,
 		recommendation,
 		&Reader {
-			clock,
+			clock: reach.clock.as_ref(),
 			tag_label: &library::tag::label,
 		},
 		Step {
-			declare: &mut || r#match::declare(place.declaration, &id),
+			declare: &mut || {
+				r#match::declare(
+					&mut Desk {
+						declaration: place.declaration,
+						out: &mut &shared_out,
+						recommend: true,
+						term,
+					},
+					&id,
+				)
+			},
 			decline: &mut || declined::add(place.cache, mbid),
-			run: Box::pin(r#match::run(place.declaration, &id, true)),
+			run: Box::pin(r#match::run_on(
+				&mut matching,
+				reach,
+				&id,
+				&tag_suggestion::suggest,
+			)),
 		},
 	)
 	.await

@@ -1,4 +1,6 @@
 mod consideration;
+#[cfg(test)]
+mod consideration_test;
 mod failure;
 #[cfg(test)]
 mod failure_test;
@@ -18,6 +20,9 @@ mod render_test;
 mod settle;
 #[cfg(test)]
 mod settle_test;
+mod shared_out;
+#[cfg(test)]
+mod shared_out_test;
 mod show;
 #[cfg(test)]
 mod show_test;

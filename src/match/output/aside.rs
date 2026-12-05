@@ -1,9 +1,9 @@
 use console::style;
 
-pub(super) fn aside(s: Option<&str>) -> String {
-	s.map(str::trim)
-		.filter(|s| !s.is_empty())
-		.map_or_else(String::default, |s| {
-			format!(" {}", style(format!("({s})")).dim())
+pub(super) fn aside(text: Option<&str>) -> String {
+	text.map(str::trim)
+		.filter(|trimmed| !trimmed.is_empty())
+		.map_or_else(String::default, |shown| {
+			format!(" {}", style(format!("({shown})")).dim())
 		})
 }

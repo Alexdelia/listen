@@ -3,18 +3,18 @@ use musicbrainz_rs::entity::artist_credit::ArtistCredit;
 use super::unknown::UNKNOWN;
 
 pub(super) fn credit_line(credit: Option<&[ArtistCredit]>) -> String {
-	let mut out = String::new();
+	let mut joined = String::new();
 
-	for c in credit.into_iter().flatten() {
-		out.push_str(&c.name);
-		out.push_str(c.joinphrase.as_deref().unwrap_or_default());
+	for artist in credit.into_iter().flatten() {
+		joined.push_str(&artist.name);
+		joined.push_str(artist.joinphrase.as_deref().unwrap_or_default());
 	}
 
-	let out = out.trim();
+	let trimmed = joined.trim();
 
-	if out.is_empty() {
-		UNKNOWN.to_string()
+	if trimmed.is_empty() {
+		UNKNOWN.to_owned()
 	} else {
-		out.to_string()
+		trimmed.to_owned()
 	}
 }

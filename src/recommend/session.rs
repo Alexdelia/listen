@@ -30,7 +30,7 @@ pub(super) fn session(
 	let mut stream = Stream::new(feed, request.unlistened);
 
 	match mode {
-		Mode::Interactive => walk(world, place, report, &mut stream, &mut skip),
+		Mode::Interactive => walk(world, place, limiter, report, &mut stream, &mut skip),
 		Mode::Trace { limit } => traced(
 			&mut *world.out,
 			request,

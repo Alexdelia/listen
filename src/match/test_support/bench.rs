@@ -6,11 +6,16 @@ use listen_process::test_support::{Reply, Script};
 use musicbrainz_rs::MusicBrainzClient;
 use ureq::Agent;
 
-use crate::{endpoint::test_support::Local, r#match::lookup::Lookup, music_brainz::client};
+use crate::{
+	endpoint::test_support::Local,
+	r#match::{lookup::Lookup, reach::Reach},
+	music_brainz::client,
+};
 
 pub(in crate::r#match) struct Bench {
 	pub agent: Agent,
 	pub client: MusicBrainzClient,
+	pub clock: Arc<dyn Clock>,
 	pub local: Local,
 	pub script: Script,
 }
@@ -30,10 +35,20 @@ impl Bench {
 		let clock: Arc<dyn Clock> = Arc::<Manual>::clone(&local.clock);
 
 		Self {
-			agent: agent_on(clock),
+			agent: agent_on(Arc::clone(&clock)),
 			client: client(&local.endpoint, &local.agent, &local.limiter),
+			clock,
 			local,
 			script: Script::new(reply_list),
+		}
+	}
+
+	pub(in crate::r#match) fn reach(&self) -> Reach<'_> {
+		Reach {
+			clock: &self.clock,
+			endpoint: &self.local.endpoint,
+			limiter: &self.local.limiter,
+			run: &self.script,
 		}
 	}
 }

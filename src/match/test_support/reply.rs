@@ -15,6 +15,10 @@ pub(in crate::r#match) fn failed(stderr: &str) -> Reply {
 	replied(256, "", stderr)
 }
 
+pub(in crate::r#match) fn ran() -> Reply {
+	Reply::Status(ExitStatus::from_raw(0))
+}
+
 fn replied(status: i32, stdout: &str, stderr: &str) -> Reply {
 	Reply::Output(Output {
 		status: ExitStatus::from_raw(status),

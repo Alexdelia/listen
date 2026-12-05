@@ -5,8 +5,8 @@ use crate::r#match::output::{credit::credit_line, unknown::UNKNOWN};
 #[test]
 fn a_credit_joins_every_artist_with_its_join_phrase() {
 	let credit = |name: &str, joinphrase: &str| ArtistCredit {
-		name: name.to_string(),
-		joinphrase: Some(joinphrase.to_string()),
+		name: name.to_owned(),
+		joinphrase: Some(joinphrase.to_owned()),
 		artist: Artist::default(),
 	};
 

@@ -1,6 +1,6 @@
 use std::{fs, path::Path};
 
-use miette::{IntoDiagnostic, WrapErr, miette};
+use miette::{IntoDiagnostic as _, WrapErr as _, miette};
 
 use crate::declaration::Q;
 
@@ -8,7 +8,7 @@ use super::unknown::UNKNOWN;
 
 const LIST_CLOSE: char = ']';
 
-pub(in crate::r#match) fn entry(path: &Path, mbid: &str, q: Option<Q>) -> miette::Result<()> {
+pub(in crate::r#match) fn entry(path: &Path, mbid: &str, quality: Option<Q>) -> miette::Result<()> {
 	let content = fs::read_to_string(path)
 		.into_diagnostic()
 		.wrap_err_with(|| format!("cannot read {}", path.display()))?;
@@ -20,17 +20,11 @@ pub(in crate::r#match) fn entry(path: &Path, mbid: &str, q: Option<Q>) -> miette
 		));
 	};
 
-	let q = q.map_or_else(|| UNKNOWN.to_string(), |q| q.to_string());
-	let entry = format!("\t(s: {mbid:?}, q: {q}, playlist: []),\n");
-	let content = format!(
-		"{head}{entry}{tail}",
-		head = &content[..close],
-		tail = &content[close..]
-	);
+	let (head, tail) = content.split_at(close);
+	let written_q = quality.map_or_else(|| UNKNOWN.to_owned(), |given| given.to_string());
+	let line = format!("\t(s: {mbid:?}, q: {written_q}, playlist: []),\n");
 
-	fs::write(path, content)
+	fs::write(path, format!("{head}{line}{tail}"))
 		.into_diagnostic()
-		.wrap_err_with(|| format!("cannot write {}", path.display()))?;
-
-	Ok(())
+		.wrap_err_with(|| format!("cannot write {}", path.display()))
 }

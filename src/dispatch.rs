@@ -2,7 +2,7 @@ use async_std::task::block_on;
 
 use crate::args::{self, Args, Command};
 use crate::world::{self, World};
-use crate::{completion, env, r#match, outlier, recommend, sync};
+use crate::{completion, env, r#match, outlier, recommend, sync, tag_suggestion};
 
 pub(crate) fn main() -> miette::Result<()> {
 	env::read();
@@ -13,9 +13,13 @@ pub(crate) fn main() -> miette::Result<()> {
 pub(crate) fn start(args: Args, world: &mut World) -> miette::Result<()> {
 	match args.command {
 		Some(Command::ShellCompletion { shell }) => completion::run(shell, &mut world.out),
-		Some(Command::Match { mbid }) => {
-			block_on(r#match::run(&args.path, &mbid.to_string(), false)).map(drop)
-		}
+		Some(Command::Match { mbid }) => block_on(r#match::run(
+			world,
+			&args.path,
+			&mbid.to_string(),
+			&tag_suggestion::suggest,
+		))
+		.map(drop),
 		Some(Command::Outlier {
 			username,
 			refresh,
