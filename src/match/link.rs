@@ -5,25 +5,25 @@ use musicbrainz_rs::entity::recording::Recording;
 use crate::streaming_source::{self, StreamingSource};
 
 pub(super) enum Streaming {
-	SoundCloud,
 	Bandcamp,
+	SoundCloud,
 	YouTubeMusic(Vec<String>),
 }
 
 impl Streaming {
-	const fn priority(&self) -> u8 {
-		match self {
-			Self::SoundCloud => StreamingSource::SoundCloud.priority(),
-			Self::Bandcamp => StreamingSource::Bandcamp.priority(),
-			Self::YouTubeMusic(_) => StreamingSource::YouTubeMusic.priority(),
+	pub(super) const fn name(&self) -> &'static str {
+		match *self {
+			Self::Bandcamp => "bandcamp",
+			Self::SoundCloud => "soundcloud",
+			Self::YouTubeMusic(_) => "youtube music",
 		}
 	}
 
-	pub(super) const fn name(&self) -> &'static str {
-		match self {
-			Self::SoundCloud => "soundcloud",
-			Self::Bandcamp => "bandcamp",
-			Self::YouTubeMusic(_) => "youtube music",
+	const fn priority(&self) -> u8 {
+		match *self {
+			Self::Bandcamp => StreamingSource::Bandcamp.priority(),
+			Self::SoundCloud => StreamingSource::SoundCloud.priority(),
+			Self::YouTubeMusic(_) => StreamingSource::YouTubeMusic.priority(),
 		}
 	}
 }
@@ -51,8 +51,8 @@ fn prefer(kept: Streaming, next: Streaming) -> Streaming {
 			}
 			Streaming::YouTubeMusic(ids)
 		}
-		(kept, next) if next.priority() < kept.priority() => next,
-		(kept, _) => kept,
+		(held, offered) if offered.priority() < held.priority() => offered,
+		(held, _) => held,
 	}
 }
 
@@ -73,5 +73,5 @@ pub(super) fn video_id(url: &str) -> Option<String> {
 	query
 		.split('&')
 		.find_map(|param| param.strip_prefix("v="))
-		.map(str::to_string)
+		.map(str::to_owned)
 }

@@ -1,38 +1,37 @@
 use std::collections::HashSet;
 
-use super::{find::Found, redirect, verify};
+use super::{find::Found, lookup::Lookup, redirect, verify};
 
 pub(super) enum Linked {
-	Song(Found),
-	Replacement(Found),
-	Video,
 	Dead,
+	Replacement(Found),
+	Song(Found),
+	Video,
 }
 
 pub(super) enum Seen {
+	Gone { replacement: Option<String> },
 	Song(verify::Info),
 	Video,
-	Gone { replacement: Option<String> },
 }
 
-pub(super) fn resolve(ids: Vec<String>) -> miette::Result<Linked> {
-	resolve_with(ids, see)
+type See<'see> = dyn FnMut(&str) -> miette::Result<Seen> + 'see;
+
+pub(super) fn resolve(lookup: &Lookup<'_>, ids: Vec<String>) -> miette::Result<Linked> {
+	resolve_with(ids, &mut |id| see(lookup, id))
 }
 
-fn see(id: &str) -> miette::Result<Seen> {
-	Ok(match verify::verify(id)? {
+fn see(lookup: &Lookup<'_>, id: &str) -> miette::Result<Seen> {
+	Ok(match verify::verify(lookup.run, id)? {
 		Some(info) if info.is_song() => Seen::Song(info),
 		Some(_video) => Seen::Video,
 		None => Seen::Gone {
-			replacement: redirect::resolve(id)?,
+			replacement: redirect::resolve(lookup.agent, lookup.endpoint, id)?,
 		},
 	})
 }
 
-pub(super) fn resolve_with<F>(ids: Vec<String>, mut see: F) -> miette::Result<Linked>
-where
-	F: FnMut(&str) -> miette::Result<Seen>,
-{
+pub(super) fn resolve_with(ids: Vec<String>, see: &mut See<'_>) -> miette::Result<Linked> {
 	let mut dead = HashSet::new();
 	let mut fallback = Linked::Dead;
 
@@ -41,45 +40,44 @@ where
 			continue;
 		}
 
-		match follow(&id, &mut dead, &mut see)? {
+		match follow(&id, &mut dead, see)? {
 			Linked::Video => fallback = Linked::Video,
 			Linked::Dead => {}
-			song => return Ok(song),
+			song @ (Linked::Song(_) | Linked::Replacement(_)) => return Ok(song),
 		}
 	}
 
 	Ok(fallback)
 }
 
-fn follow<F>(listed: &str, dead: &mut HashSet<String>, see: &mut F) -> miette::Result<Linked>
-where
-	F: FnMut(&str) -> miette::Result<Seen>,
-{
-	let mut id = listed.to_string();
+fn follow(listed: &str, dead: &mut HashSet<String>, see: &mut See<'_>) -> miette::Result<Linked> {
+	let mut id = listed.to_owned();
 
 	loop {
 		match see(&id)? {
-			Seen::Song(info) => {
-				let found = Found {
-					url: verify::watch(&id),
-					info,
-				};
-
-				return Ok(if id == listed {
-					Linked::Song(found)
-				} else {
-					Linked::Replacement(found)
-				});
-			}
+			Seen::Song(info) => return Ok(found(listed, &id, info)),
 			Seen::Video => return Ok(Linked::Video),
 			Seen::Gone { replacement } => {
-				dead.insert(id);
+				let _: bool = dead.insert(id);
 
 				match replacement {
-					Some(replacement) if !dead.contains(&replacement) => id = replacement,
+					Some(next) if !dead.contains(&next) => id = next,
 					_ => return Ok(Linked::Dead),
 				}
 			}
 		}
+	}
+}
+
+fn found(listed: &str, id: &str, info: verify::Info) -> Linked {
+	let found = Found {
+		info,
+		url: verify::watch(id),
+	};
+
+	if id == listed {
+		Linked::Song(found)
+	} else {
+		Linked::Replacement(found)
 	}
 }

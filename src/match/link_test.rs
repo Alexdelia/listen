@@ -1,6 +1,6 @@
 use musicbrainz_rs::entity::recording::Recording;
 
-use crate::r#match::link::{Streaming, streaming, url};
+use crate::r#match::link::{Streaming, streaming, url, video_id};
 
 fn recording(relation: &str) -> Recording {
 	serde_json::from_str(&format!(
@@ -266,4 +266,19 @@ fn soundcloud_still_wins_over_several_youtube_music_links() {
 	));
 
 	assert!(matches!(streaming(&recording), Some(Streaming::SoundCloud)));
+}
+
+#[test]
+fn each_streaming_link_is_named_for_the_terminal() {
+	assert_eq!(Streaming::Bandcamp.name(), "bandcamp");
+	assert_eq!(Streaming::SoundCloud.name(), "soundcloud");
+	assert_eq!(Streaming::YouTubeMusic(Vec::new()).name(), "youtube music");
+}
+
+#[test]
+fn a_youtube_music_url_that_is_no_watch_page_has_no_video_id() {
+	assert_eq!(
+		video_id("https://music.youtube.com/playlist?list=abc"),
+		None
+	);
 }

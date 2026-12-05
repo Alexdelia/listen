@@ -6,10 +6,20 @@ use musicbrainz_rs::{Fetch, entity::recording::Recording};
 
 use crate::{endpoint::Endpoint, meta_brainz::limiter, music_brainz, tag_suggestion};
 
-use super::{duration, keep, link, linked, no_link, outcome::Outcome, output, record, upgrade};
+use super::{
+	duration, keep, link, linked, lookup::Lookup, no_link, outcome::Outcome, output, record,
+	upgrade,
+};
 
 pub(crate) async fn run(path: &Path, mbid: &str, recommend: bool) -> miette::Result<bool> {
-	let client = music_brainz::client(&Endpoint::real(), listen_agent::shared(), &limiter());
+	let endpoint = Endpoint::real();
+	let client = music_brainz::client(&endpoint, listen_agent::shared(), &limiter());
+	let lookup = Lookup {
+		agent: listen_agent::shared(),
+		client: &client,
+		endpoint: &endpoint,
+		run: &listen_process::System,
+	};
 
 	let recording = Recording::fetch()
 		.id(mbid)
@@ -37,7 +47,7 @@ pub(crate) async fn run(path: &Path, mbid: &str, recommend: bool) -> miette::Res
 	output::recording(&recording, &title, length);
 
 	let outcome = match link::streaming(&recording) {
-		None => no_link::run(&client, &recording, &title, length, path, mbid, recommend).await?,
+		None => no_link::run(&lookup, &recording, &title, length, path, mbid, recommend).await?,
 		Some(already @ (link::Streaming::SoundCloud | link::Streaming::Bandcamp)) => {
 			println!(
 				"{} link already on musicbrainz",
@@ -48,7 +58,7 @@ pub(crate) async fn run(path: &Path, mbid: &str, recommend: bool) -> miette::Res
 				link::url(&recording, &already).as_deref(),
 			)
 		}
-		Some(link::Streaming::YouTubeMusic(ids)) => match linked::resolve(ids)? {
+		Some(link::Streaming::YouTubeMusic(ids)) => match linked::resolve(&lookup, ids)? {
 			linked::Linked::Song(found) => Outcome::of(
 				keep::run(
 					path,
@@ -64,10 +74,10 @@ pub(crate) async fn run(path: &Path, mbid: &str, recommend: bool) -> miette::Res
 				Some(&found.url),
 			),
 			linked::Linked::Video => {
-				upgrade::run(&client, &recording, &title, length, path, mbid, recommend).await?
+				upgrade::run(&lookup, &recording, &title, length, path, mbid, recommend).await?
 			}
 			linked::Linked::Dead => {
-				no_link::run(&client, &recording, &title, length, path, mbid, recommend).await?
+				no_link::run(&lookup, &recording, &title, length, path, mbid, recommend).await?
 			}
 		},
 	};

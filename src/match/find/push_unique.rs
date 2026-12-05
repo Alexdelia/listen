@@ -1,5 +1,5 @@
-pub(super) fn push_unique(out: &mut Vec<String>, s: String) {
-	if !s.is_empty() && !out.contains(&s) {
-		out.push(s);
+pub(super) fn push_unique(list: &mut Vec<String>, item: String) {
+	if !item.is_empty() && !list.contains(&item) {
+		list.push(item);
 	}
 }

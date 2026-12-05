@@ -31,7 +31,7 @@ pub(super) fn fetch_crew(
 				move || env(Var::SoundcloudClientId)
 			}),
 			gain_ready,
-			is_song: Box::new(wiring.is_song),
+			is_song: wiring.is_song,
 			recording_dir: place.library.recording.to_path_buf(),
 			run: Arc::clone(&world.run),
 		},

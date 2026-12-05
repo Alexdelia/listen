@@ -11,7 +11,7 @@ pub(in crate::sync) struct Fetching {
 	pub cache_root: miette::Result<PathBuf>,
 	pub client_id: Box<dyn Fn() -> miette::Result<String> + Send + Sync>,
 	pub gain_ready: bool,
-	pub is_song: Box<dyn Fn(&str) -> bool + Send + Sync>,
+	pub is_song: fn(&dyn Run, &str) -> bool,
 	pub recording_dir: PathBuf,
 	pub run: Arc<dyn Run>,
 }

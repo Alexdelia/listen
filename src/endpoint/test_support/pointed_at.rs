@@ -7,6 +7,7 @@ impl Endpoint {
 			musicbrainz_authority: origin.trim_start_matches("http://").to_owned(),
 			musicbrainz_https: false,
 			musicbrainz_web: origin.to_owned(),
+			youtube_music: origin.to_owned(),
 		}
 	}
 }

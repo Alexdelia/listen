@@ -36,11 +36,7 @@ fn wiring() -> Wiring {
 	Wiring {
 		credential: auth::client,
 		env: env::get,
-		is_song: youtube_music_song,
+		is_song: r#match::is_song,
 		rating: env::enabled_unless_off(Var::MusicBrainzRating),
 	}
-}
-
-fn youtube_music_song(url: &str) -> bool {
-	r#match::is_song(url).unwrap_or(false)
 }

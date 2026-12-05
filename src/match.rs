@@ -5,8 +5,12 @@ mod declared;
 #[cfg(test)]
 mod declared_test;
 mod duration;
+#[cfg(test)]
+mod duration_test;
 mod find;
 mod is_song;
+#[cfg(test)]
+mod is_song_test;
 mod keep;
 mod link;
 #[cfg(test)]
@@ -14,6 +18,7 @@ mod link_test;
 mod linked;
 #[cfg(test)]
 mod linked_test;
+mod lookup;
 mod no_link;
 mod outcome;
 mod output;
@@ -22,8 +27,14 @@ mod redirect;
 #[cfg(test)]
 mod redirect_test;
 mod run;
+#[cfg(test)]
+mod test_support;
 mod upgrade;
+#[cfg(test)]
+mod upgrade_test;
 mod verify;
+#[cfg(test)]
+mod verify_test;
 
 pub(crate) use declare::declare;
 pub(crate) use is_song::is_song;

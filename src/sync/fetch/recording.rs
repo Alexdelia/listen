@@ -75,7 +75,9 @@ fn streaming(entry: Source, recording: &Recording) -> miette::Result<Vec<Url>> {
 }
 
 fn downloaded(fetching: &Fetching, mut url_list: Vec<Url>, path: &Path) -> miette::Result<()> {
-	download_order::sort(&mut url_list, |url| (fetching.is_song)(url));
+	download_order::sort(&mut url_list, |url| {
+		(fetching.is_song)(fetching.run.as_ref(), url)
+	});
 
 	let mut last = Ok(());
 	for (source, url) in url_list {

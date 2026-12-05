@@ -1,14 +1,14 @@
 use std::path::Path;
 
 use console::Term;
-use musicbrainz_rs::{MusicBrainzClient, entity::recording::Recording};
+use musicbrainz_rs::entity::recording::Recording;
 
 use crate::{open, prompt};
 
-use super::{declare, find, outcome::Outcome, output};
+use super::{declare, find, lookup::Lookup, outcome::Outcome, output};
 
 pub(super) async fn run(
-	client: &MusicBrainzClient,
+	lookup: &Lookup<'_>,
 	recording: &Recording,
 	title: &str,
 	length: i64,
@@ -16,7 +16,7 @@ pub(super) async fn run(
 	mbid: &str,
 	recommend: bool,
 ) -> miette::Result<Outcome> {
-	let found = find::song(client, recording, title, length, mbid).await?;
+	let found = find::song(lookup, recording, title, length, mbid).await?;
 
 	output::found(&found.info, length);
 	output::url(&found.url);

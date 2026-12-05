@@ -1,5 +1,7 @@
+use std::iter;
+
 use musicbrainz_rs::{
-	Fetch, MusicBrainzClient,
+	Fetch as _, MusicBrainzClient,
 	entity::{alias::Alias, artist::Artist, artist_credit::ArtistCredit, recording::Recording},
 };
 
@@ -9,7 +11,7 @@ use super::{
 };
 
 pub(super) fn title(recording: &Recording, title: &str) -> Vec<String> {
-	with_romaji(std::iter::once(title.to_string()).chain(alias_name(recording.aliases.as_deref())))
+	with_romaji(iter::once(title.to_owned()).chain(alias_name(recording.aliases.as_deref())))
 }
 
 pub(super) async fn artist(client: &MusicBrainzClient, recording: &Recording) -> Vec<Vec<String>> {
@@ -51,18 +53,18 @@ fn alias_name(alias: Option<&[Alias]>) -> Vec<String> {
 	alias
 		.into_iter()
 		.flatten()
-		.map(|a| a.name.clone())
+		.map(|each| each.name.clone())
 		.collect()
 }
 
 fn with_romaji(form: impl IntoIterator<Item = String>) -> Vec<String> {
 	let mut out = Vec::new();
 
-	for f in form {
-		if let Some(romaji) = romanize(&f) {
+	for each in form {
+		if let Some(romaji) = romanize(&each) {
 			push_unique(&mut out, romaji);
 		}
-		push_unique(&mut out, f);
+		push_unique(&mut out, each);
 	}
 
 	out

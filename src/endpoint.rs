@@ -13,4 +13,5 @@ pub(crate) struct Endpoint {
 	pub musicbrainz_authority: String,
 	pub musicbrainz_https: bool,
 	pub musicbrainz_web: String,
+	pub youtube_music: String,
 }

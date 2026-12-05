@@ -14,7 +14,7 @@ pub(in crate::sync) fn wired(rating: bool) -> Wiring {
 				.map(|()| None)
 		},
 		env: |var| Err(miette!("no {}", var.key())),
-		is_song: |_url| true,
+		is_song: |_run, _url| true,
 		rating,
 	}
 }

@@ -17,7 +17,7 @@ pub(in crate::sync) fn fetching(
 		cache_root: Ok(scratch.path().join("cache")),
 		client_id: Box::new(|| Err(miette!("no client id"))),
 		gain_ready,
-		is_song: Box::new(|url| url.ends_with("song")),
+		is_song: |_run, url| url.ends_with("song"),
 		recording_dir,
 		run: Arc::<Script>::clone(script),
 	}
