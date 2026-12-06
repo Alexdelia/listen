@@ -89,3 +89,16 @@ fn an_index_missing_a_part_is_not_opened() {
 
 	drop(open(&dir).unwrap_err());
 }
+
+#[test]
+fn an_index_whose_directory_name_holds_a_quote_is_opened() {
+	let dir = laid_out("it's quoted");
+
+	let index = open(&dir).unwrap();
+
+	let rows: i64 = index
+		.db
+		.query_row("select count(*) from user_listen", [], |row| row.get(0))
+		.unwrap();
+	assert_eq!(rows, 1);
+}

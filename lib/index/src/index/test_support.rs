@@ -1,6 +1,6 @@
 use std::{fs, path::Path};
 
-use crate::test_support::clock::INDEX_BUILT_ON;
+use crate::{literal::literal, test_support::clock::INDEX_BUILT_ON};
 
 use super::{
 	Meta,
@@ -49,8 +49,8 @@ pub(crate) fn parquet(path: &Path) {
 	duckdb::Connection::open_in_memory()
 		.unwrap()
 		.execute_batch(&format!(
-			"copy (select 1 as value) to '{path}' (format parquet);",
-			path = path.display()
+			"copy (select 1 as value) to {path} (format parquet);",
+			path = literal(&path.display().to_string())
 		))
 		.unwrap();
 }

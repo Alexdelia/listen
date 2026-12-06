@@ -1,5 +1,7 @@
 use std::{io::Write, path::PathBuf};
 
+use crate::literal::literal;
+
 use super::{
 	super::{board::Board, index::layout::RECORDING, part},
 	stage::Stage,
@@ -23,7 +25,7 @@ pub(super) fn of(
 		&format!(
 			"
 with held as (
-	select * from read_parquet('{held}')
+	select * from read_parquet({held})
 ),
 top as (
 	select coalesce(max(recording_id), 0) as taken from held
@@ -42,7 +44,7 @@ select
 	f.mbid
 from fresh f
 ",
-			held = merge.index.join(RECORDING).display(),
+			held = literal(&merge.index.join(RECORDING).to_string_lossy()),
 			library = work::read(&merge.work, LIBRARY)
 		),
 		keep,

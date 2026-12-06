@@ -1,5 +1,7 @@
 use std::path::Path;
 
+use crate::literal::literal;
+
 use super::{super::index::layout::USER_LISTEN, library, pool::Pool, scan::Scan, stage::Stage};
 
 pub(super) fn of(
@@ -17,11 +19,11 @@ pub(super) fn of(
 select l.user_id, r.recording_id, l.plays
 from {library} l
 semi join {pool} u on u.user_id = l.user_id
-join read_parquet('{recording}') r on r.mbid = l.mbid
+join read_parquet({recording}) r on r.mbid = l.mbid
 ",
 			library = library::read_bucket(library, bucket),
 			pool = pool.read(),
-			recording = recording.display()
+			recording = literal(&recording.to_string_lossy())
 		)
 	})
 	.map_or_else(Err, |()| scan.count(&into.join("*.parquet")))

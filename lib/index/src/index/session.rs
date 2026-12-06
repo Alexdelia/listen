@@ -2,6 +2,8 @@ use std::{fs, path::Path};
 
 use miette::{IntoDiagnostic as _, WrapErr as _};
 
+use crate::literal::literal;
+
 const MEMORY_LIMIT: &str = "4GB";
 const SPILL: &str = "spill";
 
@@ -20,10 +22,10 @@ fn configured(db: duckdb::Connection, spill: &Path) -> miette::Result<duckdb::Co
 	db.execute_batch(&format!(
 		"
 set memory_limit='{MEMORY_LIMIT}';
-set temp_directory='{spill}';
+set temp_directory={spill};
 set preserve_insertion_order=false;
 ",
-		spill = spill.display()
+		spill = literal(&spill.to_string_lossy())
 	))
 	.into_diagnostic()
 	.map(|()| db)

@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use crate::user_stat::stat;
+use crate::{literal::literal, user_stat::stat};
 
 use super::{
 	super::index::layout::USER_STAT, library, pool::Pool, scan::Scan, stage::Stage, work::STAT,
@@ -17,8 +17,8 @@ pub(super) fn of(scan: &Scan<'_>, dir: &Path, library: &Path, pool: &Pool) -> mi
 			Stage::UserStat,
 			&dir.join(USER_STAT),
 			&format!(
-				"select * from read_parquet('{partial}/*.parquet')",
-				partial = partial.display()
+				"select * from read_parquet({partial})",
+				partial = literal(&format!("{}/*.parquet", partial.display()))
 			),
 		)
 	})

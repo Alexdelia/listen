@@ -1,5 +1,7 @@
 use std::path::{Path, PathBuf};
 
+use crate::literal::literal;
+
 use super::{
 	super::{
 		index::{self, layout::BUCKET},
@@ -21,12 +23,12 @@ pub(super) fn of(scan: &Scan<'_>) -> miette::Result<PathBuf> {
 				format!(
 					"
 select user_id, mbid, least(sum(plays), {ceiling})::usmallint as plays
-from read_parquet('{partial}/*.parquet')
+from read_parquet({partial})
 where user_id % {BUCKET} = {bucket}
 group by 1, 2
 ",
 					ceiling = play::CEILING,
-					partial = partial.display()
+					partial = literal(&format!("{}/*.parquet", partial.display()))
 				)
 			})
 		})
@@ -35,14 +37,16 @@ group by 1, 2
 
 pub(super) fn read(library: &Path) -> String {
 	format!(
-		"read_parquet('{library}/*.parquet')",
-		library = library.display()
+		"read_parquet({library})",
+		library = literal(&format!("{}/*.parquet", library.display()))
 	)
 }
 
 pub(super) fn read_bucket(library: &Path, bucket: u32) -> String {
+	let shard = library.join(index::layout::shard(bucket));
+
 	format!(
-		"read_parquet('{shard}')",
-		shard = library.join(index::layout::shard(bucket)).display()
+		"read_parquet({shard})",
+		shard = literal(&shard.to_string_lossy())
 	)
 }

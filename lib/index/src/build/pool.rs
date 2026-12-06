@@ -3,6 +3,8 @@ use std::{
 	path::{Path, PathBuf},
 };
 
+use crate::literal::literal;
+
 use super::{
 	library,
 	own::{self, Listener},
@@ -23,7 +25,10 @@ pub(super) struct Pool {
 
 impl Pool {
 	pub(super) fn read(&self) -> String {
-		format!("read_parquet('{path}')", path = self.path.display())
+		format!(
+			"read_parquet({path})",
+			path = literal(&self.path.to_string_lossy())
+		)
 	}
 }
 

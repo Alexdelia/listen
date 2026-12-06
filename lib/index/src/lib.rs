@@ -16,6 +16,9 @@ pub mod keep;
 #[cfg(test)]
 mod keep_test;
 mod listener;
+mod literal;
+#[cfg(test)]
+mod literal_test;
 pub mod own;
 mod parallel;
 #[cfg(test)]

@@ -64,26 +64,22 @@ fn a_dump_holding_no_shard_cannot_be_scanned() {
 }
 
 #[test]
-fn a_work_directory_whose_name_holds_a_quote_cannot_be_scanned() {
-	let dir = scratch::of("scan", "quoted");
+fn a_work_directory_whose_name_holds_a_quote_is_scanned() {
+	let dir = scratch::of("scan", "it's quoted");
+	let work = dir.join("it's work");
+	fs::create_dir_all(&work).unwrap();
 	let listen = whole(&dir);
-	let mut out = Vec::new();
+	let clock = fixed();
 
-	let failure = Scan::of(
-		&dir.join("it's work"),
-		&listen.dir,
-		&fixed(),
-		false,
-		&mut out,
-	)
-	.err()
-	.unwrap();
+	let scan = Scan::of(&work, &listen.dir, &clock, false, quiet()).unwrap();
+	let partial = scan
+		.batched(Stage::Library, "part", &|shard| {
+			format!("select user_id from read_parquet({shard})")
+		})
+		.unwrap();
 
-	assert!(
-		format!("{failure:?}").contains("syntax error"),
-		"{failure:?}"
-	);
-	assert_eq!(out, Vec::<u8>::new());
+	assert_eq!(partial, work.join("part"));
+	assert!(rows(&scan, "part/0.parquet") > 0);
 }
 
 #[test]

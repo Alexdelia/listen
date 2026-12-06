@@ -7,6 +7,7 @@ use super::{
 		self,
 		layout::{USER_LISTEN, USER_STAT},
 	},
+	literal::literal,
 	progress, query,
 };
 
@@ -35,8 +36,8 @@ pub(super) fn derive(dir: &Path, keep: bool, err: &mut dyn Write) -> miette::Res
 		&db,
 		&dir.join(USER_STAT),
 		&stat(&format!(
-			"read_parquet('{dir}/{USER_LISTEN}/*.parquet')",
-			dir = dir.display()
+			"read_parquet({listen})",
+			listen = literal(&format!("{}/{USER_LISTEN}/*.parquet", dir.display()))
 		)),
 		keep,
 		err,

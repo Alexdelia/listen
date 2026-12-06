@@ -3,7 +3,7 @@ use std::{io::Write, num::NonZeroUsize, path::Path, thread};
 use console::style;
 use miette::IntoDiagnostic as _;
 
-use crate::progress;
+use crate::{literal::literal, progress};
 
 pub(super) const MIB: u64 = 1 << 20;
 pub(super) const GIB: u64 = 1 << 30;
@@ -25,12 +25,12 @@ impl Size {
 			"
 set memory_limit='{memory}';
 set threads={thread};
-set temp_directory='{work}/spill';
+set temp_directory={spill};
 set preserve_insertion_order=false;
 ",
 			memory = self.limit(),
 			thread = self.thread,
-			work = work.display()
+			spill = literal(&format!("{}/spill", work.display()))
 		))
 		.into_diagnostic()
 	}

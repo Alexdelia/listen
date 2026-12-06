@@ -47,8 +47,15 @@ fn a_spill_directory_that_cannot_be_created_names_the_path() {
 }
 
 #[test]
-fn a_spill_path_the_session_cannot_be_told_about_stops_it() {
+fn a_spill_path_holding_a_quote_is_read_back_exactly() {
 	let dir = scratch::of("session", "it's quoted");
 
-	drop(of(&dir).unwrap_err());
+	let db = of(&dir).unwrap();
+
+	let temp: String = db
+		.query_row("select current_setting('temp_directory')", [], |row| {
+			row.get(0)
+		})
+		.unwrap();
+	assert_eq!(temp, dir.join("spill").display().to_string());
 }

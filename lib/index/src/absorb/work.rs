@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use super::super::{
 	index::{Gap, Meta},
+	literal::literal,
 	partial, work,
 };
 
@@ -82,8 +83,8 @@ pub(super) fn delta(work: &Path, of: &str) -> PathBuf {
 
 pub(super) fn read(work: &Path, of: &str) -> String {
 	format!(
-		"read_parquet('{delta}/*.parquet')",
-		delta = delta(work, of).display()
+		"read_parquet({delta})",
+		delta = literal(&format!("{}/*.parquet", delta(work, of).display()))
 	)
 }
 

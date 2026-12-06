@@ -7,17 +7,20 @@ use super::{
 		self,
 		layout::{RECORDING_LISTENER, USER_LISTEN},
 	},
+	literal::literal,
 	progress, query,
 };
 
 pub(super) fn counted(holding: &Path) -> String {
+	let listen = holding.join(USER_LISTEN);
+
 	format!(
 		"
 select recording_id, count(*)::uinteger as listener, sum(plays)::ubigint as plays
-from read_parquet('{listen}/*.parquet')
+from read_parquet({listen})
 group by 1
 ",
-		listen = holding.join(USER_LISTEN).display()
+		listen = literal(&format!("{}/*.parquet", listen.display()))
 	)
 }
 

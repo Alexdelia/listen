@@ -1,5 +1,7 @@
 use std::{io::Write, path::Path};
 
+use crate::literal::literal;
+
 use super::{
 	super::{
 		board::Board,
@@ -37,18 +39,23 @@ pub(super) fn of(
 }
 
 fn merged(merge: &Merge, recording: &Path, bucket: u32) -> String {
+	let shard = merge
+		.index
+		.join(USER_LISTEN)
+		.join(index::layout::shard(bucket));
+
 	format!(
 		"
 with delta as (
 	select l.user_id, r.recording_id, sum(l.plays)::ubigint as plays
 	from {library} l
-	join read_parquet('{recording}') r on r.mbid = l.mbid
-	semi join read_parquet('{pool}') u on u.user_id = l.user_id
+	join read_parquet({recording}) r on r.mbid = l.mbid
+	semi join read_parquet({pool}) u on u.user_id = l.user_id
 	where l.user_id % {BUCKET} = {bucket}
 	group by 1, 2
 ),
 held as (
-	select * from read_parquet('{shard}')
+	select * from read_parquet({shard})
 )
 select
 	coalesce(h.user_id, d.user_id)::uinteger as user_id,
@@ -58,13 +65,9 @@ from held h
 full outer join delta d on d.user_id = h.user_id and d.recording_id = h.recording_id
 ",
 		library = work::read(&merge.work, LIBRARY),
-		recording = recording.display(),
-		pool = merge.index.join(USER_STAT).display(),
-		shard = merge
-			.index
-			.join(USER_LISTEN)
-			.join(index::layout::shard(bucket))
-			.display(),
+		recording = literal(&recording.to_string_lossy()),
+		pool = literal(&merge.index.join(USER_STAT).to_string_lossy()),
+		shard = literal(&shard.to_string_lossy()),
 		plays = summed("coalesce(h.plays, 0)", "coalesce(d.plays, 0)")
 	)
 }

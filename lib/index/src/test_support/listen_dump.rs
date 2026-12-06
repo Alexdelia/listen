@@ -1,6 +1,6 @@
 use std::{fs, iter, path::Path};
 
-use crate::{Seed, dump::Listen};
+use crate::{Seed, dump::Listen, literal::literal};
 
 pub(crate) const DECLARED: usize = 10;
 pub(crate) const SHARED: usize = 6;
@@ -48,9 +48,9 @@ pub(crate) fn shard(into: &Path, row: &[String]) {
 	let db = duckdb::Connection::open_in_memory().unwrap();
 	db.execute_batch(&format!(
 		"copy (select * from (values {row}) as t(user_id, recording_mbid, artist_credit_mbids)) \
-		to '{into}/0.parquet' (format parquet);",
+		to {into} (format parquet);",
 		row = row.join(","),
-		into = into.display()
+		into = literal(&into.join("0.parquet").display().to_string())
 	))
 	.unwrap();
 }

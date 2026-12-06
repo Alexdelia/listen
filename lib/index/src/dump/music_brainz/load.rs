@@ -3,7 +3,7 @@ use std::{io::Write, path::Path};
 use duckdb::Connection;
 use miette::IntoDiagnostic as _;
 
-use super::super::super::partial;
+use super::super::super::{literal::literal, partial};
 
 const ARTIST_COLUMN: &str = "['id','gid']";
 const LINK_COLUMN: &str = "['id','link','entity0','entity1']";
@@ -27,10 +27,10 @@ fn relate(db: &Connection, table: &Path, into: &Path) -> miette::Result<()> {
 		"
 copy (
 	with artist as (
-		select id, gid from read_csv('{table}/artist', {READ}, names={ARTIST_COLUMN})
+		select id, gid from read_csv({artist}, {READ}, names={ARTIST_COLUMN})
 	),
 	link as (
-		select entity0, entity1 from read_csv('{table}/l_artist_artist', {READ}, names={LINK_COLUMN})
+		select entity0, entity1 from read_csv({link}, {READ}, names={LINK_COLUMN})
 	),
 	edge as (
 		select a.gid::uuid as artist_mbid, b.gid::uuid as related_mbid
@@ -41,10 +41,11 @@ copy (
 	select artist_mbid, related_mbid from edge
 	union
 	select related_mbid, artist_mbid from edge
-) to '{into}' (format parquet, compression zstd);
+) to {into} (format parquet, compression zstd);
 ",
-		table = table.display(),
-		into = into.display()
+		artist = literal(&format!("{}/artist", table.display())),
+		link = literal(&format!("{}/l_artist_artist", table.display())),
+		into = literal(&into.to_string_lossy())
 	))
 	.into_diagnostic()
 }

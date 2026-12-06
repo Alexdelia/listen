@@ -2,6 +2,8 @@ use std::{fs, path::Path};
 
 use miette::{IntoDiagnostic as _, WrapErr as _, miette};
 
+use crate::literal::literal;
+
 pub(super) struct Shard {
 	pub bytes: u64,
 	pub path: Vec<String>,
@@ -44,7 +46,7 @@ pub(super) fn quoted(shard: &[String]) -> String {
 		"[{}]",
 		shard
 			.iter()
-			.map(|path| format!("'{path}'"))
+			.map(|path| literal(path))
 			.collect::<Vec<_>>()
 			.join(",")
 	)
