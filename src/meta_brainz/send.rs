@@ -1,7 +1,7 @@
-use async_std::task::block_on;
 use listen_clock::Clock;
 use miette::{IntoDiagnostic as _, WrapErr as _};
 use musicbrainz_rs::api_bindium::governor::DefaultDirectRateLimiter;
+use smol::block_on;
 use ureq::{
 	Body,
 	http::{Response, StatusCode},

@@ -209,7 +209,7 @@ mod cli {
 				&call(&scratch, &["--refresh-metadata"])
 					.env("HOME", &scratch.0)
 					.env("XDG_CACHE_HOME", &cache)
-					.env("PATH", ""),
+					.env("PATH", "/nonexistent"),
 			)
 			.unwrap();
 

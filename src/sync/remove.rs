@@ -1,7 +1,7 @@
 use std::path::Path;
 
-use async_std::{channel::Sender, fs::remove_file};
 use miette::{IntoDiagnostic as _, WrapErr as _};
+use smol::{channel::Sender, fs::remove_file};
 
 use crate::{declaration::Source, library};
 

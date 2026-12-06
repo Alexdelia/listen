@@ -1,4 +1,4 @@
-use async_std::task::block_on;
+use smol::block_on;
 
 use crate::{
 	r#match::Reach, meta_brainz::Limiter, place::Place, tag_suggestion::Suggester, world::World,

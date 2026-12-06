@@ -1,8 +1,8 @@
 use std::io::Write;
 
-use async_std::channel::Receiver;
 use indicatif::ProgressDrawTarget;
 use miette::IntoDiagnostic as _;
+use smol::channel::Receiver;
 
 use crate::sync::{channel::Status, said::said};
 

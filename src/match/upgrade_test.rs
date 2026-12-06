@@ -1,6 +1,6 @@
-use async_std::task::block_on;
 use musicbrainz_rs::entity::recording::Recording;
 use serde_json::json;
+use smol::block_on;
 
 use crate::{
 	r#match::{

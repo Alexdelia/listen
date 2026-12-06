@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use async_std::task::block_on;
+use smol::block_on;
 
 use crate::{
 	args::{RecommendSort, RecommendSource},

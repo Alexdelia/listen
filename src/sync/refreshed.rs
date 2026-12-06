@@ -1,6 +1,6 @@
-use async_std::task::block_on;
 use console::Term;
 use indicatif::ProgressBar;
+use smol::block_on;
 
 use crate::{
 	bar, declaration::parse, draw_target::draw_target, meta_brainz::Limiter, music_brainz,

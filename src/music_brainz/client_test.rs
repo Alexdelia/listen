@@ -1,9 +1,9 @@
 use std::{sync::Arc, time::SystemTime};
 
-use async_std::task::block_on;
 use listen_agent::{USER_AGENT, agent_on, test_support::Answer};
 use listen_clock::test_support::Manual;
 use musicbrainz_rs::{Fetch as _, MusicBrainzClient, entity::recording::Recording};
+use smol::block_on;
 
 use crate::{
 	endpoint::{Endpoint, test_support::Local},

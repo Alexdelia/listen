@@ -1,7 +1,7 @@
 use std::{fs, ops::ControlFlow};
 
-use async_std::task::block_on;
 use listen_prompt::test_support::typing::typing;
+use smol::block_on;
 
 use crate::{
 	r#match::Reach,

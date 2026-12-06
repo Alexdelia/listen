@@ -20,8 +20,6 @@ disallowed-methods = [
 ]
 disallowed-types = []
 allowed-duplicate-crates = [
-	"async-channel",
-	"event-listener",
 	"foldhash",
 	"getrandom",
 	"hashbrown",

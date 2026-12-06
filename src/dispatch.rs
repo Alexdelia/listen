@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use async_std::task::block_on;
+use smol::block_on;
 
 use crate::args::{self, Args, Command};
 use crate::env::Var;

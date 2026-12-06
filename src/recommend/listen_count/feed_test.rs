@@ -1,9 +1,9 @@
 use std::{sync::Arc, time::SystemTime};
 
-use async_std::task::block_on;
 use listen_agent::{agent_on, test_support::Answer};
 use listen_clock::test_support::Manual;
 use serde_json::json;
+use smol::block_on;
 
 use crate::{
 	args::RecommendSort,

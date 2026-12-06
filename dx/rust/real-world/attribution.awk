@@ -24,7 +24,7 @@ function resolve(pid, base, path) {
 }
 
 FNR == NR {
-	if ($0 ~ /^[0-9]+ (<\.\.\. (clone3?|fork|vfork) resumed>|(clone3?|fork|vfork)\()/ && $NF ~ /^[1-9][0-9]*$/ && $(NF - 1) == "=") {
+	if ($0 ~ /^[0-9]+ +(<\.\.\. (clone3?|fork|vfork) resumed>|(clone3?|fork|vfork)\()/ && $NF ~ /^[1-9][0-9]*$/ && $(NF - 1) == "=") {
 		parent[$NF] = $1
 	}
 	next

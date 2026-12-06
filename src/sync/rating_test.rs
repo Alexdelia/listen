@@ -1,9 +1,9 @@
 use std::collections::HashMap;
 
-use async_std::channel;
 use listen_agent::test_support::Answer;
 use listen_process::test_support::Script;
 use listen_prompt::test_support::typing::typing;
+use smol::channel;
 
 use crate::{
 	declaration::{Source, value::Value},

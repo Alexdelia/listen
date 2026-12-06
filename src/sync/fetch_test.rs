@@ -1,12 +1,12 @@
 use std::{fs, sync::Arc};
 
-use async_std::{channel, task::block_on};
 use listen_agent::test_support::Answer;
 use listen_cache::text;
 use listen_process::test_support::Script;
 use miette::miette;
 use musicbrainz_rs::entity::recording::Recording;
 use serde_json::{Value, json};
+use smol::channel;
 
 use crate::{
 	declaration::Source,
@@ -61,12 +61,12 @@ fn planted(fetching: &Fetching, each: Source) {
 fn fetched(local: &Local, sync: &[Source], fetching: Fetching) -> Vec<Sent> {
 	let (tx, rx) = channel::unbounded();
 
-	block_on(fetch(
+	fetch(
 		sync,
 		&client(&local.endpoint, &local.agent, &local.limiter),
 		Arc::new(fetching),
 		tx,
-	));
+	);
 
 	let mut sent = Vec::new();
 	while let Ok(status) = rx.try_recv() {
@@ -243,12 +243,12 @@ fn every_url_failing_reports_the_last_error_with_the_adopt_failure() {
 	};
 	let (tx, rx) = channel::unbounded();
 
-	block_on(fetch(
+	fetch(
 		&[source(1)],
 		&client(&local.endpoint, &local.agent, &local.limiter),
 		Arc::new(fetching),
 		tx,
-	));
+	);
 
 	rx.try_recv()
 		.expect("musicbrainz")

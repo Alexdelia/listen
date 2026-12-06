@@ -1,6 +1,6 @@
 use std::{collections::HashMap, path::PathBuf, sync::Arc, thread};
 
-use async_std::{channel::Sender, task::block_on};
+use smol::{block_on, channel::Sender};
 
 use crate::{
 	declaration::{Quality, Source},
@@ -72,12 +72,12 @@ fn fetched(fetch_crew: FetchCrew, added: Added, tx: Sender<Status>) {
 				block_on(channel::report(&tx, Action::AddGain, status));
 			});
 		}));
-		block_on(fetch::fetch(
+		fetch::fetch(
 			&added.add,
 			&music_brainz::client(&endpoint, &agent, &limiter),
 			Arc::new(fetching),
 			tx.clone(),
-		));
+		);
 	});
 	block_on(playlist::all(
 		&LibraryDir {

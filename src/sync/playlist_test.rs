@@ -5,7 +5,7 @@ use std::{
 	path::{Path, PathBuf},
 };
 
-use async_std::{channel, task::block_on};
+use smol::{block_on, channel};
 
 use crate::{
 	declaration::{Quality, Source},

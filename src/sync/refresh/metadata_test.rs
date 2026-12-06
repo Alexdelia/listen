@@ -1,10 +1,10 @@
 use std::fs;
 
-use async_std::task::block_on;
 use id3::{Tag, TagLike as _};
 use indicatif::ProgressBar;
 use listen_agent::test_support::Answer;
 use miette::miette;
+use smol::block_on;
 
 use crate::{
 	declaration::{Entry, Source},

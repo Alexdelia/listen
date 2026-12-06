@@ -1,6 +1,5 @@
 use std::{
 	fs,
-	num::NonZeroUsize,
 	path::{Path, PathBuf},
 	sync::{Mutex, PoisonError},
 	thread, vec,
@@ -8,6 +7,8 @@ use std::{
 
 use listen_process::{Call, Run};
 use miette::{IntoDiagnostic as _, WrapErr as _, bail, miette};
+
+use super::worker_count::worker_count;
 
 const PROGRAM: &str = "rsgain";
 const REPLAY_GAIN_2_REFERENCE: &str = "--loudness=-18";
@@ -90,7 +91,7 @@ pub(super) fn each(
 	let queue = Mutex::new(path_list.into_iter());
 
 	thread::scope(|scope| {
-		for _ in 0..worker() {
+		for _ in 0..worker_count().get() {
 			drop(scope.spawn(|| {
 				while let Some(path) = next(&queue) {
 					done(write(run, &path));
@@ -102,8 +103,4 @@ pub(super) fn each(
 
 fn next(queue: &Mutex<vec::IntoIter<PathBuf>>) -> Option<PathBuf> {
 	queue.lock().unwrap_or_else(PoisonError::into_inner).next()
-}
-
-fn worker() -> usize {
-	thread::available_parallelism().map_or(1, NonZeroUsize::get)
 }

@@ -36,8 +36,6 @@ multiple-versions = "deny"
 wildcards = "deny"
 allow-wildcard-paths = true
 skip = [
-	{ crate = "async-channel@1.9.0", reason = "async-std 1.13 pins async-channel 1 while blocking and async-global-executor use 2" },
-	{ crate = "event-listener@2.5.3", reason = "async-channel 1 pins event-listener 2 while async-lock and event-listener-strategy use 5" },
 	{ crate = "foldhash@0.1.5", reason = "hashbrown 0.15 pins foldhash 0.1 while hashbrown 0.16 uses 0.2" },
 	{ crate = "getrandom@0.3.4", reason = "governor 0.10 and rand_core 0.9 pin getrandom 0.3 while ahash, const-random-macro and jobserver use 0.4" },
 	{ crate = "hashbrown@0.14.5", reason = "dashmap 6 pins hashbrown 0.14 while arrow-array and indexmap use 0.17" },

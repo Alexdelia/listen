@@ -1,4 +1,4 @@
-use async_std::channel::Sender;
+use smol::channel::Sender;
 
 use crate::{
 	meta_brainz,

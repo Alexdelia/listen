@@ -11,7 +11,8 @@ BEGIN {
 }
 
 {
-	rest = substr($0, length($1) + 2)
+	rest = $0
+	sub(/^[0-9]+ +/, "", rest)
 	if (match(rest, /^[a-z_0-9]+\(/)) {
 		check_syscall($1, substr(rest, 1, RLENGTH - 1), substr(rest, RLENGTH + 1))
 	}

@@ -1,6 +1,6 @@
-use async_std::channel::{self, Receiver};
 use indicatif::ProgressDrawTarget;
 use miette::miette;
+use smol::channel::{self, Receiver};
 
 use crate::{
 	sync::{

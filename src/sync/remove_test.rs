@@ -1,6 +1,6 @@
 use std::fs;
 
-use async_std::{channel, task::block_on};
+use smol::{block_on, channel};
 
 use crate::{
 	library::recording::path_in,

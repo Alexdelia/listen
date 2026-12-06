@@ -5,11 +5,11 @@ use std::{
 	path::{Path, PathBuf},
 };
 
-use async_std::task::block_on;
 use console::{Term, strip_ansi_codes};
 use listen_agent::test_support::Answer;
 use listen_prompt::test_support::typing::typing;
 use serde_json::{Value, json};
+use smol::block_on;
 
 use crate::{
 	r#match::{

@@ -22,8 +22,6 @@ disallowed-types = [
 	{ path = "std::process::Command", reason = "inject a process runner instead" },
 ]
 allowed-duplicate-crates = [
-	"async-channel",
-	"event-listener",
 	"foldhash",
 	"getrandom",
 	"hashbrown",

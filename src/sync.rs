@@ -4,6 +4,9 @@ mod channel_test;
 mod download_order;
 #[cfg(test)]
 mod download_order_test;
+mod executor_pool;
+#[cfg(test)]
+mod executor_pool_test;
 mod fetch;
 mod fetch_crew;
 #[cfg(test)]
@@ -53,5 +56,6 @@ mod ungained;
 #[cfg(test)]
 mod ungained_test;
 mod wiring;
+mod worker_count;
 
 pub(crate) use run::run;

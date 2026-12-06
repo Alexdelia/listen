@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 
-use async_std::task::block_on;
 use chrono::NaiveDate;
 use listen_agent::test_support::Answer;
+use smol::block_on;
 
 use crate::{
 	declaration::Source,

@@ -1,8 +1,8 @@
 use std::path::{Path, PathBuf};
 
-use async_std::channel::Sender;
 use miette::miette;
 use musicbrainz_rs::entity::recording::Recording;
+use smol::channel::Sender;
 
 use crate::{
 	declaration::Source,

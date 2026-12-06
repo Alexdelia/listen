@@ -78,7 +78,10 @@
         pkgs = dxPkgs;
         src = rustSrc;
         buildArgument = rustBuildArgument;
-        allowProgram = [ "declarative_listen" ];
+        allowProgram = [
+          "declarative_listen"
+          "rsgain"
+        ];
         dataDir = [ "output" ];
       };
       format = treefmt-nix.lib.evalModule dxPkgs {

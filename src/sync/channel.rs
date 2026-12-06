@@ -1,4 +1,4 @@
-use async_std::channel::Sender;
+use smol::channel::Sender;
 
 #[derive(Debug)]
 pub(super) enum Action {

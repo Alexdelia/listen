@@ -1,8 +1,8 @@
 use std::{collections::HashMap, fs, sync::Arc};
 
-use async_std::channel::{self, Receiver};
 use listen_agent::test_support::Answer;
 use listen_process::test_support::Script;
+use smol::channel::{self, Receiver};
 
 use crate::{
 	declaration::Source,

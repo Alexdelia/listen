@@ -7,7 +7,6 @@ authors = ["Alexdelia <alexandre.delille.57@gmail.com>"]
 description = "fetch declared listens and organize them"
 
 [dependencies]
-async-std = { version = "1", features = ["tokio1"] }
 chrono.workspace = true
 clap = { version = "4", features = ["derive"] }
 clap_complete = "4"
@@ -34,6 +33,7 @@ musicbrainz_rs = { version = "0.15", default-features = false, features = [
 ron = "0.12"
 serde.workspace = true
 serde_json.workspace = true
+smol = "2"
 thiserror.workspace = true
 ureq.workspace = true
 uuid.workspace = true

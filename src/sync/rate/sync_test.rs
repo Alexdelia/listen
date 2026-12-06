@@ -1,8 +1,8 @@
-use async_std::{
-	channel::{self, Receiver},
-	task::block_on,
-};
 use listen_agent::test_support::Answer;
+use smol::{
+	block_on,
+	channel::{self, Receiver},
+};
 
 use crate::{
 	declaration::value::Value,

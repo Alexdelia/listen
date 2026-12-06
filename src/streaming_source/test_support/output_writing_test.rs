@@ -99,13 +99,12 @@ fn a_spawn_call_is_answered_by_the_script() {
 
 #[test]
 fn an_output_that_cannot_land_fails_the_call_before_the_script_answers() {
+	let landing = Landing::new();
+	let target = landing.0.join("missing").join("landed.mp3");
 	let output_writing = OutputWriting(Script::new(vec![succeeded()]));
 
 	let error = output_writing
-		.output(
-			&Call::new("yt-dlp")
-				.argument_list(["--output", "/nonexistent/declarative_listen/landed.mp3"]),
-		)
+		.output(&Call::new("yt-dlp").argument_list(["--output".as_ref(), target.as_os_str()]))
 		.unwrap_err();
 
 	assert_eq!(error.kind(), ErrorKind::NotFound);

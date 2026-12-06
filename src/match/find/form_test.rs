@@ -1,7 +1,7 @@
-use async_std::task::block_on;
 use listen_agent::test_support::Answer;
 use musicbrainz_rs::entity::recording::Recording;
 use serde_json::json;
+use smol::block_on;
 
 use crate::r#match::{
 	find::form::{accepted_title, artist, title},

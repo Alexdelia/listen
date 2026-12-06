@@ -187,6 +187,17 @@ phrase t::a: data openat /build/source/output' <<'TRACE'
 101 openat(9</build/source>, "output", O_RDONLY|O_DIRECTORY|O_CLOEXEC) = -1 ENOENT (No such file or directory)
 TRACE
 
+cat >"${trace}" <<'TRACE'
+100   clone(child_stack=NULL, flags=CLONE_CHILD_CLEARTID|CLONE_CHILD_SETTID|SIGCHLD, child_tidptr=0x1) = 101
+101   chdir("/build/source/crate/phrase") = 0
+101   execve("/build/source/target/debug/deps/phrase-0123456789abcdef", ["/build/source/target/debug/deps/phrase-0123456789abcdef", "--exact", "t::a", "--nocapture"], 0x1 /* 1 vars */) = 0
+101   connect(3<socket:[1]>, {sa_family=AF_INET, sin_port=htons(80), sin_addr=inet_addr("192.0.2.1")}, 16) = -1 ENETUNREACH (Network is unreachable)
+101   clone(child_stack=NULL, flags=CLONE_VM|CLONE_VFORK|SIGCHLD) = 103
+103   execve("/usr/bin/git", ["git", "--version"], 0x1 /* 1 vars */) = -1 ENOENT (No such file or directory)
+TRACE
+judge 'pid padded by strace' 'phrase t::a: network connect 192.0.2.1:80
+phrase t::a: program execve /usr/bin/git'
+
 {
 	echo '100 openat(AT_FDCWD</build>, "/etc/x", O_RDONLY) = 3</etc/x>'
 } >"${trace}"

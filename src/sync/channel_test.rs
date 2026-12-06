@@ -1,5 +1,5 @@
-use async_std::{channel, task::block_on};
 use miette::miette;
+use smol::{block_on, channel};
 
 use crate::sync::channel::{Action, report};
 

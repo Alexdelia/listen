@@ -4,10 +4,10 @@ use std::{
 	sync::{Arc, Mutex},
 };
 
-use async_std::task::block_on;
 use console::strip_ansi_codes;
 use listen_prompt::test_support::typing::typing;
 use miette::miette;
+use smol::block_on;
 
 use crate::{
 	declaration::Source,

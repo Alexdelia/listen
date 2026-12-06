@@ -4,8 +4,8 @@ use std::{
 	path::Path,
 };
 
-use async_std::channel::Sender;
 use miette::{IntoDiagnostic as _, WrapErr as _};
+use smol::channel::Sender;
 
 use crate::{
 	declaration::{Quality, Source},

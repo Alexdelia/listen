@@ -1,20 +1,34 @@
 use std::sync::Arc;
 
-use async_std::{channel::Sender, task};
 use miette::miette;
 use musicbrainz_rs::{Fetch as _, MusicBrainzClient, entity::recording::Recording};
+use smol::{Executor, block_on, channel::Sender};
 
 use crate::declaration::Source;
 
 use super::{
 	super::{
 		channel::{Action, Status, report},
+		executor_pool::pooled,
 		gain, tag,
+		worker_count::worker_count,
 	},
 	Fetching, recording,
 };
 
-pub(in crate::sync) async fn fetch(
+pub(in crate::sync) fn fetch(
+	sync: &[Source],
+	client: &MusicBrainzClient,
+	fetching: Arc<Fetching>,
+	tx: Sender<Status>,
+) {
+	pooled(worker_count(), |executor| {
+		block_on(spread(executor, sync, client, fetching, tx));
+	});
+}
+
+async fn spread(
+	executor: &Executor<'static>,
 	sync: &[Source],
 	client: &MusicBrainzClient,
 	fetching: Arc<Fetching>,
@@ -27,7 +41,7 @@ pub(in crate::sync) async fn fetch(
 			continue;
 		};
 
-		handle_list.push(task::spawn(obtained(
+		handle_list.push(executor.spawn(obtained(
 			entry,
 			recording,
 			Arc::clone(&fetching),

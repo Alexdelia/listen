@@ -1,8 +1,8 @@
 use std::io::Write;
 
-use async_std::channel::{self, Sender};
 use listen_clock::Clock;
 use miette::IntoDiagnostic as _;
+use smol::channel::{self, Sender};
 
 use crate::{
 	declaration::parse, draw_target::draw_target, meta_brainz::Limiter, prefetch::Prefetch, prompt,

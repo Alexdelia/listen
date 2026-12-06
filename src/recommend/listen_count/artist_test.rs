@@ -1,6 +1,6 @@
-use async_std::task::block_on;
 use listen_agent::test_support::Answer;
 use musicbrainz_rs::entity::artist::Artist;
+use smol::block_on;
 
 use crate::{
 	endpoint::test_support::Local,

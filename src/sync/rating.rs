@@ -1,4 +1,4 @@
-use async_std::{channel::Sender, task::block_on};
+use smol::{block_on, channel::Sender};
 
 use super::{
 	channel::{self, Action, Status},
