@@ -178,3 +178,43 @@ fn an_err_that_refuses_stops_the_report_of_an_unreadable_window() {
 
 	assert_eq!(error.to_string(), "refused");
 }
+
+#[test]
+fn an_offset_other_than_utc_is_taken_off_the_time_it_stamps() {
+	assert_eq!(seconds("2026-07-12 00:00:04+02:00"), Some(1_783_807_204));
+	assert_eq!(seconds("2026-07-12 00:00:04-05:30"), Some(1_783_834_204));
+}
+
+#[test]
+fn an_offset_is_read_without_its_colon_or_after_a_space() {
+	assert_eq!(seconds("2026-07-12 00:00:04+0200"), Some(1_783_807_204));
+	assert_eq!(seconds("2026-07-12 00:00:04 +00:00"), Some(1_783_814_404));
+}
+
+#[test]
+fn a_leap_second_is_read_as_the_second_before_it() {
+	assert_eq!(seconds("2026-07-12 00:00:60"), Some(1_783_814_459));
+	assert_eq!(seconds("2026-07-12 00:00:61"), None);
+}
+
+#[test]
+fn a_leap_day_is_read_only_in_a_leap_year() {
+	assert_eq!(seconds("2024-02-29 00:00:00"), Some(1_709_164_800));
+	assert_eq!(seconds("2026-02-29 00:00:00"), None);
+}
+
+#[test]
+fn a_fraction_finer_than_a_nanosecond_is_no_stamp() {
+	assert_eq!(
+		seconds("2026-07-12 00:00:04.123456789"),
+		Some(1_783_814_404)
+	);
+	assert_eq!(seconds("2026-07-12 00:00:04.1234567891"), None);
+}
+
+#[test]
+fn a_stamp_with_anything_after_it_is_no_stamp() {
+	assert_eq!(seconds("2026-07-12 00:00:04 "), None);
+	assert_eq!(seconds("2026-07-12T00:00:04"), None);
+	assert_eq!(seconds("2026-07-12 00:00:04Z"), None);
+}

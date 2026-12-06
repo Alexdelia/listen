@@ -1,6 +1,6 @@
 use std::{collections::HashMap, fs, path::Path};
 
-use chrono::DateTime;
+use jiff::{Timestamp, fmt::strtime};
 
 use crate::{
 	own::{
@@ -80,8 +80,9 @@ fn how_far_the_dump_covers_is_the_last_listen_it_holds_of_ours() {
 		],
 	);
 
-	let last = DateTime::from_timestamp(scan(&dir, OWN).covered, 0)
-		.map(|last| last.format("%Y-%m-%d %H:%M:%S").to_string());
+	let last = Timestamp::from_second(scan(&dir, OWN).covered)
+		.and_then(|last| strtime::format("%Y-%m-%d %H:%M:%S", last))
+		.ok();
 
 	assert_eq!(last, Some("2026-07-11 20:39:04".to_owned()));
 	fs::remove_dir_all(&dir).unwrap();
@@ -117,8 +118,9 @@ fn a_listen_mapped_to_nothing_readable_is_still_a_listen_the_dump_holds() {
 		],
 	);
 
-	let last = DateTime::from_timestamp(scan(&dir, OWN).covered, 0)
-		.map(|last| last.format("%Y-%m-%d %H:%M:%S").to_string());
+	let last = Timestamp::from_second(scan(&dir, OWN).covered)
+		.and_then(|last| strtime::format("%Y-%m-%d %H:%M:%S", last))
+		.ok();
 
 	assert_eq!(last, Some("2026-07-11 20:39:04".to_owned()));
 	fs::remove_dir_all(&dir).unwrap();

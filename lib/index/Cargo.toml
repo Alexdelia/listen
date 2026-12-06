@@ -7,10 +7,10 @@ authors = ["Alexdelia <alexandre.delille.57@gmail.com>"]
 description = "a local index of the listenbrainz listen dump"
 
 [dependencies]
-chrono.workspace = true
 console.workspace = true
 duckdb.workspace = true
 indicatif.workspace = true
+jiff.workspace = true
 listen_cache.workspace = true
 listen_clock.workspace = true
 listen_process.workspace = true

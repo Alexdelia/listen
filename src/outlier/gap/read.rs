@@ -1,17 +1,18 @@
 use std::io::Write;
 
-use chrono::{DateTime, NaiveDateTime};
+use jiff::{Timestamp, fmt::strtime};
 use listen_clock::Clock;
 use listen_index::own::Gap;
 
-use crate::outlier::age;
+use crate::{outlier::age, utc_stamp};
 
 use super::{
 	cover::{Covered, Window},
 	say::{Hole, holed, unreadable},
 };
 
-const OFFSET: &str = "%Y-%m-%d %H:%M:%S%.f%:z";
+const OFFSET: &str = "%Y-%m-%d %H:%M:%S%.f %:z";
+const OFFSET_WITHOUT_COLON: &str = "%Y-%m-%d %H:%M:%S%.f %z";
 const NAIVE: &str = "%Y-%m-%d %H:%M:%S%.f";
 
 pub(in crate::outlier) fn covered(
@@ -55,12 +56,15 @@ fn read(clock: &dyn Clock, gap: &Gap) -> miette::Result<Option<Window>> {
 }
 
 pub(in crate::outlier) fn seconds(stamp: &str) -> Option<i64> {
-	DateTime::parse_from_str(stamp, OFFSET)
-		.map(|at| at.timestamp())
+	[OFFSET, OFFSET_WITHOUT_COLON]
+		.into_iter()
+		.find_map(|format| offset(format, stamp))
+		.or_else(|| utc_stamp::read(NAIVE, stamp))
+		.map(Timestamp::as_second)
+}
+
+fn offset(format: &str, stamp: &str) -> Option<Timestamp> {
+	strtime::parse(format, stamp)
+		.and_then(|parsed| parsed.to_timestamp())
 		.ok()
-		.or_else(|| {
-			NaiveDateTime::parse_from_str(stamp, NAIVE)
-				.map(|at| at.and_utc().timestamp())
-				.ok()
-		})
 }

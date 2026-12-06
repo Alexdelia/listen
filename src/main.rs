@@ -45,6 +45,9 @@ mod sync;
 mod tag_suggestion;
 #[cfg(test)]
 mod test_support;
+mod utc_stamp;
+#[cfg(test)]
+mod utc_stamp_test;
 mod world;
 
 use dispatch::main;

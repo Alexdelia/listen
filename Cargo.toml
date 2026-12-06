@@ -17,6 +17,7 @@ dotenvy = "0.15"
 duckdb.workspace = true
 id3 = "1"
 indicatif.workspace = true
+jiff.workspace = true
 listen_agent.workspace = true
 listen_cache.workspace = true
 listen_clock.workspace = true
@@ -75,6 +76,10 @@ const_format = "0.2"
 dialoguer = { version = "0.12", default-features = false }
 duckdb = { version = "1", default-features = false }
 indicatif = "0.18"
+jiff = { version = "1", default-features = false, features = [
+	"serde",
+	"std",
+] }
 listen_agent = { path = "lib/agent" }
 listen_cache = { path = "lib/cache" }
 listen_clock = { path = "lib/clock" }

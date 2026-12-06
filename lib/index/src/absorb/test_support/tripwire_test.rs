@@ -1,6 +1,6 @@
 use std::{fs, path::PathBuf, time::Duration};
 
-use chrono::{DateTime, Utc};
+use jiff::{Timestamp, tz::Offset};
 use listen_clock::Clock as _;
 
 use crate::test_support::scratch;
@@ -20,9 +20,11 @@ fn reading_the_date_removes_what_the_tripwire_guards() {
 	let file = guarded("date");
 	let clock = Tripwire::over(file.clone());
 
-	let date = DateTime::<Utc>::from(clock.system());
+	let date = Offset::UTC
+		.to_datetime(Timestamp::try_from(clock.system()).unwrap())
+		.date();
 
-	assert_eq!(date.date_naive().to_string(), INDEX_BUILT_ON);
+	assert_eq!(date.to_string(), INDEX_BUILT_ON);
 	assert!(!file.exists());
 	fs::remove_dir_all(file.parent().unwrap()).unwrap();
 }

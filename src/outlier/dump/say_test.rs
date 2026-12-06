@@ -71,3 +71,14 @@ fn the_announce_tells_how_much_and_how_far_the_counts_reach() {
 		(3 day ago, last listen 2026-07-12 00:00, --refresh to read the dump again)\n\n"
 	);
 }
+
+#[test]
+fn a_timestamp_before_the_epoch_is_told_as_the_time_it_names() {
+	assert_eq!(at(-1), "1969-12-31 23:59");
+}
+
+#[test]
+fn a_timestamp_past_the_last_one_jiff_holds_is_told_as_nothing() {
+	assert_eq!(at(253_402_207_200), "9999-12-30 22:00");
+	assert_eq!(at(253_402_300_799), "");
+}

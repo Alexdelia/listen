@@ -1,7 +1,7 @@
 use std::io::Write;
 
-use chrono::DateTime;
 use console::style;
+use jiff::{Timestamp, fmt::strtime};
 use listen_clock::Clock;
 use miette::IntoDiagnostic as _;
 
@@ -88,9 +88,8 @@ pub(super) fn announce(
 }
 
 pub(super) fn at(second: i64) -> String {
-	DateTime::from_timestamp(second, 0).map_or_else(String::new, |moment| {
-		moment
-			.format(&format!("{DATE_FORMAT} {TIME_FORMAT}"))
-			.to_string()
-	})
+	Timestamp::from_second(second)
+		.ok()
+		.and_then(|moment| strtime::format(format!("{DATE_FORMAT} {TIME_FORMAT}"), moment).ok())
+		.unwrap_or_default()
 }
