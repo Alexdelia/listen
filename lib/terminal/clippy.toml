@@ -19,3 +19,16 @@ disallowed-methods = [
 disallowed-types = [
 	{ path = "std::process::Command", reason = "inject a process runner instead" },
 ]
+allowed-duplicate-crates = [
+	"async-channel",
+	"base64",
+	"event-listener",
+	"foldhash",
+	"hashbrown",
+	"linux-raw-sys",
+	"rustix",
+	"syn",
+	"synstructure",
+	"unicode-width",
+	"windows-sys",
+]

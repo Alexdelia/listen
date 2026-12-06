@@ -7,6 +7,23 @@ version = 2
 [licenses]
 version = 2
 allow = ["Apache-2.0", "MIT", "Unicode-3.0"]
+exceptions = [
+	{ crate = "const_format", allow = ["Zlib"] },
+	{ crate = "const_format_proc_macros", allow = ["Zlib"] },
+	{ crate = "foldhash", allow = ["Zlib"] },
+	{ crate = "konst", allow = ["Zlib"] },
+	{ crate = "konst_macro_rules", allow = ["Zlib"] },
+	{ crate = "zlib-rs", allow = ["Zlib"] },
+	{ crate = "subtle", allow = ["BSD-3-Clause"] },
+	{ crate = "zstd", allow = ["BSD-3-Clause"] },
+	{ crate = "zstd-safe", allow = ["BSD-3-Clause"] },
+	{ crate = "zstd-sys", allow = ["BSD-3-Clause"] },
+	{ crate = "is_ci", allow = ["ISC"] },
+	{ crate = "ring", allow = ["ISC"] },
+	{ crate = "rustls-webpki", allow = ["ISC"] },
+	{ crate = "untrusted", allow = ["ISC"] },
+	{ crate = "webpki-roots", allow = ["CDLA-Permissive-2.0"] },
+]
 
 [licenses.private]
 ignore = true
@@ -15,6 +32,22 @@ ignore = true
 multiple-versions = "deny"
 wildcards = "deny"
 allow-wildcard-paths = true
+skip = [
+	{ crate = "async-channel@1.9.0", reason = "async-std 1.13 pins async-channel 1 while blocking and async-global-executor use 2" },
+	{ crate = "base64@0.22.1", reason = "arrow-cast 58 pins base64 0.22 while ureq 3 uses 0.23" },
+	{ crate = "event-listener@2.5.3", reason = "async-channel 1 pins event-listener 2 while async-lock and event-listener-strategy use 5" },
+	{ crate = "foldhash@0.1.5", reason = "hashbrown 0.15 pins foldhash 0.1 while hashbrown 0.16 uses 0.2" },
+	{ crate = "getrandom@0.2.17", reason = "ring 0.17 pins getrandom 0.2 while ahash, governor and rand_core use 0.3" },
+	{ crate = "hashbrown@0.14.5", reason = "dashmap 6 pins hashbrown 0.14 while arrow-array and indexmap use 0.17" },
+	{ crate = "hashbrown@0.15.5", reason = "hashlink 0.10 pins hashbrown 0.15 while arrow-array and indexmap use 0.17" },
+	{ crate = "hashbrown@0.16.1", reason = "governor 0.10 pins hashbrown 0.16 while arrow-array and indexmap use 0.17" },
+	{ crate = "linux-raw-sys@0.4.15", reason = "rustix 0.38 pins linux-raw-sys 0.4 while rustix 1 uses 0.12" },
+	{ crate = "rustix@0.38.44", reason = "crossterm 0.28 pins rustix 0.38 while async-io, terminal_size and xattr use 1" },
+	{ crate = "syn@1.0.109", reason = "lucene_query_builder_rs_derive 0.4 pins syn 1 while serde_derive and clap_derive use 3" },
+	{ crate = "syn@2.0.119", reason = "miette-derive 7 and strum_macros 0.27 pin syn 2 while serde_derive and clap_derive use 3" },
+	{ crate = "synstructure@0.13.2", reason = "zerofrom-derive 0.1 pins synstructure 0.13 while yoke-derive 0.8 uses 0.14" },
+	{ crate = "unicode-width@0.1.14", reason = "miette 7 pins unicode-width 0.1 while console, indicatif and textwrap use 0.2" },
+]
 
 [sources]
 unknown-registry = "deny"
