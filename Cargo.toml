@@ -26,7 +26,7 @@ listen_process.workspace = true
 listen_prompt.workspace = true
 listen_terminal.workspace = true
 miette.workspace = true
-musicbrainz_rs = { version = "0.14", default-features = false, features = [
+musicbrainz_rs = { version = "0.15", default-features = false, features = [
 	"async",
 	"rate_limit",
 	"rustls",
@@ -73,7 +73,7 @@ chrono = { version = "0.4", default-features = false, features = [
 console = "0.16"
 const_format = "0.2"
 dialoguer = { version = "0.12", default-features = false }
-duckdb = "1"
+duckdb = { version = "1", default-features = false }
 indicatif = "0.18"
 listen_agent = { path = "lib/agent" }
 listen_cache = { path = "lib/cache" }

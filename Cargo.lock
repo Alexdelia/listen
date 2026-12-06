@@ -107,9 +107,9 @@ dependencies = [
 
 [[package]]
 name = "api_bindium"
-version = "0.5.3"
+version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7fd4b4efc9e225b4ee2ad3c562cf0d8f26ae3e69e1a815298af195f06a7795d1"
+checksum = "0b5cd2b53344f10ea3d422f12e2d4f0e2d79a6979c84c28b88696e1b17d9a84e"
 dependencies = [
  "async-io",
  "blocking",
@@ -1674,12 +1674,9 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d1c27e11ec482b43f1e55c782835ec441b3f188a065bfa0d8962b1ba678711ed"
 dependencies = [
  "flate2",
- "pkg-config",
  "serde",
  "serde_json",
  "tar",
- "ureq",
- "vcpkg",
 ]
 
 [[package]]
@@ -1857,9 +1854,9 @@ dependencies = [
 
 [[package]]
 name = "musicbrainz_rs"
-version = "0.14.0"
+version = "0.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "16dc884df7a9e0cbb9b020940cf73c45e4cc2700d86ffa4daac47237e1d5fac4"
+checksum = "531cf8f608cc45de5046c9abd5312f9ff4bca80bda580cd591ca26b97b59018f"
 dependencies = [
  "api_bindium",
  "bon",
@@ -2762,12 +2759,6 @@ name = "value-bag"
 version = "1.14.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2799ffb329a792ecfd902b71306c8a815a6ef1c0470fa9953a6aa4d4cecbe511"
-
-[[package]]
-name = "vcpkg"
-version = "0.2.15"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "accd4ea62f7bb7a82fe23066fb0957d48ef677f6eeb8215f372f52e48bb32426"
 
 [[package]]
 name = "version_check"

@@ -20,14 +20,13 @@ disallowed-types = [
 ]
 allowed-duplicate-crates = [
 	"async-channel",
-	"base64",
 	"event-listener",
 	"foldhash",
+	"getrandom",
 	"hashbrown",
-	"linux-raw-sys",
-	"rustix",
+	"r-efi",
 	"syn",
-	"synstructure",
 	"unicode-width",
+	"windows-link",
 	"windows-sys",
 ]
