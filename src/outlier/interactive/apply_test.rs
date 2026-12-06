@@ -88,7 +88,7 @@ fn every_listen_ron_entry_rewrites_to_itself() {
 		let entry = entry_of(line).expect("every entry line of listen.ron parses");
 
 		assert_eq!(
-			rewrite(line, entry.s, entry.q).ok(),
+			rewrite(line, entry.source, entry.quality).ok(),
 			Some(Some(line.to_owned())),
 			"{line}"
 		);

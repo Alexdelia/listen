@@ -1,12 +1,15 @@
+use std::path::Path;
+
 use console::style;
 
 use crate::{
-	declaration::{Q, Source},
+	declaration::{Quality, Source},
 	format::q_style,
+	library::tag,
 };
 
-pub(super) fn labelled(mbid: Source, tag_label: &dyn Fn(Source) -> String) -> String {
-	let label = tag_label(mbid);
+pub(super) fn labelled(mbid: Source, recording: &Path) -> String {
+	let label = tag::label_in(recording, mbid);
 
 	if label.is_empty() {
 		return mbid.to_string();
@@ -15,7 +18,7 @@ pub(super) fn labelled(mbid: Source, tag_label: &dyn Fn(Source) -> String) -> St
 	label
 }
 
-pub(super) fn near_line(near: Vec<(String, Q)>) -> String {
+pub(super) fn near_line(near: Vec<(String, Quality)>) -> String {
 	if near.is_empty() {
 		return String::new();
 	}

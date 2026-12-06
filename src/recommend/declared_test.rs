@@ -14,8 +14,8 @@ const SECOND: &str = "aaaaaaaa-c19d-4756-b697-20b8478b0c8c";
 fn entry(mbid: &str, quality: u8) -> Entry {
 	Entry {
 		playlist: Vec::new(),
-		q: quality,
-		s: mbid.parse().unwrap(),
+		quality,
+		source: mbid.parse().unwrap(),
 	}
 }
 

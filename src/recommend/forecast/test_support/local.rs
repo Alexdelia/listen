@@ -2,7 +2,7 @@ use listen_index::{Index, Meta};
 
 use crate::{
 	args::IslandArg,
-	declaration::{Entry, Q},
+	declaration::{Entry, Quality},
 	recommend::local::Local,
 };
 
@@ -23,14 +23,14 @@ pub(in crate::recommend::forecast) fn arg(allow_known_artist: bool) -> IslandArg
 
 pub(in crate::recommend::forecast) fn local(
 	db: duckdb::Connection,
-	declared: &[(u32, Q)],
+	declared: &[(u32, Quality)],
 ) -> Local {
 	Local {
 		entry: declared
 			.iter()
 			.map(|&(recording, quality)| Entry {
-				s: mbid(recording),
-				q: quality,
+				source: mbid(recording),
+				quality,
 				playlist: Vec::new(),
 			})
 			.collect(),

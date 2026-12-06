@@ -1,11 +1,11 @@
 use crate::{
-	declaration::Q,
+	declaration::Quality,
 	recommend::forecast::band::{BAND, band},
 };
 
 #[test]
 fn rated_picks_split_into_bands_by_raw_rating() {
-	let point: Vec<(Q, f32)> = (0..10_u8).map(|step| (step % 5, f32::from(step))).collect();
+	let point: Vec<(Quality, f32)> = (0..10_u8).map(|step| (step % 5, f32::from(step))).collect();
 
 	let banded = band(&point);
 
@@ -25,7 +25,7 @@ fn a_band_counts_its_share_of_q0_and_of_q2_and_above() {
 
 #[test]
 fn a_band_averages_what_its_picks_say() {
-	let point: Vec<(Q, f32)> = (0..10_u8)
+	let point: Vec<(Quality, f32)> = (0..10_u8)
 		.map(|step| (if step % 2 == 0 { 0 } else { 4 }, f32::from(step)))
 		.collect();
 

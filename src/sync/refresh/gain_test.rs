@@ -17,8 +17,8 @@ fn declared(source_list: &[Source]) -> Vec<Entry> {
 	source_list
 		.iter()
 		.map(|&each| Entry {
-			s: each,
-			q: 2,
+			source: each,
+			quality: 2,
 			playlist: Vec::new(),
 		})
 		.collect()

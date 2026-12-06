@@ -7,7 +7,7 @@ use crate::declaration::{Entry, Source, parse};
 pub(super) fn sources(path: &Path) -> miette::Result<HashSet<Source>> {
 	Ok(parse::parse(path)?
 		.into_iter()
-		.map(|declared| declared.s)
+		.map(|declared| declared.source)
 		.collect())
 }
 
@@ -15,8 +15,8 @@ pub(super) fn seed(entry: &[Entry]) -> Vec<listen_index::Seed> {
 	entry
 		.iter()
 		.map(|declared| listen_index::Seed {
-			mbid: declared.s,
-			quality: declared.q,
+			mbid: declared.source,
+			quality: declared.quality,
 		})
 		.collect()
 }
@@ -24,7 +24,7 @@ pub(super) fn seed(entry: &[Entry]) -> Vec<listen_index::Seed> {
 pub(super) fn table(db: &duckdb::Connection, entry: &[Entry]) -> miette::Result<()> {
 	let row: Vec<String> = entry
 		.iter()
-		.map(|declared| format!("('{}', {})", declared.s, declared.q))
+		.map(|declared| format!("('{}', {})", declared.source, declared.quality))
 		.collect();
 	let insert = if row.is_empty() {
 		String::new()

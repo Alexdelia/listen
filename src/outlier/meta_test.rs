@@ -8,8 +8,8 @@ use crate::{
 
 fn entry(source: Source) -> Entry {
 	Entry {
-		s: source,
-		q: 3,
+		source,
+		quality: 3,
 		playlist: Vec::new(),
 	}
 }

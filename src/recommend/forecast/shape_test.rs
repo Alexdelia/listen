@@ -1,5 +1,5 @@
 use crate::{
-	declaration::{Q, Source},
+	declaration::{Quality, Source},
 	recommend::forecast::{
 		predict::{self, Scored},
 		shape::{NEAR, of},
@@ -30,7 +30,7 @@ fn a_candidate_is_near_what_its_listeners_love_strongest_pull_first_neutral_left
 	let pool: Vec<Scored> = predict::candidates(&db).unwrap();
 
 	let shaped = of(&db, &pool).unwrap();
-	let near: Vec<(Source, Q)> = shaped.values().next().map_or_else(Vec::new, |found| {
+	let near: Vec<(Source, Quality)> = shaped.values().next().map_or_else(Vec::new, |found| {
 		found
 			.near
 			.iter()

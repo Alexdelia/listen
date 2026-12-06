@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use crate::{
-	declaration::{Entry, Q},
+	declaration::{Entry, Quality},
 	outlier::{age::Age, fetch::ListenCount, gap::Covered, meta::Meta},
 };
 
@@ -16,9 +16,9 @@ pub(super) const MIN_DAY: u64 = 21;
 
 pub(in crate::outlier) struct Analysis {
 	pub declared: usize,
-	pub declared_per_q: BTreeMap<Q, usize>,
+	pub declared_per_q: BTreeMap<Quality, usize>,
 	pub matched: usize,
-	pub median: BTreeMap<Q, f64>,
+	pub median: BTreeMap<Quality, f64>,
 	pub outlier: Vec<Record>,
 	pub undeclared: Vec<Undeclared>,
 }
@@ -36,7 +36,11 @@ pub(in crate::outlier) fn analyze(
 		.iter()
 		.filter(|each| each.days >= MIN_DAY)
 		.collect::<Vec<_>>();
-	let median = median_per_q(considered.iter().map(|each| (each.entry.q, each.rate)));
+	let median = median_per_q(
+		considered
+			.iter()
+			.map(|each| (each.entry.quality, each.rate)),
+	);
 
 	Analysis {
 		declared: list.len(),
@@ -57,7 +61,7 @@ fn observed<'entry>(
 	list.iter()
 		.zip(per_entry)
 		.map(|(entry, count)| {
-			let days = covered.days(age.get(&entry.s).copied().unwrap_or(0));
+			let days = covered.days(age.get(&entry.source).copied().unwrap_or(0));
 
 			Observation {
 				count: *count,
@@ -69,11 +73,11 @@ fn observed<'entry>(
 		.collect()
 }
 
-fn declared_per_q(list: &[Entry]) -> BTreeMap<Q, usize> {
+fn declared_per_q(list: &[Entry]) -> BTreeMap<Quality, usize> {
 	let mut per_q = BTreeMap::new();
 
 	for entry in list {
-		let count = per_q.entry(entry.q).or_insert(0_usize);
+		let count = per_q.entry(entry.quality).or_insert(0_usize);
 		*count = count.saturating_add(1);
 	}
 

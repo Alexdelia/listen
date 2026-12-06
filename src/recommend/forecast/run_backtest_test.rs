@@ -1,7 +1,7 @@
 use std::fs;
 
 use crate::{
-	declaration::Q,
+	declaration::Quality,
 	recommend::forecast::{
 		run_backtest::backtest,
 		test_support::{LOVED, Scratch, db, fans, local},
@@ -12,7 +12,7 @@ use crate::{
 const LIKED_SEED: u32 = 0;
 const NEAR_LIKED: u32 = 1;
 
-const DECLARED: [(u32, Q); 1] = [(LIKED_SEED, 3)];
+const DECLARED: [(u32, Quality); 1] = [(LIKED_SEED, 3)];
 
 fn listen() -> Vec<(u32, u32, u16)> {
 	[fans(0..5, LIKED_SEED, LOVED), fans(0..5, NEAR_LIKED, LOVED)].concat()

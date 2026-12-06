@@ -2,10 +2,7 @@ use std::{io::Write, ops::ControlFlow};
 
 use console::Term;
 
-use crate::{
-	library,
-	r#match::{self, Desk, Reach},
-};
+use crate::r#match::{self, Desk, Reach};
 
 use super::{
 	super::{declined, place::Place, recommendation::Recommendation},
@@ -42,7 +39,7 @@ pub(in crate::recommend) async fn consider(
 		recommendation,
 		&Reader {
 			clock: reach.clock.as_ref(),
-			tag_label: &library::tag::label,
+			recording: place.recording,
 		},
 		Step {
 			declare: &mut || {

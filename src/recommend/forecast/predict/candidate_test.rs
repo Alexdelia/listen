@@ -1,5 +1,5 @@
 use crate::{
-	declaration::{Q, value},
+	declaration::{Quality, value},
 	recommend::forecast::{
 		predict::candidate::{MIN_SUPPORT, Scored, candidates},
 		test_support::{LOVED, ONCE, db, fans, mbid, shrunk},
@@ -22,7 +22,7 @@ fn raw(scored: &[Scored], recording: u32) -> Option<f32> {
 
 fn served(
 	listen: &[Vec<(u32, u32, u16)>],
-	declared: &[(u32, Q)],
+	declared: &[(u32, Quality)],
 	shared: &[(u32, u32)],
 ) -> Vec<Scored> {
 	candidates(&db(&listen.concat(), declared, shared)).unwrap()

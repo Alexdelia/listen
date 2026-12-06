@@ -3,14 +3,14 @@ use std::{collections::HashSet, path::PathBuf};
 use listen_cache::text;
 use serde::Deserialize;
 
-use crate::declaration::{Entry, Q, Source};
+use crate::declaration::{Entry, Quality, Source};
 
 #[derive(Deserialize)]
 struct Shown {
 	mbid: Source,
 }
 
-pub(super) fn of(entry: &[Entry], log: &[PathBuf]) -> miette::Result<Vec<(Source, Q)>> {
+pub(super) fn of(entry: &[Entry], log: &[PathBuf]) -> miette::Result<Vec<(Source, Quality)>> {
 	let mut seen = HashSet::new();
 
 	for path in log {
@@ -28,7 +28,7 @@ pub(super) fn of(entry: &[Entry], log: &[PathBuf]) -> miette::Result<Vec<(Source
 
 	Ok(entry
 		.iter()
-		.filter(|declared| seen.contains(&declared.s))
-		.map(|declared| (declared.s, declared.q))
+		.filter(|declared| seen.contains(&declared.source))
+		.map(|declared| (declared.source, declared.quality))
 		.collect())
 }

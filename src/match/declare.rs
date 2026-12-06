@@ -1,7 +1,7 @@
 use std::fmt;
 
 use crate::{
-	declaration::{Q, Q_MAX},
+	declaration::{Q_MAX, Quality},
 	format::q_style,
 	prompt,
 };
@@ -10,7 +10,7 @@ use super::{declared, desk::Desk, output};
 
 #[derive(Debug, PartialEq, Eq)]
 pub(super) enum Answer {
-	Declare(Option<Q>),
+	Declare(Option<Quality>),
 	Decline,
 }
 
@@ -67,7 +67,7 @@ pub(super) fn answer(input: &str) -> Result<Answer, String> {
 	}
 
 	input
-		.parse::<Q>()
+		.parse::<Quality>()
 		.ok()
 		.filter(|quality| *quality <= Q_MAX)
 		.map(|quality| Answer::Declare(Some(quality)))

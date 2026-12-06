@@ -3,7 +3,7 @@ use console::style;
 use listen_clock::Clock;
 
 use crate::{
-	declaration::Q,
+	declaration::Quality,
 	format::{DATE_FORMAT, TIME_FORMAT},
 	recommend::recommendation::{Near, Origin},
 };
@@ -108,11 +108,11 @@ fn island(island: &Island) -> String {
 }
 
 fn forecast(expected: f32, raw: f32, support: u32, near: Vec<Near>, reader: &Reader<'_>) -> String {
-	let near_list: Vec<(String, Q)> = near
+	let near_list: Vec<(String, Quality)> = near
 		.into_iter()
 		.map(|entry| {
 			(
-				labelled(entry.recording.mbid(), reader.tag_label),
+				labelled(entry.recording.mbid(), reader.recording),
 				entry.quality,
 			)
 		})

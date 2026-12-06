@@ -3,7 +3,7 @@ use std::fs;
 use miette::miette;
 
 use crate::{
-	declaration::{Entry, Q, value},
+	declaration::{Entry, Quality, value},
 	endpoint::test_support::Local,
 	sync::{
 		rate::{
@@ -14,10 +14,10 @@ use crate::{
 	},
 };
 
-fn declared(number: u128, quality: Q) -> Entry {
+fn declared(number: u128, quality: Quality) -> Entry {
 	Entry {
-		s: source(number),
-		q: quality,
+		source: source(number),
+		quality,
 		playlist: Vec::new(),
 	}
 }

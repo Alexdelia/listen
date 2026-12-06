@@ -4,7 +4,7 @@ mod label;
 use chrono::{DateTime, NaiveDate, Utc};
 use serde::Serialize;
 
-use crate::declaration::{Q, Source};
+use crate::declaration::{Quality, Source};
 
 use super::labelled::Labelled;
 
@@ -56,7 +56,7 @@ pub(super) enum Origin {
 #[derive(Clone, Serialize)]
 pub(super) struct Near {
 	#[serde(rename = "q")]
-	pub quality: Q,
+	pub quality: Quality,
 	#[serde(flatten)]
 	pub recording: Labelled,
 }

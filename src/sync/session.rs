@@ -1,6 +1,7 @@
 use std::io::Write;
 
 use async_std::channel::{self, Sender};
+use listen_clock::Clock;
 use miette::IntoDiagnostic as _;
 
 use crate::{
@@ -30,7 +31,7 @@ pub(super) fn session(
 	limiter: &Limiter,
 ) -> miette::Result<()> {
 	let list = parse::parse(place.declaration)?;
-	pruned(place, &mut *world.err)?;
+	pruned(place, world.clock.as_ref(), &mut *world.err)?;
 	let pending = rating_pending(world, place, wiring, limiter, &list)?;
 	let filter::Filtered { entry: sync, kept } = filter::sync(&place.library, list)?;
 
@@ -59,8 +60,8 @@ pub(super) fn session(
 	progress::render(total, &rx, draw_target(&world.bar), &mut *world.err)
 }
 
-fn pruned(place: &Place<'_>, err: &mut dyn Write) -> miette::Result<()> {
-	let Err(error) = (place.cache)().and_then(|root| Prefetch::in_cache(&root).prune()) else {
+fn pruned(place: &Place<'_>, clock: &dyn Clock, err: &mut dyn Write) -> miette::Result<()> {
+	let Err(error) = (place.cache)().and_then(|root| Prefetch::in_cache(&root).prune(clock)) else {
 		return Ok(());
 	};
 

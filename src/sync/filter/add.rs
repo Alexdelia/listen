@@ -3,7 +3,7 @@ use std::{
 	hash::Hash,
 };
 
-use crate::declaration::{Entry, Q, Source};
+use crate::declaration::{Entry, Quality, Source};
 
 use super::SyncEntry;
 
@@ -13,20 +13,20 @@ pub(super) fn fs(
 	kept: &mut Vec<Source>,
 	entry: &Entry,
 ) {
-	if existing.remove(&entry.s) {
-		kept.push(entry.s);
+	if existing.remove(&entry.source) {
+		kept.push(entry.source);
 	} else {
-		add.push(entry.s);
+		add.push(entry.source);
 	}
 }
 
 pub(super) fn quality(
-	existing: &mut HashMap<Q, HashSet<Source>>,
-	add: &mut HashMap<Q, SyncEntry>,
+	existing: &mut HashMap<Quality, HashSet<Source>>,
+	add: &mut HashMap<Quality, SyncEntry>,
 	entry: &Entry,
 ) {
-	for quality in 0..=entry.q {
-		grouped(existing, add, &quality, entry.s);
+	for quality in 0..=entry.quality {
+		grouped(existing, add, &quality, entry.source);
 	}
 }
 
@@ -36,7 +36,7 @@ pub(super) fn playlist(
 	entry: &Entry,
 ) {
 	for playlist in &entry.playlist {
-		grouped(existing, add, playlist, entry.s);
+		grouped(existing, add, playlist, entry.source);
 	}
 }
 

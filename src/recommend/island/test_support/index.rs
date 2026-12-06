@@ -78,8 +78,8 @@ pub(in crate::recommend::island) fn local(declared: &[(u32, u8)], index: Index) 
 			.iter()
 			.map(|&(recording, quality)| Entry {
 				playlist: Vec::new(),
-				q: quality,
-				s: source(recording),
+				quality,
+				source: source(recording),
 			})
 			.collect(),
 		index,

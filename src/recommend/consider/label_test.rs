@@ -13,6 +13,7 @@ use crate::{
 		},
 		labelled::Labelled,
 		recommendation::{Near, Origin},
+		test_support::{Ground, tagged},
 	},
 };
 
@@ -199,17 +200,17 @@ fn near(mbid: u8, quality: u8) -> Near {
 	}
 }
 
-fn titled(_mbid: Source) -> String {
-	"Mela!".to_owned()
-}
-
 #[test]
 fn a_forecast_recommendation_names_what_it_is_near_by_the_title_the_library_gives() {
+	let ground = Ground::new("label_near_titled");
+	let recording = ground.place().recording;
+	tagged(recording, Source::from_bytes([1; 16]), "Mela!", "");
+
 	let shown = strip_ansi_codes(&label(
 		forecast(vec![near(1, 3)]),
 		&Reader {
 			clock: &clock_at(NOW),
-			tag_label: &titled,
+			recording,
 		},
 	))
 	.into_owned();

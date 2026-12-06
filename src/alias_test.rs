@@ -4,7 +4,7 @@ use crate::alias::other_name;
 
 fn alias(name: &str, primary: bool) -> Alias {
 	Alias {
-		name: name.to_string(),
+		name: name.to_owned(),
 		primary: Some(primary),
 		..Alias::default()
 	}

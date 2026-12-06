@@ -1,14 +1,12 @@
+use std::path::Path;
+
 use listen_clock::test_support::Manual;
 
-use crate::{declaration::Source, recommend::consider::reader::Reader};
-
-fn untitled(_mbid: Source) -> String {
-	String::new()
-}
+use crate::recommend::{consider::reader::Reader, test_support::NOTHING_RECORDED};
 
 pub(in crate::recommend::consider) fn reading(clock: &Manual) -> Reader<'_> {
 	Reader {
 		clock,
-		tag_label: &untitled,
+		recording: Path::new(NOTHING_RECORDED),
 	}
 }

@@ -28,7 +28,7 @@ pub(super) fn assign<'listen>(
 	let index = list
 		.iter()
 		.enumerate()
-		.map(|(position, entry)| (&entry.s, position))
+		.map(|(position, entry)| (&entry.source, position))
 		.collect::<HashMap<_, _>>();
 	let credit_list = listen
 		.iter()
@@ -50,7 +50,7 @@ pub(super) fn assign<'listen>(
 fn songs(list: &[Entry], meta: &Meta) -> Vec<Option<Song>> {
 	list.iter()
 		.map(|entry| {
-			meta.get(&entry.s)
+			meta.get(&entry.source)
 				.map(|title_artist| Song::new(&title_artist.0, &title_artist.1))
 		})
 		.collect()

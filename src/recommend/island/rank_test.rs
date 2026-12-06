@@ -1,7 +1,7 @@
 use std::iter::repeat_n;
 
 use crate::{
-	declaration::{Q, Source},
+	declaration::{Quality, Source},
 	recommend::island::{
 		cohort::SIZE,
 		partition::Island,
@@ -14,7 +14,7 @@ use crate::{
 const TINY: [usize; 2] = [0, 1];
 const WIDE: [usize; 8] = [2, 3, 4, 5, 6, 7, 8, 9];
 
-fn library(quality: &[Q]) -> Library {
+fn library(quality: &[Quality]) -> Library {
 	Library {
 		declared: Vec::new(),
 		seed: quality

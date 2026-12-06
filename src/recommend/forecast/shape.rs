@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use miette::IntoDiagnostic as _;
 
-use crate::declaration::{Q, Source, value};
+use crate::declaration::{Quality, Source, value};
 
 use super::{pair::pair, predict::Scored, preference::PREFERENCE, profile::Profile};
 
@@ -11,21 +11,21 @@ pub(super) const NEAR: usize = 3;
 struct Fetched {
 	candidate: i64,
 	mbid: String,
-	quality: Q,
+	quality: Quality,
 	seed: i64,
 	strength: f32,
 }
 
 struct Link {
 	mbid: Source,
-	quality: Q,
+	quality: Quality,
 	seed: u32,
 	strength: f32,
 }
 
 pub(super) struct Near {
 	pub mbid: Source,
-	pub quality: Q,
+	pub quality: Quality,
 }
 
 pub(super) struct Shape {

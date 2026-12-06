@@ -1,7 +1,7 @@
 use std::{fs, path::PathBuf};
 
 use crate::{
-	declaration::{Entry, Q, Source},
+	declaration::{Entry, Quality, Source},
 	library::recording::path_in,
 	sync::{
 		filter::{Filtered, LibraryDir, sync},
@@ -52,10 +52,10 @@ impl Disk {
 	}
 }
 
-fn declared(recording: Source, quality: Q, playlist: &[&str]) -> Entry {
+fn declared(recording: Source, quality: Quality, playlist: &[&str]) -> Entry {
 	Entry {
-		s: recording,
-		q: quality,
+		source: recording,
+		quality,
 		playlist: playlist.iter().map(|name| (*name).to_owned()).collect(),
 	}
 }

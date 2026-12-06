@@ -1,16 +1,16 @@
 use console::{Style, Term};
 
 use crate::{
-	declaration::Q,
+	declaration::Quality,
 	format,
 	outlier::analyze::Record,
 	prompt::{self, Choice},
 };
 
-const LEVEL: [(char, Q); 5] = [('0', 0), ('1', 1), ('2', 2), ('3', 3), ('4', 4)];
+const LEVEL: [(char, Quality); 5] = [('0', 0), ('1', 1), ('2', 2), ('3', 3), ('4', 4)];
 
 pub(super) enum Answer {
-	Apply(Q),
+	Apply(Quality),
 	Play,
 	Quit,
 	Skip,
@@ -55,7 +55,7 @@ const fn labelled(key: char, label: &'static str, style: Style) -> Choice {
 	}
 }
 
-const fn level(key: char, quality: Q) -> Choice {
+const fn level(key: char, quality: Quality) -> Choice {
 	Choice {
 		either_case: false,
 		key,

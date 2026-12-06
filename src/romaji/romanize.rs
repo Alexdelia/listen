@@ -1,4 +1,4 @@
-use wana_kana::ConvertJapanese;
+use wana_kana::ConvertJapanese as _;
 
 use super::script;
 

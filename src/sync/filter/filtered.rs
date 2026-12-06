@@ -54,6 +54,6 @@ fn existing(dir: &LibraryDir<'_>) -> miette::Result<GroupedEntry<HashSet<Source>
 	library::recording::existing_in(dir.recording).map(|fs| GroupedEntry {
 		fs,
 		playlist: m3u.playlist,
-		quality: m3u.q,
+		quality: m3u.quality,
 	})
 }

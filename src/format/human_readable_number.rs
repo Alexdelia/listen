@@ -30,9 +30,9 @@ pub(crate) fn text(n: u64) -> String {
 }
 
 fn scaled(n: u64, scale: u64) -> String {
-	let tenth = n / (scale / 10);
-	let whole = tenth / 10;
-	let frac = tenth % 10;
+	let tenth = n.div_euclid(scale.div_euclid(10));
+	let whole = tenth.div_euclid(10);
+	let frac = tenth.rem_euclid(10);
 
 	if frac == 0 {
 		return whole.to_string();
@@ -43,13 +43,13 @@ fn scaled(n: u64, scale: u64) -> String {
 
 fn grouped(n: u64) -> String {
 	let digit = n.to_string();
-	let mut out = String::with_capacity(digit.len() + digit.len() / GROUP);
+	let mut out = String::with_capacity(digit.len().saturating_add(digit.len().div_euclid(GROUP)));
 
-	for (i, c) in digit.char_indices() {
-		if i > 0 && (digit.len() - i).is_multiple_of(GROUP) {
+	for (index, figure) in digit.char_indices() {
+		if index > 0 && digit.len().saturating_sub(index).is_multiple_of(GROUP) {
 			out.push(SEPARATOR);
 		}
-		out.push(c);
+		out.push(figure);
 	}
 
 	out

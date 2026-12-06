@@ -1,12 +1,13 @@
 use std::{
 	collections::{HashMap, HashSet},
+	ffi::OsStr,
 	fs,
 	path::{Path, PathBuf},
 };
 
-use miette::{IntoDiagnostic, WrapErr};
+use miette::{IntoDiagnostic as _, WrapErr as _};
 
-use crate::declaration::{Q, Source};
+use crate::declaration::{Quality, Source};
 
 use super::file;
 
@@ -16,23 +17,30 @@ pub(crate) const PREFIX: &str = "+q";
 
 pub(crate) const EXT: &str = "m3u";
 
-pub(crate) fn q_stem(q: Q) -> String {
-	format!("{PREFIX}{q}")
+#[derive(Default)]
+pub(crate) struct Existing {
+	pub playlist: HashMap<String, HashSet<Source>>,
+	pub quality: HashMap<Quality, HashSet<Source>>,
 }
 
-pub(crate) fn q_path_in(dir: &Path, q: Q) -> PathBuf {
-	dir.join(q_stem(q)).with_extension(EXT)
+pub(crate) fn q_stem(quality: Quality) -> String {
+	format!("{PREFIX}{quality}")
+}
+
+pub(crate) fn q_path_in(dir: &Path, quality: Quality) -> PathBuf {
+	dir.join(q_stem(quality)).with_extension(EXT)
 }
 
 pub(crate) fn path_in(dir: &Path, playlist: &str) -> PathBuf {
 	dir.join(playlist).with_extension(EXT)
 }
 
-pub(crate) fn parse_q(name: &str) -> miette::Result<Q> {
-	let q = name.trim_start_matches(PREFIX);
-	q.parse()
+pub(crate) fn parse_q(name: &str) -> miette::Result<Quality> {
+	let number = name.trim_start_matches(PREFIX);
+	number
+		.parse()
 		.into_diagnostic()
-		.wrap_err_with(|| format!("failed to parse q from {name}: expected a u8, got {q}"))
+		.wrap_err_with(|| format!("failed to parse q from {name}: expected a u8, got {number}"))
 }
 
 pub(crate) fn header(content: &str) -> String {
@@ -44,35 +52,21 @@ pub(crate) fn header(content: &str) -> String {
 }
 
 pub(crate) fn parse_content(content: &str) -> HashSet<Source> {
-	let mut set = HashSet::<Source>::new();
-
-	for line in content.lines() {
-		if line.starts_with('#') {
-			continue;
-		}
-
-		let Some(source) = Path::new(line)
-			.file_stem()
-			.and_then(|stem| stem.to_str())
-			.and_then(|stem| stem.parse().ok())
-		else {
-			continue;
-		};
-
-		set.insert(source);
-	}
-
-	set
-}
-
-#[derive(Default)]
-pub(crate) struct Existing {
-	pub q: HashMap<Q, HashSet<Source>>,
-	pub playlist: HashMap<String, HashSet<Source>>,
+	content
+		.lines()
+		.filter(|line| !line.starts_with('#'))
+		.filter_map(|line| {
+			Path::new(line)
+				.file_stem()
+				.and_then(OsStr::to_str)?
+				.parse()
+				.ok()
+		})
+		.collect()
 }
 
 pub(crate) fn existing_in(dir: &Path) -> miette::Result<Existing> {
-	let mut ret = Existing::default();
+	let mut existing = Existing::default();
 
 	for found in file::with_extension(dir, EXT)? {
 		let list = parse_content(
@@ -82,11 +76,11 @@ pub(crate) fn existing_in(dir: &Path) -> miette::Result<Existing> {
 		);
 
 		if found.stem.starts_with(PREFIX) {
-			ret.q.insert(parse_q(&found.stem)?, list);
+			drop(existing.quality.insert(parse_q(&found.stem)?, list));
 		} else {
-			ret.playlist.insert(found.stem, list);
+			drop(existing.playlist.insert(found.stem, list));
 		}
 	}
 
-	Ok(ret)
+	Ok(existing)
 }

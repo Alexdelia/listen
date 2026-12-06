@@ -21,8 +21,8 @@ fn a_found_credential_leaves_every_declared_rating_pending_against_the_world_end
 	let mut wiring = wired(true);
 	wiring.credential = |_err: &mut dyn Write| Ok(Some(client()));
 	let declared = Entry {
-		s: source(1),
-		q: 2,
+		source: source(1),
+		quality: 2,
 		playlist: Vec::new(),
 	};
 

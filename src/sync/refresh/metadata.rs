@@ -17,7 +17,7 @@ pub(in crate::sync) async fn run(
 ) -> miette::Result<()> {
 	let existing = list
 		.iter()
-		.filter(|entry| path_in(walk.recording_dir, entry.s).exists())
+		.filter(|entry| path_in(walk.recording_dir, entry.source).exists())
 		.collect::<Vec<_>>();
 
 	walk.start(existing.len());
@@ -42,17 +42,17 @@ async fn refreshed(
 	client: &MusicBrainzClient,
 	recording_dir: &Path,
 ) -> miette::Result<()> {
-	let path = path_in(recording_dir, entry.s);
+	let path = path_in(recording_dir, entry.source);
 
 	let recording = Recording::fetch()
-		.id(&entry.s.to_string())
+		.id(&entry.source.to_string())
 		.with_aliases()
 		.with_artists()
 		.with_genres()
 		.with_tags()
 		.execute_with_client_async(client)
 		.await
-		.map_err(|error| miette!("failed to fetch {}\n{error}", entry.s))?;
+		.map_err(|error| miette!("failed to fetch {}\n{error}", entry.source))?;
 
 	tag::write(&path, &recording)
 }

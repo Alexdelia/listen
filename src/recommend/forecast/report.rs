@@ -5,7 +5,7 @@ use miette::IntoDiagnostic as _;
 use serde::Serialize;
 
 use crate::{
-	declaration::{Q, Source, value},
+	declaration::{Quality, Source, value},
 	format::human_readable_number,
 };
 
@@ -32,7 +32,7 @@ pub(in crate::recommend) struct Report {
 
 #[derive(Serialize)]
 struct Rated {
-	quality: Q,
+	quality: Quality,
 	raw: f32,
 	#[serde(flatten)]
 	recording: Labelled,

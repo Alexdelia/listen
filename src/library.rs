@@ -1,5 +1,6 @@
-mod file;
-
+pub(crate) mod file;
+#[cfg(test)]
+mod file_test;
 pub(crate) mod gain;
 #[cfg(test)]
 mod gain_test;

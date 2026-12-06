@@ -4,7 +4,7 @@ use console::{Style, style};
 use miette::IntoDiagnostic as _;
 
 use crate::{
-	declaration::{Q, Source},
+	declaration::{Quality, Source},
 	format,
 };
 
@@ -33,7 +33,7 @@ pub(super) fn report(out: &mut dyn Write, sync: &GroupedEntry<SyncEntry>) -> mie
 	Ok(file || quality || playlist)
 }
 
-fn quality_row_list(quality: &HashMap<Q, SyncEntry>) -> Vec<Row<'_>> {
+fn quality_row_list(quality: &HashMap<Quality, SyncEntry>) -> Vec<Row<'_>> {
 	let mut row_list = quality
 		.iter()
 		.map(|(&found, update)| (found, update))

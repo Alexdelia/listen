@@ -1,6 +1,6 @@
 use console::{Style, strip_ansi_codes};
 
-use crate::format::url::paint;
+use crate::format::url::{paint, url};
 
 const ID: &str = "07070707-0707-0707-0707-070707070707";
 
@@ -53,7 +53,7 @@ fn a_uuid_outside_musicbrainz_is_not_bold() {
 
 #[test]
 fn the_text_of_the_url_is_kept() {
-	let url = format!("https://musicbrainz.org/recording/{ID}/edit");
+	let link = format!("https://musicbrainz.org/recording/{ID}/edit");
 
-	assert_eq!(strip_ansi_codes(&crate::format::url::url(&url)), url);
+	assert_eq!(strip_ansi_codes(&url(&link)), link);
 }

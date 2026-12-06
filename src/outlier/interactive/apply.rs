@@ -3,9 +3,9 @@ use std::{fs, path::Path};
 use miette::{IntoDiagnostic as _, WrapErr as _, miette};
 use ron::ser::{PrettyConfig, to_string_pretty};
 
-use crate::declaration::{Entry, Q, Source};
+use crate::declaration::{Entry, Quality, Source};
 
-pub(super) fn set_q(path: &Path, mbid: Source, quality: Q) -> miette::Result<()> {
+pub(super) fn set_q(path: &Path, mbid: Source, quality: Quality) -> miette::Result<()> {
 	let content = fs::read_to_string(path)
 		.into_diagnostic()
 		.wrap_err_with(|| format!("cannot read {}", path.display()))?;
@@ -44,7 +44,11 @@ fn replaced(content: &str, index: usize, rewritten: &str) -> String {
 	updated
 }
 
-pub(super) fn rewrite(line: &str, mbid: Source, quality: Q) -> miette::Result<Option<String>> {
+pub(super) fn rewrite(
+	line: &str,
+	mbid: Source,
+	quality: Quality,
+) -> miette::Result<Option<String>> {
 	let trimmed = line.trim();
 	let payload = trimmed.strip_suffix(',').unwrap_or(trimmed);
 
@@ -52,11 +56,11 @@ pub(super) fn rewrite(line: &str, mbid: Source, quality: Q) -> miette::Result<Op
 		return Ok(None);
 	};
 
-	if entry.s != mbid {
+	if entry.source != mbid {
 		return Ok(None);
 	}
 
-	entry.q = quality;
+	entry.quality = quality;
 
 	let indent = line.strip_suffix(line.trim_start()).unwrap_or_default();
 

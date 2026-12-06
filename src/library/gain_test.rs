@@ -1,21 +1,24 @@
-use std::path::Path;
+use std::{
+	env, fs,
+	path::{Path, PathBuf},
+};
 
-use id3::{Tag, TagLike, Version, frame::ExtendedText};
+use id3::{Tag, TagLike as _, Version, frame::ExtendedText};
 
 use crate::library::gain::{TRACK_GAIN, carried};
 
-fn written(name: &str, extended_text: &[&str]) -> std::path::PathBuf {
+fn written(name: &str, extended_text: &[&str]) -> PathBuf {
 	let mut tag = Tag::new();
 	tag.set_title("ひみつ基地");
 	for description in extended_text {
-		tag.add_frame(ExtendedText {
-			description: (*description).to_string(),
-			value: "-4.90 dB".to_string(),
-		});
+		drop(tag.add_frame(ExtendedText {
+			description: (*description).to_owned(),
+			value: "-4.90 dB".to_owned(),
+		}));
 	}
 
-	let path = std::env::temp_dir().join(format!("declarative_listen_gain_{name}.mp3"));
-	std::fs::write(&path, []).unwrap();
+	let path = env::temp_dir().join(format!("declarative_listen_gain_{name}.mp3"));
+	fs::write(&path, []).unwrap();
 	tag.write_to_path(&path, Version::Id3v24).unwrap();
 	path
 }

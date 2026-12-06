@@ -36,7 +36,7 @@ pub(in crate::sync) fn pending(
 
 	let rating = list
 		.iter()
-		.map(|entry| (entry.s, value::from_q(entry.q)))
+		.map(|entry| (entry.source, value::from_q(entry.quality)))
 		.filter(|&(source, value)| submitted.get(&source) != Some(&value))
 		.collect();
 

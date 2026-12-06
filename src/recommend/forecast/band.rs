@@ -1,4 +1,4 @@
-use crate::declaration::Q;
+use crate::declaration::Quality;
 
 use super::{super::count::real, actual::actual};
 
@@ -12,7 +12,7 @@ pub(super) struct Band {
 	pub raw: f32,
 }
 
-pub(super) fn band(point: &[(Q, f32)]) -> Vec<Band> {
+pub(super) fn band(point: &[(Quality, f32)]) -> Vec<Band> {
 	let mut sorted = point.to_vec();
 	sorted.sort_by(|left, right| left.1.total_cmp(&right.1));
 
@@ -21,7 +21,7 @@ pub(super) fn band(point: &[(Q, f32)]) -> Vec<Band> {
 	sorted.chunks(size).map(summary).collect()
 }
 
-fn summary(chunk: &[(Q, f32)]) -> Band {
+fn summary(chunk: &[(Quality, f32)]) -> Band {
 	let count = real(chunk.len());
 
 	Band {

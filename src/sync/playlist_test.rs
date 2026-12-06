@@ -8,7 +8,7 @@ use std::{
 use async_std::{channel, task::block_on};
 
 use crate::{
-	declaration::{Q, Source},
+	declaration::{Quality, Source},
 	library::recording::path_in,
 	sync::{
 		filter::{LibraryDir, SyncEntry},
@@ -54,7 +54,7 @@ impl Library {
 
 	fn synced(
 		&self,
-		quality: HashMap<Q, SyncEntry>,
+		quality: HashMap<Quality, SyncEntry>,
 		named: HashMap<String, SyncEntry>,
 	) -> Vec<(String, Result<(), String>)> {
 		self.synced_in(&self.recording(), quality, named)
@@ -63,7 +63,7 @@ impl Library {
 	fn synced_in(
 		&self,
 		recording: &Path,
-		quality: HashMap<Q, SyncEntry>,
+		quality: HashMap<Quality, SyncEntry>,
 		named: HashMap<String, SyncEntry>,
 	) -> Vec<(String, Result<(), String>)> {
 		let playlist = self.playlist();

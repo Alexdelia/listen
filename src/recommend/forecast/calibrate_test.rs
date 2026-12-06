@@ -1,15 +1,15 @@
 use crate::{
-	declaration::Q,
+	declaration::Quality,
 	recommend::forecast::{
 		actual::actual,
 		calibrate::{Calibration, MIN_RATED},
 	},
 };
 
-fn on_line(count: usize, slope: f32, intercept: f32) -> Vec<(Q, f32)> {
+fn on_line(count: usize, slope: f32, intercept: f32) -> Vec<(Quality, f32)> {
 	(0..count)
 		.map(|step| {
-			let quality = Q::try_from(step % 5).unwrap_or_default();
+			let quality = Quality::try_from(step % 5).unwrap_or_default();
 			(quality, (actual(quality) - intercept) / slope)
 		})
 		.collect()
@@ -59,8 +59,8 @@ fn a_fit_that_falls_with_raw_is_not_trusted() {
 
 #[test]
 fn rated_picks_that_all_share_one_raw_cannot_be_fitted() {
-	let point: Vec<(Q, f32)> = (0..MIN_RATED)
-		.map(|step| (Q::try_from(step % 5).unwrap_or_default(), 55.0))
+	let point: Vec<(Quality, f32)> = (0..MIN_RATED)
+		.map(|step| (Quality::try_from(step % 5).unwrap_or_default(), 55.0))
 		.collect();
 
 	assert!(matches!(

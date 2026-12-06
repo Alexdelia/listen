@@ -11,7 +11,6 @@ const HEADER_LEN: usize = 10;
 const ID_LEN: usize = 4;
 const V3: u8 = 3;
 const V4: u8 = 4;
-pub(super) const SYNCHSAFE_LIMIT: usize = 1 << 28;
 
 pub(crate) fn read(path: &Path, id: &[&str]) -> id3::Result<Tag> {
 	let mut reader = BufReader::new(File::open(path)?);
@@ -24,7 +23,7 @@ pub(crate) fn read(path: &Path, id: &[&str]) -> id3::Result<Tag> {
 
 fn kept(reader: &mut BufReader<File>, id: &[&str]) -> io::Result<Option<Vec<u8>>> {
 	let mut header = [0; HEADER_LEN];
-	if !filled(reader, &mut header)? {
+	if !filled(reader, &mut header) {
 		return Ok(None);
 	}
 
@@ -36,11 +35,11 @@ fn kept(reader: &mut BufReader<File>, id: &[&str]) -> io::Result<Option<Vec<u8>>
 
 	let end = synchsafe(&header[6..HEADER_LEN]);
 	let mut frames = Vec::new();
-	let mut offset = 0;
+	let mut offset: usize = 0;
 
-	while offset + HEADER_LEN <= end {
+	while offset.saturating_add(HEADER_LEN) <= end {
 		let mut frame = [0; HEADER_LEN];
-		if !filled(reader, &mut frame)? {
+		if !filled(reader, &mut frame) {
 			return Ok(None);
 		}
 		if frame[0] == 0 {
@@ -52,53 +51,51 @@ fn kept(reader: &mut BufReader<File>, id: &[&str]) -> io::Result<Option<Vec<u8>>
 		} else {
 			frame_size_v3(&frame)
 		};
-		offset += HEADER_LEN + size;
+		offset = offset.saturating_add(HEADER_LEN).saturating_add(size);
 		if offset > end {
 			return Ok(None);
 		}
 
-		if id.iter().any(|id| id.as_bytes() == &frame[..ID_LEN]) {
+		let wanted = id.iter().any(|name| name.as_bytes() == &frame[..ID_LEN]);
+		if let Some(data) = passed(reader, size, wanted)? {
 			frames.extend_from_slice(&frame);
-			let start = frames.len();
-			frames.resize(start + size, 0);
-			reader.read_exact(&mut frames[start..])?;
-		} else {
-			let Ok(skip) = i64::try_from(size) else {
-				return Ok(None);
-			};
-			reader.seek_relative(skip)?;
+			frames.extend_from_slice(&data);
 		}
 	}
 
-	Ok(rebuilt(version, &frames))
+	Ok(Some(rebuilt(version, &frames)))
 }
 
-fn filled(reader: &mut impl Read, buf: &mut [u8]) -> io::Result<bool> {
-	match reader.read_exact(buf) {
-		Ok(()) => Ok(true),
-		Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => Ok(false),
-		Err(e) => Err(e),
+fn passed(reader: &mut BufReader<File>, size: usize, wanted: bool) -> io::Result<Option<Vec<u8>>> {
+	if !wanted {
+		return i64::try_from(size)
+			.map_err(io::Error::other)
+			.and_then(|skip| reader.seek_relative(skip))
+			.map(|()| None);
 	}
+
+	let mut data = vec![0; size];
+	reader.read_exact(&mut data).map(|()| Some(data))
 }
 
-fn rebuilt(version: u8, frames: &[u8]) -> Option<Vec<u8>> {
-	if frames.len() >= SYNCHSAFE_LIMIT {
-		return None;
-	}
+fn filled(reader: &mut impl Read, buf: &mut [u8]) -> bool {
+	reader.read_exact(buf).is_ok()
+}
 
-	let mut tag = Vec::with_capacity(HEADER_LEN + frames.len());
+fn rebuilt(version: u8, frames: &[u8]) -> Vec<u8> {
+	let mut tag = Vec::with_capacity(HEADER_LEN.saturating_add(frames.len()));
 	tag.extend_from_slice(MAGIC);
 	tag.extend_from_slice(&[version, 0, 0]);
 	tag.extend_from_slice(&synchsafe_bytes(frames.len()));
 	tag.extend_from_slice(frames);
 
-	Some(tag)
+	tag
 }
 
 pub(super) fn synchsafe(bytes: &[u8]) -> usize {
-	bytes
-		.iter()
-		.fold(0, |size, byte| (size << 7) | usize::from(byte & 0x7f))
+	bytes.iter().fold(0_usize, |size, byte| {
+		(size << 7_u32) | usize::from(byte & 0x7f)
+	})
 }
 
 pub(super) fn synchsafe_bytes(size: usize) -> [u8; 4] {
@@ -108,5 +105,5 @@ pub(super) fn synchsafe_bytes(size: usize) -> [u8; 4] {
 fn frame_size_v3(frame: &[u8; HEADER_LEN]) -> usize {
 	frame[ID_LEN..8]
 		.iter()
-		.fold(0, |size, byte| (size << 8) | usize::from(*byte))
+		.fold(0_usize, |size, byte| (size << 8_u32) | usize::from(*byte))
 }

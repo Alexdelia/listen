@@ -1,5 +1,5 @@
-use crate::declaration::{Q, value};
+use crate::declaration::{Quality, value};
 
-pub(super) fn actual(quality: Q) -> f32 {
+pub(super) fn actual(quality: Quality) -> f32 {
 	f32::from(value::from_q(quality))
 }

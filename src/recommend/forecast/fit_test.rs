@@ -1,7 +1,7 @@
 use std::fs;
 
 use crate::{
-	declaration::{Entry, Q},
+	declaration::{Entry, Quality},
 	recommend::forecast::{
 		calibrate::Calibration,
 		fit::{calibrated, paired},
@@ -13,7 +13,7 @@ use crate::{
 const LIKED_SEED: u32 = 0;
 const NEAR_LIKED: u32 = 1;
 
-fn declared() -> [(u32, Q); 2] {
+fn declared() -> [(u32, Quality); 2] {
 	[(LIKED_SEED, 3), (NEAR_LIKED, 0)]
 }
 
@@ -29,8 +29,8 @@ fn entry() -> Vec<Entry> {
 	declared()
 		.iter()
 		.map(|&(recording, quality)| Entry {
-			s: mbid(recording),
-			q: quality,
+			source: mbid(recording),
+			quality,
 			playlist: Vec::new(),
 		})
 		.collect()

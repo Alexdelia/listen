@@ -1,6 +1,6 @@
 use miette::IntoDiagnostic as _;
 
-use crate::declaration::{Q, Source, value};
+use crate::declaration::{Quality, Source, value};
 
 use super::{
 	super::{pair::pair, preference::PREFERENCE},
@@ -11,19 +11,19 @@ use super::{
 #[derive(Clone, Copy, Default)]
 pub(in crate::recommend::forecast) struct Point {
 	pub mbid: Source,
-	pub quality: Q,
+	pub quality: Quality,
 	pub raw: f32,
 }
 
 struct Fetched {
 	mbid: String,
-	quality: Q,
+	quality: Quality,
 	raw: f32,
 }
 
 pub(in crate::recommend::forecast) fn rated(
 	db: &duckdb::Connection,
-	rating: &[(Source, Q)],
+	rating: &[(Source, Quality)],
 ) -> miette::Result<Vec<Point>> {
 	declare_rated(db, rating)
 		.map_or_else(Err, |()| fetched_list(db))
@@ -31,7 +31,7 @@ pub(in crate::recommend::forecast) fn rated(
 		.map(|fetched| fetched.iter().filter_map(point).collect())
 }
 
-fn declare_rated(db: &duckdb::Connection, rating: &[(Source, Q)]) -> duckdb::Result<()> {
+fn declare_rated(db: &duckdb::Connection, rating: &[(Source, Quality)]) -> duckdb::Result<()> {
 	db.execute_batch("create or replace temp table forecast_rated (mbid varchar, q utinyint);")
 		.map_or_else(Err, |()| db.appender("forecast_rated"))
 		.map_or_else(Err, |mut appender| {

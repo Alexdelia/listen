@@ -1,21 +1,19 @@
-use super::{Q, Q_MAX};
-
-pub(crate) type Value = u8;
-
-const VALUE: [Value; Q_MAX as usize + 1] = [
-	5,   // 0.25
-	50,  // 2.5
-	70,  // 3.5
-	90,  // 4.5
-	100, // 5
-];
+use super::Quality;
 
 pub(crate) const NEUTRAL: Value = 50;
 
-pub(crate) const fn from_q(q: Q) -> Value {
-	VALUE[q as usize]
+pub(crate) type Value = u8;
+
+pub(crate) const fn from_q(quality: Quality) -> Value {
+	match quality {
+		0 => 5,
+		1 => 50,
+		2 => 70,
+		3 => 90,
+		_ => 100,
+	}
 }
 
-pub(crate) fn weight(q: Q) -> f32 {
-	(f32::from(from_q(q)) - f32::from(NEUTRAL)) / f32::from(NEUTRAL)
+pub(crate) fn weight(quality: Quality) -> f32 {
+	(f32::from(from_q(quality)) - f32::from(NEUTRAL)) / f32::from(NEUTRAL)
 }

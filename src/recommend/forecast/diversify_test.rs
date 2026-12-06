@@ -1,7 +1,7 @@
 use std::fs;
 
 use crate::{
-	declaration::{Q, Source},
+	declaration::{Quality, Source},
 	recommend::{
 		feed::Feed as _,
 		forecast::{
@@ -17,7 +17,7 @@ use crate::{
 
 struct Served {
 	expected: f32,
-	near: Vec<(Source, Q)>,
+	near: Vec<(Source, Quality)>,
 	position: usize,
 	raw: f32,
 	redundancy: f32,

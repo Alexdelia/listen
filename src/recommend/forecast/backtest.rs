@@ -3,7 +3,7 @@ use std::io::{self, Write};
 use console::style;
 use miette::IntoDiagnostic as _;
 
-use crate::declaration::Q;
+use crate::declaration::Quality;
 
 use super::{
 	band::{Band, band},
@@ -12,7 +12,7 @@ use super::{
 };
 
 pub(super) fn print(
-	point: &[(Q, f32)],
+	point: &[(Quality, f32)],
 	calibration: Calibration,
 	out: &mut dyn Write,
 ) -> miette::Result<()> {
@@ -26,7 +26,11 @@ pub(super) fn print(
 		.into_diagnostic()
 }
 
-fn heading(point: &[(Q, f32)], calibration: Calibration, out: &mut dyn Write) -> io::Result<()> {
+fn heading(
+	point: &[(Quality, f32)],
+	calibration: Calibration,
+	out: &mut dyn Write,
+) -> io::Result<()> {
 	writeln!(
 		out,
 		"{} {}  {} {:.2}  {calibration}",

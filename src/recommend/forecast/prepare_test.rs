@@ -1,5 +1,5 @@
 use crate::{
-	declaration::{Entry, Q},
+	declaration::{Entry, Quality},
 	recommend::forecast::{
 		prepare::prepare,
 		test_support::{LOVED, db, fans, mbid},
@@ -9,10 +9,10 @@ use crate::{
 const LIKED_SEED: u32 = 0;
 const NEAR_LIKED: u32 = 1;
 
-fn entry(recording: u32, quality: Q) -> Entry {
+fn entry(recording: u32, quality: Quality) -> Entry {
 	Entry {
-		s: mbid(recording),
-		q: quality,
+		source: mbid(recording),
+		quality,
 		playlist: Vec::new(),
 	}
 }

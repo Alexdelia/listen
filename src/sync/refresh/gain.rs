@@ -16,7 +16,7 @@ pub(in crate::sync) fn run(
 ) -> miette::Result<()> {
 	let existing = list
 		.iter()
-		.map(|entry| path_in(walk.recording_dir, entry.s))
+		.map(|entry| path_in(walk.recording_dir, entry.source))
 		.filter(|path| path.exists())
 		.collect::<Vec<_>>();
 

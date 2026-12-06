@@ -126,4 +126,48 @@ mod cli {
 		);
 		assert!(!cache.exists());
 	}
+
+	#[test]
+	fn sync_stops_at_a_malformed_dotenv_before_the_cache() {
+		let scratch = Scratch::new("malformed_dotenv");
+		let cache = scratch.0.join("cache");
+		fs::write(scratch.0.join(".env"), "NOT A VARIABLE\n").unwrap();
+
+		let output = System
+			.output(
+				&call(&scratch, &[])
+					.env("HOME", &scratch.0)
+					.env("XDG_CACHE_HOME", &cache),
+			)
+			.unwrap();
+
+		assert!(!output.status.success());
+		assert_eq!(String::from_utf8(output.stdout).unwrap(), "");
+		assert!(String::from_utf8(output.stderr).unwrap().contains(".env: "),);
+		assert!(!cache.exists());
+	}
+
+	#[test]
+	fn refreshing_metadata_stops_without_rsgain_before_the_declaration() {
+		let scratch = Scratch::new("refresh_metadata");
+		let cache = scratch.0.join("cache");
+
+		let output = System
+			.output(
+				&call(&scratch, &["--refresh-metadata"])
+					.env("HOME", &scratch.0)
+					.env("XDG_CACHE_HOME", &cache)
+					.env("PATH", ""),
+			)
+			.unwrap();
+
+		assert!(!output.status.success());
+		assert_eq!(String::from_utf8(output.stdout).unwrap(), "");
+		assert!(
+			String::from_utf8(output.stderr)
+				.unwrap()
+				.contains("cannot run rsgain"),
+		);
+		assert!(!cache.exists());
+	}
 }

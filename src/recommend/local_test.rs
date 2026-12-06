@@ -29,7 +29,7 @@ fn a_standing_index_is_opened_with_the_declaration_it_serves() {
 	.unwrap();
 
 	assert_eq!(local.entry.len(), 1);
-	assert_eq!(local.entry[0].s.to_string(), FIRST);
+	assert_eq!(local.entry[0].source.to_string(), FIRST);
 	assert_eq!(local.index.meta.built, "2026-08-15");
 	assert_eq!(heard.err.text(), "");
 }

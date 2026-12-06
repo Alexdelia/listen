@@ -1,5 +1,5 @@
 use crate::{
-	declaration::Q,
+	declaration::Quality,
 	recommend::forecast::{
 		pick::picked,
 		predict::{self, Scored},
@@ -11,7 +11,7 @@ const LIKED_SEED: u32 = 0;
 const AVOIDED_SEED: u32 = 1;
 const CANDIDATE: u32 = 2;
 
-fn declared() -> [(u32, Q); 2] {
+fn declared() -> [(u32, Quality); 2] {
 	[(LIKED_SEED, 3), (AVOIDED_SEED, 0)]
 }
 

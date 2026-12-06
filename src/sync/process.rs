@@ -3,7 +3,7 @@ use std::{collections::HashMap, path::PathBuf, sync::Arc, thread};
 use async_std::{channel::Sender, task::block_on};
 
 use crate::{
-	declaration::{Q, Source},
+	declaration::{Quality, Source},
 	music_brainz,
 };
 
@@ -18,7 +18,7 @@ use super::{
 struct Added {
 	add: Vec<Source>,
 	named: HashMap<String, SyncEntry>,
-	quality: HashMap<Q, SyncEntry>,
+	quality: HashMap<Quality, SyncEntry>,
 	ungained: Option<Vec<PathBuf>>,
 }
 

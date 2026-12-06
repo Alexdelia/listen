@@ -2,13 +2,17 @@ use std::{fs, path::Path};
 
 use miette::{IntoDiagnostic as _, WrapErr as _, miette};
 
-use crate::declaration::Q;
+use crate::declaration::Quality;
 
 use super::unknown::UNKNOWN;
 
 const LIST_CLOSE: char = ']';
 
-pub(in crate::r#match) fn entry(path: &Path, mbid: &str, quality: Option<Q>) -> miette::Result<()> {
+pub(in crate::r#match) fn entry(
+	path: &Path,
+	mbid: &str,
+	quality: Option<Quality>,
+) -> miette::Result<()> {
 	let content = fs::read_to_string(path)
 		.into_diagnostic()
 		.wrap_err_with(|| format!("cannot read {}", path.display()))?;

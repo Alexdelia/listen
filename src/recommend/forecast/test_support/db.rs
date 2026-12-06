@@ -1,7 +1,7 @@
 use std::collections::BTreeSet;
 
 use crate::{
-	declaration::Q,
+	declaration::Quality,
 	recommend::{
 		forecast::{predict, preference},
 		known_artist,
@@ -22,7 +22,7 @@ create table user_stat (user_id uinteger, center float, low float, high float, r
 
 pub(in crate::recommend::forecast) fn db(
 	listen: &[(u32, u32, u16)],
-	declared: &[(u32, Q)],
+	declared: &[(u32, Quality)],
 	shared_artist: &[(u32, u32)],
 ) -> duckdb::Connection {
 	let db = duckdb::Connection::open_in_memory().unwrap();
@@ -37,7 +37,7 @@ pub(in crate::recommend::forecast) fn db(
 	db
 }
 
-fn declare(db: &duckdb::Connection, declared: &[(u32, Q)]) {
+fn declare(db: &duckdb::Connection, declared: &[(u32, Quality)]) {
 	db.execute_batch("create or replace temp table declared (mbid varchar, q utinyint);")
 		.unwrap();
 	for &(recording, quality) in declared {
@@ -54,7 +54,7 @@ fn declare(db: &duckdb::Connection, declared: &[(u32, Q)]) {
 
 fn index_sql(
 	listen: &[(u32, u32, u16)],
-	declared: &[(u32, Q)],
+	declared: &[(u32, Quality)],
 	shared_artist: &[(u32, u32)],
 ) -> String {
 	let recording_set: BTreeSet<u32> = listen

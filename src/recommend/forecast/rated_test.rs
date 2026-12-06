@@ -1,14 +1,14 @@
 use std::fs;
 
 use crate::{
-	declaration::{Entry, Q, Source},
+	declaration::{Entry, Quality, Source},
 	recommend::forecast::{rated::of, test_support::Scratch},
 };
 
-fn entry(byte: u8, quality: Q) -> Entry {
+fn entry(byte: u8, quality: Quality) -> Entry {
 	Entry {
-		s: Source::from_bytes([byte; 16]),
-		q: quality,
+		source: Source::from_bytes([byte; 16]),
+		quality,
 		playlist: Vec::new(),
 	}
 }

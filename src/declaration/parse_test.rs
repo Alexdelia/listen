@@ -1,13 +1,13 @@
-use std::{fs, path::PathBuf};
+use std::{env, fs, path::PathBuf};
 
-use crate::declaration::parse::{Malformed, parse};
+use crate::declaration::parse::parse;
 
 const FIRST: &str = "6678f68f-0e56-4105-a83c-50dc0361b73f";
 const SECOND: &str = "d3b47582-8395-4b55-b428-b64eca7761d0";
 
 fn written(name: &str, content: &str) -> PathBuf {
-	let path = std::env::temp_dir().join(format!("declarative_listen_parse_{name}.ron"));
-	let _ = fs::write(&path, content);
+	let path = env::temp_dir().join(format!("declarative_listen_parse_{name}.ron"));
+	fs::write(&path, content).unwrap();
 
 	path
 }
@@ -15,23 +15,23 @@ fn written(name: &str, content: &str) -> PathBuf {
 fn refused(name: &str, content: &str) -> Option<miette::Report> {
 	let path = written(name, content);
 	let refused = parse(&path).err();
-	let _ = fs::remove_file(&path);
+	drop(fs::remove_file(&path));
 
 	refused
 }
 
 fn labelled(refused: Option<&miette::Report>) -> Option<usize> {
 	refused
-		.and_then(|e| e.downcast_ref::<Malformed>())
-		.map(|malformed| malformed.at.offset())
+		.and_then(|report| report.labels())
+		.and_then(|mut label_list| label_list.next())
+		.map(|label| label.offset())
 }
 
 #[test]
 fn a_malformed_entry_is_labelled_where_ron_stopped() {
 	let content = format!("[\n\t(s: \"{FIRST}\", q: 2, playlist: [] @),\n]\n");
-	let said = refused("malformed", &content)
-		.map(|e| format!("{e:?}"))
-		.unwrap_or_default();
+	let said =
+		refused("malformed", &content).map_or_else(String::new, |report| format!("{report:?}"));
 
 	assert!(
 		said.contains("declarative_listen_parse_malformed.ron"),
@@ -58,8 +58,7 @@ fn a_duplicate_is_labelled_on_its_second_declaration() {
 	let refused = refused("duplicate", &content);
 	let said = refused
 		.as_ref()
-		.map(|e| format!("{e:?}"))
-		.unwrap_or_default();
+		.map_or_else(String::new, |report| format!("{report:?}"));
 
 	assert!(said.contains("duplicate source"), "{said}");
 	assert_eq!(labelled(refused.as_ref()), content.rfind(FIRST));

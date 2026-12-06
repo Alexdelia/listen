@@ -2,7 +2,7 @@ use std::fmt::{self, Display};
 
 use serde::Serialize;
 
-use crate::declaration::Q;
+use crate::declaration::Quality;
 
 use super::{super::count::real, actual::actual};
 
@@ -35,7 +35,7 @@ impl Calibration {
 		}
 	}
 
-	pub(super) fn fit(point: &[(Q, f32)]) -> Self {
+	pub(super) fn fit(point: &[(Quality, f32)]) -> Self {
 		let rated = point.len();
 		if rated < MIN_RATED {
 			return Self::Uncalibrated { rated };

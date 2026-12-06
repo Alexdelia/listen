@@ -1,7 +1,7 @@
 use std::{io, path::Path};
 
 use console::style;
-use id3::{Error, ErrorKind, Tag, TagLike};
+use id3::{Error, ErrorKind, Tag, TagLike as _};
 use miette::miette;
 
 use crate::declaration::Source;
@@ -16,21 +16,21 @@ pub(crate) const TITLE: &str = "TIT2";
 pub(crate) const TITLE_SORT: &str = "TSOT";
 pub(crate) const ARTIST_SORT: &str = "TSOP";
 
-pub(crate) type Sort = (bool, String, bool, String);
-
 const SORT_FRAME: [&str; 4] = [ARTIST, TITLE, ARTIST_SORT, TITLE_SORT];
+
+pub(crate) type Sort = (bool, String, bool, String);
 
 pub(crate) fn sort_in(dir: &Path, source: Source) -> miette::Result<Sort> {
 	let path = recording::path_in(dir, source);
 
 	match sparse::read(&path, &SORT_FRAME) {
 		Ok(tag) => Ok(of(&tag)),
-		Err(e) if nameless(&e) => Ok(unnamed()),
-		Err(e) => {
-			let path = path.to_string_lossy();
+		Err(error) if nameless(&error) => Ok(unnamed()),
+		Err(error) => {
+			let shown = path.to_string_lossy();
 			Err(miette!(
-				help = format!("delete {path} and let the next run download it again"),
-				"failed to read the tag of {path}\n{e}"
+				help = format!("delete {shown} and let the next run download it again"),
+				"failed to read the tag of {shown}\n{error}"
 			))
 		}
 	}
@@ -43,7 +43,7 @@ pub(crate) fn artist(tag: &Tag) -> String {
 pub(crate) fn title_artist_in(dir: &Path, source: Source) -> Option<(String, String)> {
 	let tag = sparse::read(&recording::path_in(dir, source), &[TITLE, ARTIST]).ok()?;
 
-	let title = tag.title().unwrap_or_default().trim().to_string();
+	let title = tag.title().unwrap_or_default().trim().to_owned();
 	let artist = artist(&tag);
 
 	if title.is_empty() && artist.is_empty() {
@@ -51,10 +51,6 @@ pub(crate) fn title_artist_in(dir: &Path, source: Source) -> Option<(String, Str
 	}
 
 	Some((title, artist))
-}
-
-pub(crate) fn label(source: Source) -> String {
-	label_in(Path::new(recording::DIR), source)
 }
 
 pub(crate) fn label_in(dir: &Path, source: Source) -> String {
@@ -72,14 +68,14 @@ pub(crate) fn join(title: &str, artist: &str) -> String {
 }
 
 pub(super) fn separated(title: &str, artist: &str, separator: &str) -> String {
-	let title = title.trim();
-	let artist = artist.trim();
+	let trimmed_title = title.trim();
+	let trimmed_artist = artist.trim();
 
-	match (title.is_empty(), artist.is_empty()) {
+	match (trimmed_title.is_empty(), trimmed_artist.is_empty()) {
 		(true, true) => String::new(),
-		(false, true) => title.to_string(),
-		(true, false) => artist.to_string(),
-		(false, false) => format!("{title}{separator}{artist}"),
+		(false, true) => trimmed_title.to_owned(),
+		(true, false) => trimmed_artist.to_owned(),
+		(false, false) => format!("{trimmed_title}{separator}{trimmed_artist}"),
 	}
 }
 
@@ -87,12 +83,9 @@ pub(crate) fn unnamed() -> Sort {
 	of(&Tag::default())
 }
 
-pub(super) fn nameless(e: &Error) -> bool {
-	match &e.kind {
-		ErrorKind::NoTag => true,
-		ErrorKind::Io(e) => e.kind() == io::ErrorKind::NotFound,
-		_ => false,
-	}
+pub(super) fn nameless(error: &Error) -> bool {
+	matches!(error.kind, ErrorKind::NoTag)
+		|| matches!(&error.kind, ErrorKind::Io(io_error) if io_error.kind() == io::ErrorKind::NotFound)
 }
 
 pub(super) fn of(tag: &Tag) -> Sort {
@@ -102,7 +95,7 @@ pub(super) fn of(tag: &Tag) -> Sort {
 	(artist.is_empty(), artist, title.is_empty(), title)
 }
 
-fn values<'a>(tag: &'a Tag, id: &str) -> Option<Vec<&'a str>> {
+fn values<'tag>(tag: &'tag Tag, id: &str) -> Option<Vec<&'tag str>> {
 	let values = tag
 		.get(id)
 		.and_then(|frame| frame.content().text_values())?
@@ -117,7 +110,7 @@ fn joined(values: Option<Vec<&str>>) -> String {
 	values.unwrap_or_default().join(ARTIST_SEPARATOR)
 }
 
-fn text<'a>(tag: &'a Tag, id: &str) -> Option<&'a str> {
+fn text<'tag>(tag: &'tag Tag, id: &str) -> Option<&'tag str> {
 	tag.get(id)
 		.and_then(|frame| frame.content().text())
 		.filter(|text| !text.trim().is_empty())

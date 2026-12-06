@@ -8,7 +8,7 @@ use async_std::channel::Sender;
 use miette::{IntoDiagnostic as _, WrapErr as _};
 
 use crate::{
-	declaration::{Q, Source},
+	declaration::{Quality, Source},
 	library::{
 		self,
 		playlist::{parse_content, path_in, q_path_in},
@@ -45,7 +45,7 @@ impl SortName<'_> {
 
 pub(super) async fn all(
 	dir: &LibraryDir<'_>,
-	quality: HashMap<Q, SyncEntry>,
+	quality: HashMap<Quality, SyncEntry>,
 	named: HashMap<String, SyncEntry>,
 	tx: Sender<Status>,
 ) {

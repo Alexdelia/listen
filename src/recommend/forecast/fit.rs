@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use crate::declaration::{Entry, Q};
+use crate::declaration::{Entry, Quality};
 
 use super::{calibrate::Calibration, log, predict, predict::Point, rated};
 
@@ -15,6 +15,6 @@ pub(super) fn calibrated(
 		.map(|point| (Calibration::fit(&paired(&point)), point))
 }
 
-pub(super) fn paired(point: &[Point]) -> Vec<(Q, f32)> {
+pub(super) fn paired(point: &[Point]) -> Vec<(Quality, f32)> {
 	point.iter().map(|each| (each.quality, each.raw)).collect()
 }

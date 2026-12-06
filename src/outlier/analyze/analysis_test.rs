@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use crate::{
-	declaration::{Entry, Q, Source},
+	declaration::{Entry, Quality, Source},
 	outlier::{
 		age::Age,
 		analyze::{
@@ -20,10 +20,10 @@ fn id(name: &str) -> Source {
 	Source::from_bytes(bytes)
 }
 
-fn entry(name: &str, quality: Q) -> Entry {
+fn entry(name: &str, quality: Quality) -> Entry {
 	Entry {
-		s: id(name),
-		q: quality,
+		source: id(name),
+		quality,
 		playlist: vec![],
 	}
 }

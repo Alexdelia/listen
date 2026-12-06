@@ -1,10 +1,13 @@
 use musicbrainz_rs::entity::alias::Alias;
 
-pub(crate) fn other_name<'a>(alias: Option<&'a [Alias]>, title: &str) -> Option<&'a str> {
+pub(crate) fn other_name<'alias>(
+	alias: Option<&'alias [Alias]>,
+	title: &str,
+) -> Option<&'alias str> {
 	alias
 		.into_iter()
 		.flatten()
-		.filter(|a| a.primary == Some(true))
-		.map(|a| a.name.trim())
+		.filter(|candidate| candidate.primary == Some(true))
+		.map(|candidate| candidate.name.trim())
 		.find(|name| *name != title.trim())
 }

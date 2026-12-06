@@ -1,13 +1,15 @@
 use std::collections::BTreeMap;
 
-use crate::declaration::Q;
+use crate::declaration::Quality;
 
 pub(super) fn rate(listen: u32, days: u64) -> f64 {
 	f64::from(listen) / f64::from(u32::try_from(days.max(1)).unwrap_or(u32::MAX))
 }
 
-pub(super) fn median_per_q(observation: impl Iterator<Item = (Q, f64)>) -> BTreeMap<Q, f64> {
-	let mut per_q: BTreeMap<Q, Vec<f64>> = BTreeMap::new();
+pub(super) fn median_per_q(
+	observation: impl Iterator<Item = (Quality, f64)>,
+) -> BTreeMap<Quality, f64> {
+	let mut per_q: BTreeMap<Quality, Vec<f64>> = BTreeMap::new();
 
 	for (quality, rate) in observation {
 		per_q.entry(quality).or_default().push(rate);
@@ -19,7 +21,7 @@ pub(super) fn median_per_q(observation: impl Iterator<Item = (Q, f64)>) -> BTree
 		.collect()
 }
 
-pub(super) fn nearest_q(median: &BTreeMap<Q, f64>, rate: f64) -> Option<Q> {
+pub(super) fn nearest_q(median: &BTreeMap<Quality, f64>, rate: f64) -> Option<Quality> {
 	median
 		.iter()
 		.map(|(quality, middle)| (*quality, (rate - middle).abs()))

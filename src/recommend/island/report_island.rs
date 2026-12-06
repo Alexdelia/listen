@@ -2,7 +2,7 @@ use std::path::Path;
 
 use serde::Serialize;
 
-use crate::declaration::Q;
+use crate::declaration::Quality;
 
 use super::{
 	super::labelled::Labelled, cohort, cohort_summary::Cohort, partition, rank, score::Candidate,
@@ -24,7 +24,7 @@ pub(super) struct Island {
 pub(super) struct Seed {
 	pub listener: usize,
 	#[serde(rename = "q")]
-	pub quality: Q,
+	pub quality: Quality,
 	#[serde(flatten)]
 	pub recording: Labelled,
 }

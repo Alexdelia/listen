@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use miette::IntoDiagnostic as _;
 
 use crate::{
-	declaration::{Entry, Q, Source, value},
+	declaration::{Entry, Quality, Source, value},
 	recommend::count::real,
 };
 
@@ -20,7 +20,7 @@ pub(super) struct Listener {
 pub(super) struct Seed {
 	pub listener: Vec<Listener>,
 	pub mbid: Source,
-	pub quality: Q,
+	pub quality: Quality,
 }
 
 pub(super) struct Library {
@@ -92,17 +92,17 @@ pub(super) fn library(entry: &[Entry], heard: &[Heard]) -> Library {
 	}
 
 	Library {
-		declared: entry.iter().map(|each| each.s).collect(),
+		declared: entry.iter().map(|each| each.source).collect(),
 		seed: entry
 			.iter()
 			.filter_map(|each| {
-				let mut listener = listen.remove(&each.s)?;
+				let mut listener = listen.remove(&each.source)?;
 				listener.sort_unstable_by_key(|one| one.user);
 
 				Some(Seed {
 					listener,
-					mbid: each.s,
-					quality: each.q,
+					mbid: each.source,
+					quality: each.quality,
 				})
 			})
 			.collect(),

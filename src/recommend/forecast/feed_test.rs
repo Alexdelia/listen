@@ -1,7 +1,7 @@
 use std::fs;
 
 use crate::{
-	declaration::Q,
+	declaration::Quality,
 	recommend::{
 		feed::{Fed, Report as FedReport},
 		forecast::{
@@ -18,7 +18,7 @@ const AVOIDED_SEED: u32 = 1;
 const NEAR_LIKED: u32 = 2;
 const NEAR_AVOIDED: u32 = 3;
 
-const DECLARED: [(u32, Q); 2] = [(LIKED_SEED, 3), (AVOIDED_SEED, 0)];
+const DECLARED: [(u32, Quality); 2] = [(LIKED_SEED, 3), (AVOIDED_SEED, 0)];
 
 fn listen() -> Vec<(u32, u32, u16)> {
 	[

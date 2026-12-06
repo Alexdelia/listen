@@ -20,8 +20,8 @@ fn listened(listen: &[(u32, u32)]) -> Index {
 fn declaration() -> Vec<Entry> {
 	vec![Entry {
 		playlist: Vec::new(),
-		q: 4,
-		s: source(LOVED),
+		quality: 4,
+		source: source(LOVED),
 	}]
 }
 
