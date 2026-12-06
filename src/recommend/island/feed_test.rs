@@ -6,7 +6,7 @@ use serde_json::Value;
 use crate::{
 	args::IslandArg,
 	recommend::{
-		feed::{Fed, Feed, Report},
+		feed::{Fed, Feed},
 		island::{
 			feed::feed,
 			test_support::{
@@ -42,11 +42,10 @@ fn requesting_the_seed() -> IslandArg {
 }
 
 fn split(fed: Fed) -> (Box<dyn Feed>, Value) {
-	let Report::Island(report) = fed.report else {
-		panic!("not an island report");
-	};
-
-	(fed.feed, serde_json::to_value(report).unwrap())
+	(
+		fed.feed,
+		serde_json::to_value(fed.report).unwrap()["island"].take(),
+	)
 }
 
 fn fed(local: &Local, island: &IslandArg) -> (Box<dyn Feed>, Value) {

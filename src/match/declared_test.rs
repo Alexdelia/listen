@@ -1,10 +1,14 @@
 use crate::r#match::declared::q_in;
 
-const DECLARATION: &str = r#"[
+const DECLARATION: &str = concat!(
+	r#"[
 	(s: "6678f68f-0e56-4105-a83c-50dc0361b73f", q: 2, playlist: ["charged"]),
-	// (s: "43f9ffb6-05b6-4b66-b298-c3dc90e91eac", q: 1, playlist: []),
+	"#,
+	"//",
+	r#" (s: "43f9ffb6-05b6-4b66-b298-c3dc90e91eac", q: 1, playlist: []),
 	(s: "d3b47582-8395-4b55-b428-b64eca7761d0", q: ?, playlist: []),
-]"#;
+]"#,
+);
 
 #[test]
 fn a_declared_mbid_reads_back_its_q() {

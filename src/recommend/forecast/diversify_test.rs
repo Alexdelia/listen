@@ -1,7 +1,9 @@
 use std::fs;
 
+use serde_json::{Value, json};
+
 use crate::{
-	declaration::{Quality, Source},
+	declaration::Source,
 	recommend::{
 		feed::Feed as _,
 		forecast::{
@@ -10,20 +12,10 @@ use crate::{
 			test_support::{SHOWN_AT, Scratch, clock, pick},
 		},
 		log::Log,
-		recommendation::{Origin, Recommendation},
+		recommendation::Recommendation,
 		skip::Skip,
 	},
 };
-
-struct Served {
-	expected: f32,
-	near: Vec<(Source, Quality)>,
-	position: usize,
-	raw: f32,
-	redundancy: f32,
-	support: u32,
-	worth: f32,
-}
 
 fn drain(stream: &mut Stream, skip: &Skip) -> Vec<u8> {
 	let mut served = Vec::new();
@@ -33,32 +25,8 @@ fn drain(stream: &mut Stream, skip: &Skip) -> Vec<u8> {
 	served
 }
 
-fn served(recommendation: Recommendation) -> Served {
-	let Origin::Forecast {
-		expected,
-		near,
-		position,
-		raw,
-		redundancy,
-		support,
-		worth,
-	} = recommendation.origin
-	else {
-		panic!("not a forecast origin");
-	};
-
-	Served {
-		expected,
-		near: near
-			.iter()
-			.map(|each| (each.recording.mbid(), each.quality))
-			.collect(),
-		position,
-		raw,
-		redundancy,
-		support,
-		worth,
-	}
+fn served(recommendation: Recommendation) -> Value {
+	serde_json::to_value(recommendation.origin).unwrap()["forecast"].take()
 }
 
 #[test]
@@ -171,11 +139,17 @@ fn a_pick_carries_the_redundancy_it_was_chosen_with() {
 
 	let last = chosen.last().unwrap();
 
-	assert!((last.redundancy - 1.0).abs() < 1e-4, "{}", last.redundancy);
-	assert!((last.worth - 55.0).abs() < 1e-3, "{}", last.worth);
+	let redundancy = last["redundancy"].as_f64().unwrap();
+	let worth = last["worth"].as_f64().unwrap();
+
+	assert!((redundancy - 1.0).abs() < 1e-4_f64, "{redundancy}");
+	assert!((worth - 55.0).abs() < 1e-3_f64, "{worth}");
 	assert_eq!(
-		chosen.iter().map(|one| one.position).collect::<Vec<_>>(),
-		vec![0, 1, 2]
+		chosen
+			.iter()
+			.map(|one| one["position"].clone())
+			.collect::<Vec<_>>(),
+		vec![json!(0_u64), json!(1_u64), json!(2_u64)]
 	);
 }
 
@@ -196,8 +170,11 @@ fn a_pick_carries_what_it_was_scored_with_and_what_it_is_near() {
 
 	let only = served(stream.next(&Skip::default()).unwrap().unwrap());
 
-	assert_eq!(only.near, vec![(Source::from_bytes([9; 16]), 3)]);
-	assert!((only.expected - 80.0).abs() < 1e-4);
-	assert!((only.raw - 80.0).abs() < 1e-4);
-	assert_eq!(only.support, 5);
+	assert_eq!(
+		only["near"],
+		json!([{"q": 3_u8, "mbid": Source::from_bytes([9; 16]), "label": null}])
+	);
+	assert!((only["expected"].as_f64().unwrap() - 80.0).abs() < 1e-4_f64);
+	assert!((only["raw"].as_f64().unwrap() - 80.0).abs() < 1e-4_f64);
+	assert_eq!(only["support"], json!(5_u32));
 }

@@ -15,7 +15,7 @@
 }:
 let
   python = pkgs.python313.override {
-    packageOverrides = final: prev: {
+    packageOverrides = _final: prev: {
       torch-bin = prev.torch-bin.override { cudaPackages = pkgs.cudaPackages_13; };
     };
   };

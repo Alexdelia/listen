@@ -1,3 +1,5 @@
+use std::ops::Range;
+
 use listen_index::user_stat::stat;
 
 use crate::{
@@ -42,9 +44,9 @@ fn stat_of(db: &duckdb::Connection, library: &[(u32, u32)]) -> Stat {
 		[],
 		|row| {
 			Ok(Stat {
-				center: row.get(0)?,
-				high: row.get(2)?,
-				low: row.get(1)?,
+				center: row.get(0).unwrap(),
+				high: row.get(2).unwrap(),
+				low: row.get(1).unwrap(),
 			})
 		},
 	)
@@ -62,6 +64,23 @@ fn value(db: &duckdb::Connection, plays: u32, stat: &Stat) -> f32 {
 		[],
 		|row| row.get(0),
 	)
+	.unwrap()
+}
+
+fn value_list(db: &duckdb::Connection, plays: Range<u32>, stat: &Stat) -> Vec<f32> {
+	db.prepare(&format!(
+		"select {VALUE}(plays, {center}, {low}, {high})::float \
+			from range({start}, {end}) as t(plays) order by plays",
+		center = stat.center,
+		low = stat.low,
+		high = stat.high,
+		start = plays.start,
+		end = plays.end,
+	))
+	.unwrap()
+	.query_map([], |row| row.get(0))
+	.unwrap()
+	.collect::<Result<_, _>>()
 	.unwrap()
 }
 
@@ -205,9 +224,10 @@ fn every_repeat_reads_warmer_than_the_one_before() {
 		stat_of(&db, &[(1, 900), (50, 10)]),
 		stat_of(&db, &[(1, 300), (3, 80), (8, 30), (25, 5)]),
 	] {
-		for plays in 1..40 {
-			let (before, after) = (value(&db, plays, &stat), value(&db, plays + 1, &stat));
+		let read = value_list(&db, 1..41, &stat);
+		assert_eq!(read.len(), 40);
 
+		for (plays, (before, after)) in (1_u32..).zip(read.iter().zip(read.iter().skip(1))) {
 			assert!(after >= before, "{plays} play reads {before}, then {after}");
 		}
 	}

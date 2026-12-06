@@ -64,10 +64,11 @@ fn every_date_form_http_allows_is_read_as_a_wait() {
 	let at = in_a_while(&clock, TimeDelta::seconds(90));
 
 	for format in [FIXDATE, RFC_850, ASCTIME] {
-		let read = date(&at.format(format).to_string(), &clock)
-			.unwrap_or_else(|| panic!("{format} names the wait until it"));
-
-		assert_eq!(read, Duration::from_millis(89_500));
+		assert_eq!(
+			date(&at.format(format).to_string(), &clock),
+			Some(Duration::from_millis(89_500)),
+			"{format} names the wait until it"
+		);
 	}
 }
 

@@ -31,15 +31,19 @@ fn the_report_is_the_matched_count_the_medians_the_outliers_then_the_undeclared_
 	.unwrap();
 
 	let shown = strip_ansi_codes(&String::from_utf8(out).unwrap()).into_owned();
-	let position = |part: &str| {
-		shown
-			.find(part)
-			.unwrap_or_else(|| panic!("{part} in {shown}"))
-	};
-	assert!(position("matched 3/5") < position("median listen/day"));
-	assert!(position("median listen/day") < position("1 outlier"));
-	assert!(position("1 outlier") < position("4->2   3/10"));
-	assert!(position("4->2   3/10") < position("1 listen not in file"));
+	let position = [
+		"matched 3/5",
+		"median listen/day",
+		"1 outlier",
+		"4->2   3/10",
+		"1 listen not in file",
+	]
+	.map(|part| shown.find(part));
+	assert!(
+		position.iter().all(Option::is_some)
+			&& position.is_sorted_by(|before, after| before < after),
+		"{position:?} in {shown}"
+	);
 	assert!(
 		shown.contains("Fairy Dance - UNDEAD CORPORATION\n\n1 listen"),
 		"{shown}"

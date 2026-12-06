@@ -36,11 +36,8 @@ fn text(err: Vec<u8>) -> String {
 	String::from_utf8(err).expect("the writer holds text")
 }
 
-fn kept_refresh(root: &Path) -> Option<String> {
-	match stored(root) {
-		Ok(Kept::Refresh(refresh)) => Some(refresh),
-		_ => None,
-	}
+fn keeps_refresh(root: &Path, expected: &str) -> bool {
+	matches!(stored(root), Ok(Kept::Refresh(refresh)) if refresh == expected)
 }
 
 #[test]
@@ -103,7 +100,7 @@ fn a_stored_refresh_token_is_exchanged_then_the_new_token_is_stored_and_held() {
 
 	assert_eq!(first.as_deref(), Some("A"));
 	assert_eq!(second.as_deref(), Some("A"));
-	assert_eq!(kept_refresh(scratch.path()).as_deref(), Some("R"));
+	assert!(keeps_refresh(scratch.path(), "R"));
 	assert_eq!(local.server.path_list().len(), 1);
 	assert_eq!(err, Vec::<u8>::new());
 }
@@ -206,7 +203,7 @@ fn a_login_made_through_the_browser_is_stored_and_held() {
 	.expect("the login is made");
 
 	assert_eq!(access.as_deref(), Some("A"));
-	assert_eq!(kept_refresh(scratch.path()).as_deref(), Some("R"));
+	assert!(keeps_refresh(scratch.path(), "R"));
 	assert_ne!(out, Vec::<u8>::new());
 }
 

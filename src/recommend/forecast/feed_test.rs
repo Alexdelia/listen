@@ -31,11 +31,7 @@ fn listen() -> Vec<(u32, u32, u16)> {
 }
 
 fn passing(report: FedReport) -> usize {
-	let FedReport::Forecast(forecast) = report else {
-		panic!("not a forecast report");
-	};
-
-	serde_json::to_value(forecast).unwrap()["passing"]
+	serde_json::to_value(report).unwrap()["forecast"]["passing"]
 		.as_u64()
 		.and_then(|passing| usize::try_from(passing).ok())
 		.unwrap()

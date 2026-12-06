@@ -123,13 +123,13 @@ fn an_exchange_that_cannot_reach_musicbrainz_fails_under_its_own_failure() {
 fn a_stored_refresh_token_is_exchanged_for_a_new_token() {
 	let local = answering(200, GRANTED);
 
-	let Refresh::Token(token) =
-		refresh(&local.remote(), &client(), "old").expect("a refresh is answered")
-	else {
-		panic!("the refresh is granted");
-	};
-
-	assert_eq!(token.access, "A");
+	assert!(
+		matches!(
+			refresh(&local.remote(), &client(), "old"),
+			Ok(Refresh::Token(token)) if token.access == "A"
+		),
+		"the refresh of old is granted the access token A"
+	);
 	assert_eq!(
 		local.server.body_list(),
 		["grant_type=refresh_token&refresh_token=old&client_id=id&client_secret=secret"]

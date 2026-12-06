@@ -47,8 +47,11 @@ fn sync_stops_on_its_first_read() {
 	let error = start(args_of(&[MISSING]), &mut world).unwrap_err();
 
 	let message = error.to_string();
+	let first_read = [String::from(".env: "), format!("cannot read {MISSING}")];
 	assert!(
-		message.starts_with(".env: ") || message == format!("cannot read {MISSING}"),
+		first_read
+			.iter()
+			.any(|start| message.starts_with(start.as_str())),
 		"{message}"
 	);
 }

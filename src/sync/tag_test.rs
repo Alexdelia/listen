@@ -1,7 +1,4 @@
-use std::{
-	fs,
-	path::{Path, PathBuf},
-};
+use std::{fs, path::PathBuf};
 
 use id3::{Tag, TagLike as _, Version, frame::ExtendedText};
 use musicbrainz_rs::entity::recording::Recording;
@@ -289,10 +286,13 @@ fn a_kanji_title_without_any_alias_is_left_unsorted() {
 
 #[test]
 fn a_tag_that_cannot_be_written_is_an_error() {
-	let path = Path::new("/nonexistent/declarative_listen/recording/song.mp3");
+	let scratch = Scratch::new("tag_unwritable");
+	let not_a_directory = scratch.path().join("recording");
+	fs::write(&not_a_directory, []).unwrap();
+	let path = not_a_directory.join("song.mp3");
 
 	assert_eq!(
-		write(path, &recording("Secret base", &[], ""))
+		write(&path, &recording("Secret base", &[], ""))
 			.unwrap_err()
 			.to_string(),
 		format!("failed to write metadata to {}", path.display())

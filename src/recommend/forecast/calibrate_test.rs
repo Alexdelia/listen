@@ -17,18 +17,18 @@ fn on_line(count: usize, slope: f32, intercept: f32) -> Vec<(Quality, f32)> {
 
 #[test]
 fn rated_picks_on_a_line_give_that_line_back() {
-	let Calibration::Fitted {
-		intercept,
-		slope,
-		rated,
-	} = Calibration::fit(&on_line(MIN_RATED, 2.0, -60.0))
-	else {
-		panic!("not fitted");
-	};
+	let fit = Calibration::fit(&on_line(MIN_RATED, 2.0, -60.0));
 
-	assert!((slope - 2.0).abs() < 1e-3, "{slope}");
-	assert!((intercept + 60.0).abs() < 1e-2, "{intercept}");
-	assert_eq!(rated, MIN_RATED);
+	assert!(
+		matches!(
+			fit,
+			Calibration::Fitted { intercept, slope, rated }
+				if (slope - 2.0).abs() < 1e-3
+					&& (intercept + 60.0).abs() < 1e-2
+					&& rated == MIN_RATED
+		),
+		"{fit:?}"
+	);
 }
 
 #[test]

@@ -1,7 +1,6 @@
 use std::fmt;
 
-use ron::{Serializer, error::SpannedError};
-use serde::Serialize as _;
+use ron::{error::SpannedError, ser::to_writer};
 
 use crate::declaration::{Entry, Q_MAX};
 
@@ -53,7 +52,7 @@ fn an_entry_writes_its_keys_in_the_declared_order() {
 }
 
 fn written_within(left: usize, entry: &Entry) -> ron::Result<()> {
-	entry.serialize(&mut Serializer::new(Budget { left }, None)?)
+	to_writer(Budget { left }, entry)
 }
 
 #[test]

@@ -23,13 +23,13 @@ struct HangUp(Option<File>);
 
 impl io::Write for HangUp {
 	fn flush(&mut self) -> io::Result<()> {
+		drop(self.0.take());
+
 		Ok(())
 	}
 
 	fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
-		drop(self.0.take());
-
-		Ok(buf.len())
+		self.flush().map(|()| buf.len())
 	}
 }
 

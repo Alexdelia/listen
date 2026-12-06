@@ -6,7 +6,7 @@ use crate::{
 		age::Age,
 		analyze::{
 			Record,
-			analysis::{MIN_DAY, analyze},
+			analysis::{Analysis, MIN_DAY, analyze},
 		},
 		fetch::{Listen, ListenCount},
 		gap::{Covered, Window},
@@ -106,11 +106,7 @@ fn the_outliers_furthest_from_their_declaration_come_first_then_the_most_listene
 	let analysis = analyze(&list, &count, &age, &Meta::new(), &covered(0));
 
 	assert_eq!(
-		analysis
-			.outlier
-			.iter()
-			.map(|each| each.mbid)
-			.collect::<Vec<_>>(),
+		outlier_mbid(&analysis),
 		[id("low-outlier"), id("high-outlier"), id("mid-outlier")]
 	);
 }
@@ -151,13 +147,8 @@ fn listen_matched_across_mbid() {
 
 	let analysis = analyze(&list, &count, &age, &meta, &covered(0));
 
-	assert!(
-		analysis
-			.undeclared
-			.iter()
-			.all(|each| each.mbid != id("scrobbled"))
-	);
-	assert!(analysis.outlier.iter().all(|each| each.mbid != id("hole")));
+	assert!(!undeclared_mbid(&analysis).contains(&id("scrobbled")));
+	assert!(!outlier_mbid(&analysis).contains(&id("hole")));
 }
 
 #[test]
@@ -222,7 +213,7 @@ fn a_listen_matching_no_entry_stays_undeclared() {
 
 	let analysis = analyze(&list, &count, &age, &meta, &covered(0));
 
-	assert_eq!(analysis.undeclared.len(), 1);
+	assert_eq!(undeclared_mbid(&analysis), [id("elsewhere")]);
 	assert_eq!(analysis.matched, 0);
 }
 
@@ -260,12 +251,7 @@ fn an_entry_declared_after_what_the_count_covers_is_not_judged() {
 	let analysis = analyze(&list, &count, &age, &Meta::new(), &covered(42));
 
 	assert!(!analysis.median.contains_key(&4));
-	assert!(
-		analysis
-			.outlier
-			.iter()
-			.all(|each| each.mbid != id("declared-after"))
-	);
+	assert!(!outlier_mbid(&analysis).contains(&id("declared-after")));
 }
 
 #[test]
@@ -302,6 +288,14 @@ fn a_rate_is_over_the_days_the_count_saw_not_over_the_ones_no_dump_covered() {
 
 	assert_eq!(holed.median.get(&4), Some(&(60.0_f64 / 70.0_f64)));
 	assert_eq!(whole.median.get(&4), Some(&0.6_f64));
+}
+
+fn outlier_mbid(analysis: &Analysis) -> Vec<Source> {
+	analysis.outlier.iter().map(|each| each.mbid).collect()
+}
+
+fn undeclared_mbid(analysis: &Analysis) -> Vec<Source> {
+	analysis.undeclared.iter().map(|each| each.mbid).collect()
 }
 
 fn sample_age(mbid: &[&str]) -> Age {

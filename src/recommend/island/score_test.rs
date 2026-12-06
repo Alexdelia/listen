@@ -66,11 +66,12 @@ fn every_served(listen: &[(u32, u32)]) -> Vec<Candidate> {
 }
 
 fn score(candidate: &[Candidate], recording: u32) -> f32 {
-	candidate
+	let found = candidate
 		.iter()
-		.find(|each| each.mbid.to_string() == mbid(recording))
-		.unwrap_or_else(|| panic!("no candidate for recording {recording}"))
-		.score
+		.find(|each| each.mbid.to_string() == mbid(recording));
+	assert!(found.is_some(), "no candidate for recording {recording}");
+
+	found.unwrap().score
 }
 
 #[test]

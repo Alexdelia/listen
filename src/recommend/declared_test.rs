@@ -63,7 +63,7 @@ fn the_declared_table_holds_one_row_per_entry() {
 	let row: Vec<(String, u8)> = db
 		.prepare("select mbid, q from declared order by mbid")
 		.unwrap()
-		.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+		.query_map([], |row| Ok((row.get(0).unwrap(), row.get(1).unwrap())))
 		.unwrap()
 		.collect::<Result<_, _>>()
 		.unwrap();

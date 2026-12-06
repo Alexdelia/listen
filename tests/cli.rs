@@ -6,6 +6,7 @@ mod cli {
 		process::{self, Output},
 	};
 
+	use listen_agent::test_support::Server;
 	use listen_process::{Call, Run as _, Stream, System};
 
 	const BIN: &str = env!("CARGO_BIN_EXE_declarative_listen");
@@ -144,6 +145,57 @@ mod cli {
 		assert!(!output.status.success());
 		assert_eq!(String::from_utf8(output.stdout).unwrap(), "");
 		assert!(String::from_utf8(output.stderr).unwrap().contains(".env: "),);
+		assert!(!cache.exists());
+	}
+
+	#[test]
+	fn match_stops_on_its_fetch_through_a_proxy_refusing_the_tunnel() {
+		let scratch = Scratch::new("match");
+		let cache = scratch.0.join("cache");
+		let proxy = Server::answering(502, b"").unwrap();
+
+		let output = System
+			.output(
+				&call(&scratch, &["match", "6a04afe4-cf2f-4052-a1e5-b6eea14eaefd"])
+					.env("HOME", &scratch.0)
+					.env("XDG_CACHE_HOME", &cache)
+					.env("ALL_PROXY", proxy.origin())
+					.env("NO_PROXY", "")
+					.env("no_proxy", ""),
+			)
+			.unwrap();
+
+		assert!(!output.status.success());
+		assert_eq!(String::from_utf8(output.stdout).unwrap(), "");
+		assert!(
+			String::from_utf8(output.stderr)
+				.unwrap()
+				.contains("failed to fetch recording 6a04afe4-cf2f-4052-a1e5-b6eea14eaefd"),
+		);
+		assert!(!cache.exists());
+		assert_eq!(proxy.method_list(), ["CONNECT"]);
+	}
+
+	#[test]
+	fn recommend_refuses_a_backtest_off_the_forecast_source_before_anything_runs() {
+		let scratch = Scratch::new("recommend");
+		let cache = scratch.0.join("cache");
+
+		let output = System
+			.output(
+				&call(&scratch, &["recommend", "--backtest"])
+					.env("HOME", &scratch.0)
+					.env("XDG_CACHE_HOME", &cache),
+			)
+			.unwrap();
+
+		assert!(!output.status.success());
+		assert_eq!(String::from_utf8(output.stdout).unwrap(), "");
+		assert!(
+			String::from_utf8(output.stderr)
+				.unwrap()
+				.contains("--backtest needs source forecast, not all"),
+		);
 		assert!(!cache.exists());
 	}
 
