@@ -1,7 +1,6 @@
 use std::time::Duration;
 
-use jiff::Timestamp;
-use listen_clock::Clock;
+use listen_clock::{Clock, timestamp};
 use ureq::http::HeaderMap;
 
 use crate::utc_stamp;
@@ -25,9 +24,7 @@ pub(super) fn date(header: &str, clock: &dyn Clock) -> Option<Duration> {
 	let at = [FIXDATE, RFC_850, RFC_850_ABBREVIATED, ASCTIME]
 		.into_iter()
 		.find_map(|format| utc_stamp::read(format, header))?;
-	let now = Timestamp::try_from(clock.system()).ok()?;
-
-	Duration::try_from(at.duration_since(now)).ok()
+	Duration::try_from(at.duration_since(timestamp(clock))).ok()
 }
 
 pub(super) fn said(headers: &HeaderMap) -> Option<&str> {

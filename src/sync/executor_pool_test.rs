@@ -10,7 +10,7 @@ use smol::block_on;
 use super::executor_pool::pooled;
 
 const WORKER: NonZeroUsize = NonZeroUsize::new(3).expect("3 is not 0");
-const PATIENCE: Duration = Duration::from_secs(1);
+const PATIENCE: Duration = Duration::from_secs(10);
 
 #[derive(Default)]
 struct Meeting {

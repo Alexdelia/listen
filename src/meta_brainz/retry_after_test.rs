@@ -4,7 +4,10 @@ use std::{
 };
 
 use jiff::{SignedDuration, Timestamp, fmt::strtime};
-use listen_clock::{Clock as _, test_support::Manual};
+use listen_clock::{
+	Clock as _,
+	test_support::{Manual, past_jiff_range},
+};
 use ureq::http::{HeaderMap, HeaderName, HeaderValue};
 
 use crate::meta_brainz::{
@@ -208,11 +211,5 @@ fn an_rfc_850_year_of_69_is_read_as_1969_and_names_no_wait() {
 
 #[test]
 fn a_clock_past_the_last_timestamp_jiff_holds_names_no_wait() {
-	let clock = Manual::at(
-		SystemTime::UNIX_EPOCH
-			.checked_add(Duration::from_hours(70_389_528))
-			.expect("a time in range"),
-	);
-
-	assert_eq!(date(FIRST_OF_2100, &clock), None);
+	assert_eq!(date(FIRST_OF_2100, &past_jiff_range()), None);
 }
