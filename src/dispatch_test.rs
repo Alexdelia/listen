@@ -1,10 +1,14 @@
-use std::{iter::once, path::PathBuf};
+use std::{env, fs, iter::once, path::PathBuf};
 
 use clap::Parser as _;
 
-use crate::{args::Args, dispatch::start, world::test_support::in_memory};
+use crate::{args::Args, dispatch::start, test_support::Scratch, world::test_support::in_memory};
 
 const MISSING: &str = "/nonexistent/declarative_listen/listen.ron";
+
+fn working_in(scratch: &Scratch) {
+	env::set_current_dir(scratch.path()).unwrap();
+}
 
 fn args_of(arg: &[&str]) -> Args {
 	Args::try_parse_from(once("declarative_listen").chain(arg.iter().copied())).unwrap()
@@ -30,6 +34,8 @@ fn completion_defaults_to_bash() {
 
 #[test]
 fn recommend_refuses_a_backtest_off_the_forecast_source_before_anything_runs() {
+	let scratch = Scratch::new("dispatch_backtest");
+	working_in(&scratch);
 	let (mut world, _heard) = in_memory();
 
 	let error = start(args_of(&["recommend", "--backtest"]), &mut world).unwrap_err();
@@ -41,23 +47,32 @@ fn recommend_refuses_a_backtest_off_the_forecast_source_before_anything_runs() {
 }
 
 #[test]
-fn sync_stops_on_its_first_read() {
+fn sync_without_a_dotenv_file_stops_before_reading_the_declaration() {
+	let scratch = Scratch::new("dispatch_sync_no_dotenv");
+	working_in(&scratch);
 	let (mut world, _heard) = in_memory();
 
 	let error = start(args_of(&[MISSING]), &mut world).unwrap_err();
 
-	let message = error.to_string();
-	let first_read = [String::from(".env: "), format!("cannot read {MISSING}")];
-	assert!(
-		first_read
-			.iter()
-			.any(|start| message.starts_with(start.as_str())),
-		"{message}"
-	);
+	assert_eq!(error.to_string(), ".env: path not found");
+}
+
+#[test]
+fn sync_with_a_dotenv_file_stops_on_its_first_read_of_the_declaration() {
+	let scratch = Scratch::new("dispatch_sync_dotenv");
+	fs::write(scratch.path().join(".env"), "").unwrap();
+	working_in(&scratch);
+	let (mut world, _heard) = in_memory();
+
+	let error = start(args_of(&[MISSING]), &mut world).unwrap_err();
+
+	assert_eq!(error.to_string(), format!("cannot read {MISSING}"));
 }
 
 #[test]
 fn recommend_stops_on_its_first_read_of_the_declaration() {
+	let scratch = Scratch::new("dispatch_recommend");
+	working_in(&scratch);
 	let (mut world, heard) = in_memory();
 	let mut args = args_of(&["recommend", "--source", "island"]);
 	args.path = PathBuf::from(MISSING);
@@ -71,6 +86,8 @@ fn recommend_stops_on_its_first_read_of_the_declaration() {
 
 #[test]
 fn sync_refreshing_metadata_stops_without_rsgain_before_reading_the_declaration() {
+	let scratch = Scratch::new("dispatch_refresh");
+	working_in(&scratch);
 	let (mut world, heard) = in_memory();
 
 	let error = start(args_of(&["--refresh-metadata", MISSING]), &mut world).unwrap_err();
@@ -82,6 +99,8 @@ fn sync_refreshing_metadata_stops_without_rsgain_before_reading_the_declaration(
 
 #[test]
 fn match_stops_on_its_fetch_from_a_musicbrainz_nothing_answers() {
+	let scratch = Scratch::new("dispatch_match");
+	working_in(&scratch);
 	let (mut world, heard) = in_memory();
 
 	let error = start(

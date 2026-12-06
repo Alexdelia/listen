@@ -40,6 +40,10 @@ uuid.workspace = true
 wana_kana = { version = "5", default-features = false }
 
 [dev-dependencies]
+listen_agent = { workspace = true, features = ["test"] }
+listen_clock = { workspace = true, features = ["test"] }
+listen_process = { workspace = true, features = ["test"] }
+listen_prompt = { workspace = true, features = ["test"] }
 tar.workspace = true
 
 [lints]

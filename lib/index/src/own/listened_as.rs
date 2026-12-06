@@ -10,6 +10,7 @@ pub(super) fn listened_as(
 	let named = listener::of(
 		source.run,
 		source.clock,
+		source.agent,
 		err,
 		source.over,
 		source.cache,

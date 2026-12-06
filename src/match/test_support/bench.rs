@@ -47,6 +47,7 @@ impl Bench {
 
 	pub(in crate::r#match) fn reach(&self) -> Reach<'_> {
 		Reach {
+			agent: &self.agent,
 			clock: &self.clock,
 			endpoint: &self.local.endpoint,
 			limiter: &self.local.limiter,

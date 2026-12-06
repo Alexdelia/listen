@@ -23,6 +23,7 @@ fn a_recommendation_that_cannot_be_matched_then_is_not_declared_is_declined() {
 
 	let suggester = Suggester::wired(&world, &permissive(), false);
 	let reach = Reach {
+		agent: &world.agent,
 		clock: &world.clock,
 		endpoint: &world.endpoint,
 		limiter: &permissive(),

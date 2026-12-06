@@ -11,7 +11,6 @@ chrono.workspace = true
 console.workspace = true
 duckdb.workspace = true
 indicatif.workspace = true
-listen_agent.workspace = true
 listen_cache.workspace = true
 listen_clock.workspace = true
 listen_process.workspace = true
@@ -20,8 +19,14 @@ rustix.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tar.workspace = true
+ureq.workspace = true
 uuid.workspace = true
 zstd.workspace = true
+
+[dev-dependencies]
+listen_agent = { workspace = true, features = ["test"] }
+listen_clock = { workspace = true, features = ["test"] }
+listen_process = { workspace = true, features = ["test"] }
 
 [lints]
 workspace = true

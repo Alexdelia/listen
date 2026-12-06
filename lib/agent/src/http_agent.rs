@@ -1,23 +1,9 @@
-use std::sync::{Arc, LazyLock};
+use std::sync::Arc;
 
-use listen_clock::{Clock, Wall};
+use listen_clock::Clock;
 use ureq::{Agent, config::ConfigBuilder, typestate::AgentScope};
 
 use crate::{gate::gate, identity::USER_AGENT};
-
-static SHARED: LazyLock<Agent> = LazyLock::new(|| agent_on(Arc::new(Wall)));
-
-static STATUS_KEPT: LazyLock<Agent> = LazyLock::new(|| status_kept_agent_on(Arc::new(Wall)));
-
-#[must_use]
-pub fn shared() -> &'static Agent {
-	&SHARED
-}
-
-#[must_use]
-pub fn status_kept() -> &'static Agent {
-	&STATUS_KEPT
-}
 
 #[must_use]
 pub fn agent_on(clock: Arc<dyn Clock>) -> Agent {

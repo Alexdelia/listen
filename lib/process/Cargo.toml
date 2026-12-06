@@ -9,5 +9,8 @@ description = "the one place a program is run"
 [package.metadata.clippy-subset]
 own = ["std::process::Command"]
 
+[features]
+test = []
+
 [lints]
 workspace = true

@@ -32,6 +32,7 @@ pub(in crate::recommend) struct Report {
 
 #[derive(Serialize)]
 struct Rated {
+	#[serde(rename = "q")]
 	quality: Quality,
 	raw: f32,
 	#[serde(flatten)]

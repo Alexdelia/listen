@@ -10,6 +10,7 @@ use crate::{
 		test_support::{ID, NAME, REACH, archived, line, listed},
 	},
 	test_support::{
+		agent::agent,
 		clock::fixed,
 		refusing::Refusing,
 		reply::{failed, printed},
@@ -39,7 +40,7 @@ fn a_name_already_cached_with_its_number_is_never_looked_up_again() {
 	let script = Script::new(Vec::new());
 	let mut err = Vec::new();
 
-	let found = of(&script, &fixed(), &mut err, OVER, &cache, NAME).unwrap();
+	let found = of(&script, &fixed(), &agent(), &mut err, OVER, &cache, NAME).unwrap();
 
 	assert_eq!(found, Some(ID));
 	assert_eq!(script.calls(), Vec::new());
@@ -53,7 +54,16 @@ fn a_name_found_in_the_latest_dump_is_cached_and_told() {
 	let script = Script::new(vec![listed(1 << 20)]);
 	let mut err = Vec::new();
 
-	let found = of(&script, &fixed(), &mut err, server.origin(), &cache, NAME).unwrap();
+	let found = of(
+		&script,
+		&fixed(),
+		&agent(),
+		&mut err,
+		server.origin(),
+		&cache,
+		NAME,
+	)
+	.unwrap();
 
 	assert_eq!(found, Some(ID));
 	assert_eq!(named(&cache).id, Some(ID));
@@ -71,7 +81,16 @@ fn a_name_the_latest_dump_never_heard_of_is_cached_with_what_was_read() {
 	let script = Script::new(vec![listed(1 << 20)]);
 	let mut err = Vec::new();
 
-	let found = of(&script, &fixed(), &mut err, server.origin(), &cache, NAME).unwrap();
+	let found = of(
+		&script,
+		&fixed(),
+		&agent(),
+		&mut err,
+		server.origin(),
+		&cache,
+		NAME,
+	)
+	.unwrap();
 
 	assert_eq!(found, None);
 	assert_eq!(named(&cache).id, None);
@@ -98,7 +117,16 @@ fn a_dump_already_read_for_a_name_is_not_read_again() {
 	let script = Script::new(vec![listed(1 << 20)]);
 	let mut err = Vec::new();
 
-	let found = of(&script, &fixed(), &mut err, server.origin(), &cache, NAME).unwrap();
+	let found = of(
+		&script,
+		&fixed(),
+		&agent(),
+		&mut err,
+		server.origin(),
+		&cache,
+		NAME,
+	)
+	.unwrap();
 
 	assert_eq!(found, None);
 	assert_eq!(named(&cache).reach, Some(REACH));
@@ -115,7 +143,7 @@ fn a_name_that_cannot_be_looked_up_goes_on_without_a_number_and_is_not_cached() 
 	let script = Script::new(vec![failed(23, "no such module\n")]);
 	let mut err = Vec::new();
 
-	let found = of(&script, &fixed(), &mut err, OVER, &cache, NAME).unwrap();
+	let found = of(&script, &fixed(), &agent(), &mut err, OVER, &cache, NAME).unwrap();
 
 	assert_eq!(found, None);
 	assert!(read(&cache, NAME).unwrap().is_none());
@@ -138,6 +166,7 @@ fn a_cache_entry_that_cannot_be_read_stops_the_lookup() {
 	let error = of(
 		&Script::new(Vec::new()),
 		&fixed(),
+		&agent(),
 		&mut Vec::new(),
 		OVER,
 		&cache,
@@ -156,6 +185,7 @@ fn a_lookup_the_writer_refuses_to_announce_stops_before_asking() {
 	let error = of(
 		&script,
 		&fixed(),
+		&agent(),
 		&mut Refusing::to_say("looking"),
 		OVER,
 		&cache,
@@ -175,6 +205,7 @@ fn a_failed_lookup_the_writer_refuses_to_report_is_an_error() {
 	let error = of(
 		&script,
 		&fixed(),
+		&agent(),
 		&mut Refusing::to_say("cannot look"),
 		OVER,
 		&cache,
@@ -192,7 +223,16 @@ fn a_name_that_cannot_be_cached_stops_the_lookup() {
 	fs::write(cache.join("listener"), "a file").unwrap();
 	let script = Script::new(vec![printed("")]);
 
-	let error = of(&script, &fixed(), &mut Vec::new(), OVER, &cache, NAME).unwrap_err();
+	let error = of(
+		&script,
+		&fixed(),
+		&agent(),
+		&mut Vec::new(),
+		OVER,
+		&cache,
+		NAME,
+	)
+	.unwrap_err();
 
 	assert_eq!(
 		error.to_string(),
@@ -209,6 +249,7 @@ fn a_name_found_that_the_writer_refuses_to_tell_is_an_error() {
 	let error = of(
 		&script,
 		&fixed(),
+		&agent(),
 		&mut Refusing::to_say("listens as"),
 		server.origin(),
 		&cache,

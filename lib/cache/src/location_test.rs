@@ -1,9 +1,6 @@
-use std::{
-	ffi::OsString,
-	path::{Path, PathBuf},
-};
+use std::{ffi::OsString, path::PathBuf};
 
-use crate::location::{cache_home_by, path, root};
+use crate::location::{cache_home_by, root};
 
 fn os(value: &str) -> OsString {
 	OsString::from(value)
@@ -60,13 +57,4 @@ fn the_root_is_the_app_directory_of_the_cache_home() {
 
 	assert!(root.is_absolute());
 	assert!(root.ends_with("declarative_listen"));
-}
-
-#[test]
-fn a_cache_path_joins_subdir_name_and_extension_under_the_root() {
-	let root = root().expect("a root");
-	let path = path("sub", "name", "ext").expect("a path");
-
-	assert_eq!(path, root.join("sub").join("name.ext"));
-	assert_eq!(path.extension(), Some(Path::new("ext").as_os_str()));
 }

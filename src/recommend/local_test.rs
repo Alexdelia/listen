@@ -21,6 +21,7 @@ fn a_standing_index_is_opened_with_the_declaration_it_serves() {
 
 	let local = open(
 		&ground.place(),
+		&world.agent,
 		world.clock.as_ref(),
 		world.run.as_ref(),
 		&mut *world.err,
@@ -42,6 +43,7 @@ fn a_declaration_that_cannot_be_read_stops_the_open_before_the_index() {
 
 	let error = open(
 		&ground.place(),
+		&world.agent,
 		world.clock.as_ref(),
 		world.run.as_ref(),
 		&mut Vec::new(),
@@ -64,6 +66,7 @@ fn a_cache_without_an_index_and_without_a_dump_cannot_build_one() {
 
 	let result = open(
 		&ground.place(),
+		&world.agent,
 		world.clock.as_ref(),
 		world.run.as_ref(),
 		&mut Vec::new(),

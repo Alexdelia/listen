@@ -17,6 +17,7 @@ pub(super) fn named(source: &Source<'_>, err: &mut dyn Write) -> miette::Result<
 	listener::of(
 		source.run,
 		source.clock,
+		source.agent,
 		err,
 		source.over,
 		source.cache,

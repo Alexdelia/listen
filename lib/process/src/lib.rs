@@ -7,6 +7,7 @@ mod stream;
 mod system;
 #[cfg(test)]
 mod system_test;
+#[cfg(any(test, feature = "test"))]
 pub mod test_support;
 
 pub use call::Call;

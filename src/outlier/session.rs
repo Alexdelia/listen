@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use crate::{
 	ask, cache::username, declaration::parse, endpoint::Remote, meta_brainz::Limiter, place::Place,
 	world::World,
@@ -26,9 +24,8 @@ pub(super) fn session(
 
 	let list = parse::parse(place.declaration)?;
 	let held = held(world, place, &name, request)?;
-	let agent = listen_agent::status_kept_agent_on(Arc::clone(&world.clock));
 	let remote = Remote {
-		agent: &agent,
+		agent: &world.status_kept,
 		clock: world.clock.as_ref(),
 		endpoint: &world.endpoint,
 		limiter,
@@ -67,6 +64,7 @@ fn held(
 ) -> miette::Result<Option<Held>> {
 	let decide = ask::Terminal(world.term.clone());
 	let access = Access {
+		agent: &world.agent,
 		cache: place.cache,
 		clock: world.clock.as_ref(),
 		decide: &decide,

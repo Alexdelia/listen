@@ -13,5 +13,8 @@ own = [
 	"std::time::SystemTime::now",
 ]
 
+[features]
+test = []
+
 [lints]
 workspace = true

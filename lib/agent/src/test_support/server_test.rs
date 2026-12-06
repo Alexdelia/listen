@@ -1,11 +1,22 @@
-use ureq::{Body, http::Response};
+use std::{sync::Arc, time::SystemTime};
+
+use listen_clock::test_support::Manual;
+use ureq::{Agent, Body, http::Response};
 
 use crate::{
-	http_agent::{shared, status_kept},
+	http_agent::{agent_on, status_kept_agent_on},
 	test_support::{Answer, Server},
 };
 
 const BODY: [u8; 4] = [0x28, 0xb5, 0x2f, 0xfd];
+
+fn erroring() -> Agent {
+	agent_on(Arc::new(Manual::at(SystemTime::UNIX_EPOCH)))
+}
+
+fn status_kept() -> Agent {
+	status_kept_agent_on(Arc::new(Manual::at(SystemTime::UNIX_EPOCH)))
+}
 
 fn answering(body: &[u8]) -> Server {
 	Server::answering(200, body).expect("a loopback port")
@@ -15,7 +26,7 @@ fn answering(body: &[u8]) -> Server {
 fn a_binary_body_is_answered_byte_for_byte() {
 	let server = answering(&BODY);
 
-	let mut response = shared().get(&server.url()).call().expect("a 200 answer");
+	let mut response = erroring().get(&server.url()).call().expect("a 200 answer");
 
 	assert_eq!(
 		response.body_mut().read_to_vec().expect("a body"),
@@ -29,7 +40,7 @@ fn every_path_asked_is_recorded_in_the_order_it_was_asked() {
 
 	for path in ["first/one", "second", "first/one"] {
 		drop(
-			shared()
+			erroring()
 				.get(&format!("{}/{path}", server.origin()))
 				.call()
 				.expect("a 200 answer"),

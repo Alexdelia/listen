@@ -2,7 +2,6 @@ use std::{
 	collections::HashSet,
 	io::Write,
 	path::{Path, PathBuf},
-	sync::Arc,
 };
 
 use console::style;
@@ -43,13 +42,12 @@ pub(super) fn run(
 		.map_err(|error| miette!("{id} is not an mbid\n{error}", id = recording.id))?;
 	let cache_root = (suggester.cache)()?;
 	let audio = prefetched(suggester, &cache_root, source, streaming)?;
-	let agent = listen_agent::agent_on(Arc::clone(&suggester.clock));
 
 	let Some(scores) = model::scores(
 		&audio,
 		&cache_root,
 		&mut Kit {
-			agent: &agent,
+			agent: &suggester.agent,
 			bar: &suggester.bar,
 			endpoint: &suggester.endpoint,
 			out: &mut *out,
@@ -63,7 +61,7 @@ pub(super) fn run(
 
 	let vocabulary = vocabulary::load(
 		&cache_root,
-		&agent,
+		&suggester.agent,
 		&suggester.endpoint,
 		suggester.clock.as_ref(),
 	)?;
@@ -97,8 +95,6 @@ fn offered(
 	out: &mut dyn Write,
 	err: &mut dyn Write,
 ) -> miette::Result<()> {
-	let agent = listen_agent::status_kept_agent_on(Arc::clone(&suggester.clock));
-
 	upvote::offer(
 		source,
 		suggestions,
@@ -108,7 +104,7 @@ fn offered(
 			err,
 			out,
 			remote: Remote {
-				agent: &agent,
+				agent: &suggester.status_kept,
 				clock: suggester.clock.as_ref(),
 				endpoint: &suggester.endpoint,
 				limiter: &suggester.limiter,

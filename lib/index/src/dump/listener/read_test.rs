@@ -1,6 +1,9 @@
 use listen_agent::test_support::Server;
 
-use crate::{dump::rsync, test_support::clock::fixed};
+use crate::{
+	dump::rsync,
+	test_support::{agent::agent, clock::fixed},
+};
 
 use super::{
 	published::{Published, published_of},
@@ -32,6 +35,7 @@ fn a_name_is_read_out_of_the_listens_dump_over_http() {
 
 	let id = read(
 		&fixed(),
+		&agent(),
 		&served(&server, u64::try_from(body.len()).unwrap()),
 		"Alexdelia",
 	)
@@ -49,7 +53,7 @@ fn a_name_the_dump_never_heard_of_is_named_by_nothing() {
 	let body = archive_of(&[(OPEN, &lines(&[OTHER]))]);
 	let server = answering(200, &body);
 
-	let id = read(&fixed(), &served(&server, 1), "Alexdelia").unwrap();
+	let id = read(&fixed(), &agent(), &served(&server, 1), "Alexdelia").unwrap();
 
 	assert_eq!(id, None);
 }
@@ -58,7 +62,7 @@ fn a_name_the_dump_never_heard_of_is_named_by_nothing() {
 fn a_dump_the_server_does_not_have_is_unreachable() {
 	let server = answering(404, b"missing");
 
-	let error = read(&fixed(), &served(&server, 1), "Alexdelia")
+	let error = read(&fixed(), &agent(), &served(&server, 1), "Alexdelia")
 		.err()
 		.unwrap();
 
@@ -75,7 +79,7 @@ fn a_dump_the_server_does_not_have_is_unreachable() {
 fn a_dump_the_server_fails_to_serve_is_unreachable() {
 	let server = answering(500, b"broken");
 
-	let error = read(&fixed(), &served(&server, 1), "Alexdelia")
+	let error = read(&fixed(), &agent(), &served(&server, 1), "Alexdelia")
 		.err()
 		.unwrap();
 
@@ -92,7 +96,7 @@ fn a_dump_the_server_fails_to_serve_is_unreachable() {
 fn a_body_that_is_no_zstd_archive_is_an_error() {
 	let server = answering(200, b"<html>a captive portal</html>");
 
-	drop(read(&fixed(), &served(&server, 1), "Alexdelia").unwrap_err());
+	drop(read(&fixed(), &agent(), &served(&server, 1), "Alexdelia").unwrap_err());
 }
 
 #[test]
@@ -102,12 +106,12 @@ fn a_body_cut_short_is_an_error() {
 		&truncated(&[(OPEN, &lines(&[OTHER, OTHER, OTHER, OTHER]))], 512 + 100),
 	);
 
-	drop(read(&fixed(), &served(&server, 1), "Alexdelia").unwrap_err());
+	drop(read(&fixed(), &agent(), &served(&server, 1), "Alexdelia").unwrap_err());
 }
 
 #[test]
 fn a_body_whose_stream_is_cut_inside_a_file_is_an_error() {
 	let server = answering(200, &cut_short(&[(OPEN, &many())]));
 
-	drop(read(&fixed(), &served(&server, 1), "nobody").unwrap_err());
+	drop(read(&fixed(), &agent(), &served(&server, 1), "nobody").unwrap_err());
 }

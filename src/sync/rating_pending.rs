@@ -22,7 +22,7 @@ pub(super) fn rating_pending(
 
 fn wire(world: &World, limiter: &Limiter) -> rate::Wire {
 	rate::Wire {
-		agent: listen_agent::status_kept_agent_on(Arc::clone(&world.clock)),
+		agent: world.status_kept.clone(),
 		clock: Arc::clone(&world.clock),
 		endpoint: world.endpoint.clone(),
 		limiter: Arc::clone(limiter),

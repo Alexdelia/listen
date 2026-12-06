@@ -1,5 +1,6 @@
 use listen_clock::Clock;
 use miette::miette;
+use ureq::Agent;
 
 use super::{
 	super::super::{
@@ -29,12 +30,13 @@ impl Planned for Stage {
 
 pub(super) fn read(
 	clock: &dyn Clock,
+	agent: &Agent,
 	published: &Published,
 	username: &str,
 ) -> miette::Result<Option<u32>> {
 	Board::of(clock, &[Stage::Name], &published.size).map_or_else(Err, |board| {
 		board.run(Stage::Name, |bar| {
-			let body = listen_agent::shared()
+			let body = agent
 				.get(&published.url)
 				.call()
 				.map_err(|reason| unreachable_dump(&published.url, &reason.to_string()))?

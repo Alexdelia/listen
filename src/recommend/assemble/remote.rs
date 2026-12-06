@@ -22,20 +22,14 @@ pub(super) fn listen_count(
 	sort: RecommendSort,
 	limiter: &Limiter,
 ) -> miette::Result<Fed> {
-	let agent = listen_agent::status_kept_agent_on(Arc::clone(&world.clock));
 	let remote = Remote {
-		agent: &agent,
+		agent: &world.status_kept,
 		clock: world.clock.as_ref(),
 		endpoint: &world.endpoint,
 		limiter,
 	};
 
-	block_on(listen_count::feed(
-		mbid,
-		sort,
-		&remote,
-		&listen_agent::agent_on(Arc::clone(&world.clock)),
-	))
+	block_on(listen_count::feed(mbid, sort, &remote, &world.agent))
 }
 
 pub(super) fn username(
@@ -44,9 +38,8 @@ pub(super) fn username(
 	source: RecommendSource,
 	limiter: &Limiter,
 ) -> miette::Result<Vec<Fed>> {
-	let agent = listen_agent::status_kept_agent_on(Arc::clone(&world.clock));
 	let remote = Remote {
-		agent: &agent,
+		agent: &world.status_kept,
 		clock: world.clock.as_ref(),
 		endpoint: &world.endpoint,
 		limiter,
@@ -57,7 +50,7 @@ pub(super) fn username(
 	fed.extend(selection::collaborative_filtering(source).then(|| Fed {
 		feed: Box::new(collaborative_filtering::feed(
 			name.to_owned(),
-			agent.clone(),
+			world.status_kept.clone(),
 			Arc::clone(&world.clock),
 			world.endpoint.clone(),
 			Arc::clone(limiter),

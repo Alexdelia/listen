@@ -22,7 +22,7 @@ pub(super) fn fetch_crew(
 	gain_ready: bool,
 ) -> FetchCrew {
 	FetchCrew {
-		agent: listen_agent::agent_on(Arc::clone(&world.clock)),
+		agent: world.agent.clone(),
 		endpoint: world.endpoint.clone(),
 		fetching: Fetching {
 			cache_root: (place.cache)(),

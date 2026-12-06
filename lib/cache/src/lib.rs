@@ -19,5 +19,5 @@ pub mod username;
 #[cfg(test)]
 mod username_test;
 
-pub use location::{path, root};
+pub use location::root;
 pub use prepare::prepare;

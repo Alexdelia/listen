@@ -1,4 +1,5 @@
 pub(crate) mod accept;
+pub(crate) mod agent;
 pub(crate) mod archive;
 pub(crate) mod argument;
 pub(crate) mod chain;

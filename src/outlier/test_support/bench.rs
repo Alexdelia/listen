@@ -1,10 +1,12 @@
 use std::{
 	path::Path,
+	sync::Arc,
 	time::{Duration, SystemTime},
 };
 
 use listen_clock::test_support::Manual;
 use listen_process::test_support::{Reply, Script};
+use ureq::Agent;
 
 use crate::{outlier::dump::Access, test_support::Scratch};
 
@@ -13,6 +15,7 @@ use super::accept::Accept;
 const THREE_DAY_PAST_THE_DUMP: u64 = 1_784_073_604;
 
 pub(in crate::outlier) struct Bench {
+	pub agent: Agent,
 	pub clock: Manual,
 	pub run: Script,
 	pub scratch: Scratch,
@@ -21,6 +24,7 @@ pub(in crate::outlier) struct Bench {
 impl Bench {
 	pub(in crate::outlier) fn access(&self) -> Access<'_> {
 		Access {
+			agent: &self.agent,
 			cache: self.cache(),
 			clock: &self.clock,
 			decide: &Accept,
@@ -34,11 +38,8 @@ impl Bench {
 
 	pub(in crate::outlier) fn new(name: &str) -> Self {
 		Self {
-			clock: Manual::at(
-				SystemTime::UNIX_EPOCH
-					.checked_add(Duration::from_secs(THREE_DAY_PAST_THE_DUMP))
-					.expect("a time after the epoch"),
-			),
+			agent: listen_agent::agent_on(Arc::new(three_day_past_the_dump())),
+			clock: three_day_past_the_dump(),
 			run: Script::new(Vec::new()),
 			scratch: Scratch::new(name),
 		}
@@ -47,4 +48,12 @@ impl Bench {
 	pub(in crate::outlier) fn replying(&mut self, reply_list: Vec<Reply>) {
 		self.run = Script::new(reply_list);
 	}
+}
+
+fn three_day_past_the_dump() -> Manual {
+	Manual::at(
+		SystemTime::UNIX_EPOCH
+			.checked_add(Duration::from_secs(THREE_DAY_PAST_THE_DUMP))
+			.expect("a time after the epoch"),
+	)
 }

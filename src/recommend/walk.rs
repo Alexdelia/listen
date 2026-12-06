@@ -21,6 +21,7 @@ pub(super) fn walk(
 
 	let suggester = Suggester::wired(world, limiter, suggesting);
 	let reach = Reach {
+		agent: &world.agent,
 		clock: &world.clock,
 		endpoint: &world.endpoint,
 		limiter,

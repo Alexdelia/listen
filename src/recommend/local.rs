@@ -5,6 +5,7 @@ use listen_clock::Clock;
 use listen_index::{self as index, keep};
 use listen_process::Run;
 use miette::miette;
+use ureq::Agent;
 
 use crate::{
 	ask,
@@ -21,6 +22,7 @@ pub(super) struct Local {
 
 pub(super) fn open(
 	place: &Place<'_>,
+	agent: &Agent,
 	clock: &dyn Clock,
 	run: &dyn Run,
 	err: &mut (dyn Write + Send),
@@ -31,6 +33,7 @@ pub(super) fn open(
 	index::ensure(
 		&declared::seed(&entry),
 		&index::Source {
+			agent,
 			cache: place.cache,
 			clock,
 			keep: keep::requested(),

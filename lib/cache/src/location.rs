@@ -15,10 +15,6 @@ pub fn root() -> miette::Result<PathBuf> {
 	cache_home().map(|home| home.join(APP))
 }
 
-pub fn path(subdir: &str, name: &str, ext: &str) -> miette::Result<PathBuf> {
-	root().map(|root| root.join(subdir).join(name).with_extension(ext))
-}
-
 fn cache_home() -> miette::Result<PathBuf> {
 	cache_home_by(env::var_os(XDG_CACHE_HOME), env::var_os(HOME))
 }

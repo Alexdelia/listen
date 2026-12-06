@@ -156,3 +156,11 @@ fn labelling_a_report_reads_the_tag_of_each_rated_pick_from_the_given_directory(
 
 	assert_eq!(json(&report)["rated"][0]["label"], "Mela! - Ryokuoushoku");
 }
+
+#[test]
+fn a_rated_pick_serializes_its_quality_under_the_key_q() {
+	let rated = &json(&rated_one())["rated"][0];
+
+	assert_eq!(rated["q"], 0_u64);
+	assert!(rated.get("quality").is_none());
+}

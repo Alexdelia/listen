@@ -1,4 +1,5 @@
 mod clock;
+#[cfg(any(test, feature = "test"))]
 pub mod test_support;
 mod wall;
 #[cfg(test)]

@@ -3,6 +3,7 @@ use std::{io::Write, path::PathBuf};
 use console::Term;
 use listen_clock::Clock;
 use listen_process::Run;
+use ureq::Agent;
 
 use crate::place::Place;
 
@@ -36,13 +37,14 @@ impl Mode {
 	pub(super) fn open(
 		self,
 		place: &Place<'_>,
+		agent: &Agent,
 		clock: &dyn Clock,
 		run: &dyn Run,
 		err: &mut (dyn Write + Send),
 		term: &Term,
 	) -> miette::Result<Local> {
 		match self {
-			Self::Interactive => local::open(place, clock, run, err, term),
+			Self::Interactive => local::open(place, agent, clock, run, err, term),
 			Self::Trace { limit: _limit } => local::standing(place),
 		}
 	}

@@ -16,6 +16,7 @@ mod press_test;
 mod terminal;
 #[cfg(test)]
 mod terminal_test;
+#[cfg(any(test, feature = "test"))]
 pub mod test_support;
 mod yes_no;
 

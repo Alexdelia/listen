@@ -52,6 +52,7 @@ fn a_walk_opens_an_index_that_is_already_up_to_date() {
 	let local = Mode::Interactive
 		.open(
 			&ground.place(),
+			&world.agent,
 			world.clock.as_ref(),
 			world.run.as_ref(),
 			&mut *world.err,
@@ -73,6 +74,7 @@ fn a_trace_opens_the_index_as_it_stands() {
 	let local = Mode::Trace { limit: 3 }
 		.open(
 			&ground.place(),
+			&world.agent,
 			world.clock.as_ref(),
 			world.run.as_ref(),
 			&mut Vec::new(),
@@ -91,6 +93,7 @@ fn a_trace_without_an_index_says_how_to_build_one() {
 	let error = Mode::Trace { limit: 3 }
 		.open(
 			&ground.place(),
+			&world.agent,
 			world.clock.as_ref(),
 			world.run.as_ref(),
 			&mut Vec::new(),

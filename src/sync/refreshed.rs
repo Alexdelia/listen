@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use async_std::task::block_on;
 use console::Term;
 use indicatif::ProgressBar;
@@ -18,8 +16,7 @@ pub(super) fn refreshed(
 ) -> miette::Result<()> {
 	gain::ready(world.run.as_ref())?;
 	let list = parse::parse(place.declaration)?;
-	let agent = listen_agent::agent_on(Arc::clone(&world.clock));
-	let client = music_brainz::client(&world.endpoint, &agent, limiter);
+	let client = music_brainz::client(&world.endpoint, &world.agent, limiter);
 
 	walked(&world.bar, "metadata", "green").and_then(|bar| {
 		block_on(refresh::metadata::run(

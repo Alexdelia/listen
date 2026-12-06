@@ -1,4 +1,4 @@
-use std::{io::Write, path::Path, sync::Arc};
+use std::{io::Write, path::Path};
 
 use miette::miette;
 use musicbrainz_rs::{Fetch as _, MusicBrainzClient, entity::recording::Recording};
@@ -23,6 +23,7 @@ pub(crate) async fn run(
 		term: &world.term,
 	};
 	let reach = Reach {
+		agent: &world.agent,
 		clock: &world.clock,
 		endpoint: &world.endpoint,
 		limiter: &limiter(),
@@ -39,10 +40,9 @@ pub(crate) async fn run_on(
 	mbid: &str,
 	err: &mut (dyn Write + Send),
 ) -> miette::Result<bool> {
-	let agent = listen_agent::agent_on(Arc::clone(reach.clock));
-	let client = music_brainz::client(reach.endpoint, &agent, reach.limiter);
+	let client = music_brainz::client(reach.endpoint, reach.agent, reach.limiter);
 	let lookup = Lookup {
-		agent: &agent,
+		agent: reach.agent,
 		client: &client,
 		endpoint: reach.endpoint,
 		run: reach.run,

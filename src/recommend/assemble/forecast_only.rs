@@ -15,6 +15,7 @@ pub(super) fn forecast_only(
 	ensure_local_target(request.source, request.sort, request.target)?;
 	let local = mode.open(
 		place,
+		&world.agent,
 		world.clock.as_ref(),
 		world.run.as_ref(),
 		&mut *world.err,

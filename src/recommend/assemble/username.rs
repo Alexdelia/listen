@@ -57,6 +57,7 @@ fn local_fed(
 
 	let local = mode.open(
 		place,
+		&world.agent,
 		world.clock.as_ref(),
 		world.run.as_ref(),
 		&mut *world.err,
