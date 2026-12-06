@@ -5,8 +5,9 @@ use crate::{
 	library::recording::path_in,
 	sync::{
 		filter::{Filtered, LibraryDir, sync},
-		test_support::{Scratch, source},
+		test_support::source,
 	},
+	test_support::Scratch,
 };
 
 struct Disk {

@@ -3,9 +3,7 @@ use std::{
 	path::{Path, PathBuf},
 };
 
-use crate::outlier::place::Place;
-
-use super::scratch::Scratch;
+use crate::{place::Place, test_support::Scratch};
 
 pub(in crate::outlier) struct Ground {
 	_scratch: Scratch,

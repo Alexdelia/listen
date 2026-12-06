@@ -1,6 +1,6 @@
 use std::io::Write;
 
-use crate::outlier::{analyze::Analysis, place::Place};
+use crate::{outlier::analyze::Analysis, place::Place};
 
 use super::{
 	record::outlier,

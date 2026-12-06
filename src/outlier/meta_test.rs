@@ -1,9 +1,7 @@
 use crate::{
 	declaration::{Entry, Source},
-	outlier::{
-		meta::declared,
-		test_support::{Scratch, tagged},
-	},
+	outlier::{meta::declared, test_support::tagged},
+	test_support::Scratch,
 };
 
 fn entry(source: Source) -> Entry {

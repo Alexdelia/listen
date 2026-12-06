@@ -4,10 +4,8 @@ use listen_index::user_stat::stat;
 
 use crate::{
 	declaration::value,
-	recommend::{
-		attraction::{ADOPT_MAX_PLAY, VALUE, WEIGHT, declare},
-		test_support::Scratch,
-	},
+	recommend::attraction::{ADOPT_MAX_PLAY, VALUE, WEIGHT, declare},
+	test_support::Scratch,
 };
 
 const ROW_LIMIT: usize = 10000;

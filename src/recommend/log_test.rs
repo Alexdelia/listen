@@ -2,7 +2,7 @@ use std::{fs, path::Path};
 
 use serde::{Serialize, ser::Error as _};
 
-use crate::recommend::{log::Log, test_support::Scratch};
+use crate::{recommend::log::Log, test_support::Scratch};
 
 struct Shown {
 	mbid: u8,

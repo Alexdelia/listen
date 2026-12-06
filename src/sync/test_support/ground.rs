@@ -3,7 +3,10 @@ use std::{
 	path::{Path, PathBuf},
 };
 
-use crate::sync::{filter::LibraryDir, place::Place, test_support::Scratch};
+use crate::{
+	sync::{filter::LibraryDir, place::Place},
+	test_support::Scratch,
+};
 
 type CacheRoot = dyn Fn() -> miette::Result<PathBuf>;
 

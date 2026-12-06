@@ -9,8 +9,9 @@ use crate::{
 			predict::{Point, Scored},
 			report::{Report, of},
 		},
-		test_support::{Scratch, tagged},
+		test_support::tagged,
 	},
+	test_support::Scratch,
 	world::test_support::Refusing,
 };
 

@@ -6,8 +6,6 @@ mod ground;
 mod index_day;
 mod recommended;
 mod recording;
-mod scratch;
-mod scratch_test;
 mod served;
 
 pub(super) use answer::{ARTIST, FIRST, SECOND, catalogue, collaborative_filtering, popularity};
@@ -17,5 +15,4 @@ pub(super) use ground::Ground;
 pub(super) use index_day::{on_index_day, publishing_nothing};
 pub(super) use recommended::{failing, recommended};
 pub(super) use recording::{NOTHING_RECORDED, tagged};
-pub(super) use scratch::Scratch;
 pub(super) use served::served;

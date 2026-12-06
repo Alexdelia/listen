@@ -2,7 +2,8 @@ use std::fs;
 
 use crate::{
 	declaration::{Entry, Quality, Source},
-	recommend::forecast::{rated::of, test_support::Scratch},
+	recommend::forecast::rated::of,
+	test_support::Scratch,
 };
 
 fn entry(byte: u8, quality: Quality) -> Entry {

@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
-use crate::{args::IslandArg, world::World};
+use crate::{args::IslandArg, place::Place, world::World};
 
-use super::super::{feed::Fed, forecast, island, local::Local, mode::Mode, place::Place};
+use super::super::{feed::Fed, forecast, island, local::Local, mode::Mode};
 
 pub(super) fn forecast(
 	world: &World,

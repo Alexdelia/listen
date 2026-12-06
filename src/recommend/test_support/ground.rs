@@ -3,12 +3,9 @@ use std::{
 	path::{Path, PathBuf},
 };
 
-use crate::recommend::place::Place;
+use crate::{place::Place, test_support::Scratch};
 
-use super::{
-	disk_index::{bare_index, standing_index},
-	scratch::Scratch,
-};
+use super::disk_index::{bare_index, standing_index};
 
 pub(in crate::recommend) struct Ground {
 	cache: PathBuf,

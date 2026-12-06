@@ -10,11 +10,12 @@ use crate::{
 		island::{
 			score::{Backing, Candidate, Tuning},
 			select::{Island, Setting, Stream, stream},
-			test_support::{SHOWN_AT, Scratch, clock, island_origin, mute},
+			test_support::{SHOWN_AT, clock, island_origin, mute},
 		},
 		log::Log,
 		skip::Skip,
 	},
+	test_support::Scratch,
 };
 
 const CYCLE: usize = 8;

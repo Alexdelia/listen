@@ -1,6 +1,6 @@
 use std::fs;
 
-use crate::r#match::{output::entry::entry, test_support::Scratch};
+use crate::{r#match::output::entry::entry, test_support::Scratch};
 
 const MBID: &str = "6a04afe4-cf2f-4052-a1e5-b6eea14eaefd";
 

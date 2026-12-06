@@ -1,10 +1,7 @@
-use crate::world::World;
+use crate::{place::Place, world::World};
 
 use super::{
-	super::{
-		ensure_target::ensure_local_target, forecast, island, mode::Mode, place::Place,
-		request::Request,
-	},
+	super::{ensure_target::ensure_local_target, forecast, island, mode::Mode, request::Request},
 	built::Built,
 	local_feed,
 };

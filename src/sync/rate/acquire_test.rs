@@ -5,8 +5,9 @@ use crate::{
 	endpoint::test_support::Local,
 	sync::{
 		rate::{Login, Pending, acquire, cache::Submitted},
-		test_support::{Scratch, client, plant_refresh, wire},
+		test_support::{client, plant_refresh, wire},
 	},
+	test_support::Scratch,
 	world::test_support::mute,
 };
 

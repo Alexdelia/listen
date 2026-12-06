@@ -1,6 +1,7 @@
 use std::{collections::HashMap, path::Path};
 
 use listen_process::test_support::Script;
+use listen_prompt::test_support::typing::typing;
 
 use crate::{
 	tag_suggestion::{
@@ -9,8 +10,9 @@ use crate::{
 			scores::scores,
 			test_support::{plant_model, plant_runtime},
 		},
-		test_support::{KitParts, Scratch, exited, typing},
+		test_support::{KitParts, exited},
 	},
+	test_support::Scratch,
 	world::test_support::mute,
 };
 
@@ -54,7 +56,7 @@ fn a_built_model_with_its_weights_scores_the_audio() {
 fn a_model_build_declined_scores_nothing() {
 	let scratch = Scratch::new("scores_declined");
 	let script = Script::new(vec![exited(0, b"", DRY_RUN)]);
-	let (_keyboard, term) = typing("n");
+	let (_keyboard, term) = typing("n").expect("the keystroke is typed");
 
 	assert_eq!(scored(scratch.path(), &script, &term).unwrap(), None);
 }

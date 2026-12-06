@@ -4,10 +4,11 @@ use console::Term;
 use listen_clock::Clock;
 use listen_process::Run;
 
+use crate::place::Place;
+
 use super::{
 	local::{self, Local},
 	log::Log,
-	place::Place,
 	target::{self, Target},
 };
 

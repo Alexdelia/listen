@@ -6,9 +6,9 @@ use std::{
 use listen_clock::test_support::Manual;
 use listen_process::test_support::{Reply, Script};
 
-use crate::outlier::dump::Access;
+use crate::{outlier::dump::Access, test_support::Scratch};
 
-use super::{accept::Accept, scratch::Scratch};
+use super::accept::Accept;
 
 const THREE_DAY_PAST_THE_DUMP: u64 = 1_784_073_604;
 

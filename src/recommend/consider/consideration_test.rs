@@ -1,12 +1,13 @@
 use std::{fs, ops::ControlFlow};
 
 use async_std::task::block_on;
+use listen_prompt::test_support::typing::typing;
 
 use crate::{
 	r#match::Reach,
 	meta_brainz::test_support::permissive,
 	recommend::{
-		consider::{consideration::consider, test_support::typing},
+		consider::consideration::consider,
 		declined,
 		test_support::{Ground, recommended},
 	},
@@ -18,7 +19,7 @@ use crate::{
 fn a_recommendation_that_cannot_be_matched_then_is_not_declared_is_declined() {
 	let ground = Ground::new("consideration_declined");
 	let (mut world, heard) = in_memory();
-	let (_keyboard, term) = typing("n\nn");
+	let (_keyboard, term) = typing("n\nn").expect("the keystroke is typed");
 
 	let suggester = Suggester::wired(&world, &permissive(), false);
 	let reach = Reach {

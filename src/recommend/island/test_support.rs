@@ -11,8 +11,6 @@ mod line_limit_test;
 mod mute;
 mod origin;
 mod recording;
-mod scratch;
-mod typing;
 
 pub(super) use arg::arg;
 pub(super) use clock::{SHOWN_AT, clock};
@@ -26,5 +24,3 @@ pub(super) use line_limit::LineLimit;
 pub(super) use mute::mute;
 pub(super) use origin::island_origin;
 pub(super) use recording::{BRUSHED, LOVED, OTHER, SEED, artist, mbid, source};
-pub(super) use scratch::Scratch;
-pub(super) use typing::typing;

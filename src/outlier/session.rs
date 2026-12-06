@@ -1,7 +1,8 @@
 use std::sync::Arc;
 
 use crate::{
-	ask, cache::username, declaration::parse, endpoint::Remote, meta_brainz::Limiter, world::World,
+	ask, cache::username, declaration::parse, endpoint::Remote, meta_brainz::Limiter, place::Place,
+	world::World,
 };
 
 use super::{
@@ -11,7 +12,6 @@ use super::{
 	interactive::{self, Desk},
 	listened::{dumped, listened},
 	meta,
-	place::Place,
 	render::render,
 	request::Request,
 };

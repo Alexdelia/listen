@@ -1,6 +1,6 @@
 use std::fs;
 
-use crate::outlier::{cache::undeclared::write, test_support::Scratch};
+use crate::{outlier::cache::undeclared::write, test_support::Scratch};
 
 #[test]
 fn the_undeclared_listen_is_written_as_a_csv_under_the_cache_and_its_path_given_back() {

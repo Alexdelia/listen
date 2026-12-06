@@ -3,6 +3,7 @@ use std::{ffi::OsString, sync::Arc};
 use console::strip_ansi_codes;
 use listen_agent::test_support::Answer;
 use listen_process::test_support::Script;
+use listen_prompt::test_support::typing::typing;
 use miette::miette;
 use musicbrainz_rs::entity::recording::Recording;
 use serde_json::json;
@@ -12,7 +13,7 @@ use crate::{
 	streaming_source::test_support::OutputWriting,
 	tag_suggestion::{
 		model::test_support::plant_model,
-		test_support::{Stage, exited, typing},
+		test_support::{Stage, exited},
 	},
 	world::test_support::{RefusingOn, mute},
 };
@@ -161,7 +162,7 @@ fn a_model_build_declined_suggests_nothing_more() {
 		exited(0, b"", b""),
 		exited(0, b"", DRY_RUN),
 	])));
-	let (_keyboard, term) = typing("n");
+	let (_keyboard, term) = typing("n").expect("the keystroke is typed");
 	let suggester = stage.suggester(runner, term);
 	let mut out = Vec::new();
 

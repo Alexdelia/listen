@@ -6,8 +6,9 @@ use crate::{
 		calibrate::Calibration,
 		fit::{calibrated, paired},
 		predict::Point,
-		test_support::{LOVED, Scratch, db, fans, mbid},
+		test_support::{LOVED, db, fans, mbid},
 	},
+	test_support::Scratch,
 };
 
 const LIKED_SEED: u32 = 0;

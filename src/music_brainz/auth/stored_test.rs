@@ -1,8 +1,10 @@
 use std::fs;
 
-use crate::music_brainz::auth::{
-	SCOPE,
-	stored::{Kept, Stored, kept, path, store, stored, superseded_path},
+use crate::{
+	music_brainz::auth::{
+		SCOPE,
+		stored::{Kept, Stored, kept, path, store, stored, superseded_path},
+	},
 	test_support::Scratch,
 };
 

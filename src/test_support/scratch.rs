@@ -4,12 +4,12 @@ use std::{
 	process,
 };
 
-pub(in crate::sync) struct Scratch(PathBuf);
+pub(crate) struct Scratch(PathBuf);
 
 impl Scratch {
-	pub(in crate::sync) fn new(name: &str) -> Self {
+	pub(crate) fn new(name: &str) -> Self {
 		let dir = env::temp_dir().join(format!(
-			"declarative_listen_sync_{name}_{pid}",
+			"declarative_listen_{name}_{pid}",
 			pid = process::id()
 		));
 		drop(fs::remove_dir_all(&dir));
@@ -18,7 +18,7 @@ impl Scratch {
 		Self(dir)
 	}
 
-	pub(in crate::sync) fn path(&self) -> &Path {
+	pub(crate) fn path(&self) -> &Path {
 		&self.0
 	}
 }

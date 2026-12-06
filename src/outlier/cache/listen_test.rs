@@ -5,8 +5,8 @@ use crate::{
 	outlier::{
 		cache::listen::{read, write},
 		fetch::{Listen, ListenCount},
-		test_support::Scratch,
 	},
+	test_support::Scratch,
 };
 
 fn count() -> ListenCount {

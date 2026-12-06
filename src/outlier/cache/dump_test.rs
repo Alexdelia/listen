@@ -6,8 +6,8 @@ use crate::{
 		cache::dump::{read, write},
 		dump::Held,
 		fetch::{Listen, ListenCount},
-		test_support::Scratch,
 	},
+	test_support::Scratch,
 };
 
 fn held() -> Held {

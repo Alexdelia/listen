@@ -5,10 +5,8 @@ use musicbrainz_rs::entity::recording::Recording;
 
 use crate::{
 	library::gain::carried,
-	sync::{
-		tag::{artist_sort, subtitle, title_sort, write},
-		test_support::Scratch,
-	},
+	sync::tag::{artist_sort, subtitle, title_sort, write},
+	test_support::Scratch,
 };
 
 const FULL: &str = r#"{

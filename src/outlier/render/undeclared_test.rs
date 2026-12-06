@@ -8,8 +8,9 @@ use crate::{
 			listing::listed,
 			undeclared::{CAP, more, undeclared},
 		},
-		test_support::{Scratch, undeclared as undeclared_of},
+		test_support::undeclared as undeclared_of,
 	},
+	test_support::Scratch,
 	world::test_support::{Refusing, RefusingOn},
 };
 

@@ -4,11 +4,8 @@ use async_std::{channel, task::block_on};
 
 use crate::{
 	library::recording::path_in,
-	sync::{
-		channel::Action,
-		remove::remove,
-		test_support::{Scratch, source},
-	},
+	sync::{channel::Action, remove::remove, test_support::source},
+	test_support::Scratch,
 };
 
 #[test]

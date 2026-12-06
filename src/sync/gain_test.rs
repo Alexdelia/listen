@@ -6,9 +6,12 @@ use std::{
 
 use listen_process::test_support::Script;
 
-use crate::sync::{
-	gain::{each, hidden_sibling, moved_over, ready, write},
-	test_support::{Scratch, exited},
+use crate::{
+	sync::{
+		gain::{each, hidden_sibling, moved_over, ready, write},
+		test_support::exited,
+	},
+	test_support::Scratch,
 };
 
 fn planted(scratch: &Scratch, name: &str) -> PathBuf {

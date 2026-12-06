@@ -1,7 +1,10 @@
 use listen_process::Run;
 use miette::IntoDiagnostic as _;
 
-use crate::outlier::{analyze::Analysis, place::Place, render};
+use crate::{
+	outlier::{analyze::Analysis, render},
+	place::Place,
+};
 
 use super::{desk::Desk, play::Player, review::review};
 

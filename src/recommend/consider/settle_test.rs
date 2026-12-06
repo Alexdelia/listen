@@ -6,6 +6,7 @@ use std::{
 
 use async_std::task::block_on;
 use console::strip_ansi_codes;
+use listen_prompt::test_support::typing::typing;
 use miette::miette;
 
 use crate::{
@@ -13,7 +14,7 @@ use crate::{
 	recommend::{
 		consider::{
 			settle::{Step, settle},
-			test_support::{NOW, clock_at, reading, typing},
+			test_support::{NOW, clock_at, reading},
 		},
 		recommendation::{Origin, Recommendation},
 	},
@@ -85,7 +86,7 @@ fn drive(
 	decline: Result<(), &'static str>,
 	keystroke: &str,
 ) -> Driven {
-	let (_keyboard, term) = typing(keystroke);
+	let (_keyboard, term) = typing(keystroke).expect("the keystroke is typed");
 	let log = Log::default();
 	let (declare_log, decline_log) = (Arc::clone(&log), Arc::clone(&log));
 

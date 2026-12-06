@@ -1,14 +1,16 @@
+use listen_prompt::test_support::typing::typing;
+
 use crate::{
 	declaration::Source,
 	outlier::{
 		interactive::answer::{Answer, ask},
-		test_support::{record, typing},
+		test_support::record,
 	},
 	world::test_support::mute,
 };
 
 fn answered(keystroke: &str) -> Answer {
-	let (_keyboard, term) = typing(keystroke);
+	let (_keyboard, term) = typing(keystroke).expect("the keystroke is typed");
 
 	ask(&term, &record(Source::from_u128(1))).unwrap()
 }

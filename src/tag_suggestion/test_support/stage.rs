@@ -9,10 +9,11 @@ use crate::{
 	endpoint::Endpoint,
 	meta_brainz::test_support::permissive,
 	tag_suggestion::suggester::{CacheRoot, Suggester},
+	test_support::Scratch,
 	world::test_support::mute,
 };
 
-use super::{booth::absent, scratch::Scratch};
+use super::booth::absent;
 
 pub(in crate::tag_suggestion) struct Stage {
 	pub cache: Box<CacheRoot>,

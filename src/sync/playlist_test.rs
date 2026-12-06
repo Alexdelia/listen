@@ -13,8 +13,9 @@ use crate::{
 	sync::{
 		filter::{LibraryDir, SyncEntry},
 		playlist::all,
-		test_support::{Scratch, source, tagged},
+		test_support::{source, tagged},
 	},
+	test_support::Scratch,
 };
 
 struct Library {

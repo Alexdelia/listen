@@ -13,11 +13,11 @@ use crate::{
 		skip::Skip,
 		stream::Stream,
 		test_support::{
-			Ground, NOTHING_RECORDED, Scratch, canned, failing, plain_arg, recommended, request,
-			tagged,
+			Ground, NOTHING_RECORDED, canned, failing, plain_arg, recommended, request, tagged,
 		},
 		traced::{Tracing, traced},
 	},
+	test_support::Scratch,
 	world::test_support::Refusing,
 };
 

@@ -14,8 +14,9 @@ use crate::{
 	sync::{
 		refresh::{Walk, metadata::run},
 		tag::write,
-		test_support::{Scratch, source},
+		test_support::source,
 	},
+	test_support::Scratch,
 };
 
 const RECORDING: &[u8] = br#"{"id":"00000000-0000-0000-0000-000000000001","title":"a title"}"#;

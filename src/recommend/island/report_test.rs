@@ -11,8 +11,9 @@ use crate::{
 			seed,
 			test_support::{LineLimit, found, library, meta, source},
 		},
-		test_support::{Scratch, tagged},
+		test_support::tagged,
 	},
+	test_support::Scratch,
 };
 
 const TUNING: Tuning = Tuning {

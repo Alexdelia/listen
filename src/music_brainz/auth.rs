@@ -14,8 +14,6 @@ mod scope;
 mod stored;
 #[cfg(test)]
 mod stored_test;
-#[cfg(test)]
-mod test_support;
 mod token;
 #[cfg(test)]
 mod token_test;

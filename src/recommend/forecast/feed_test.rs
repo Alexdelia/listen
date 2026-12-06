@@ -6,11 +6,12 @@ use crate::{
 		feed::{Fed, Report as FedReport},
 		forecast::{
 			feed::feed,
-			test_support::{LOVED, Scratch, arg, clock, db, fans, local, mbid},
+			test_support::{LOVED, arg, clock, db, fans, local, mbid},
 		},
 		log::Log,
 		skip::Skip,
 	},
+	test_support::Scratch,
 };
 
 const LIKED_SEED: u32 = 0;
@@ -112,7 +113,7 @@ fn a_known_artist_is_fed_only_when_asked_to() {
 
 #[test]
 fn the_fed_picks_are_logged_where_the_feed_was_told() {
-	let scratch = Scratch::new("feed_logged");
+	let scratch = Scratch::new("forecast_feed_logged");
 	let island = scratch.path().join("island.jsonl");
 	let local = local(db(&listen(), &DECLARED, &[]), &DECLARED);
 	let log = scratch.path().join("forecast.jsonl");

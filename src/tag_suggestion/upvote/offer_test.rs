@@ -1,11 +1,12 @@
 use console::{Term, strip_ansi_codes};
 use listen_agent::{CLIENT, test_support::Answer};
+use listen_prompt::test_support::typing::typing;
 use uuid::Uuid;
 
 use crate::{
 	tag_suggestion::{
 		select::Suggestion,
-		test_support::{Booth, GRANTED, absent, given, typing, unreadable},
+		test_support::{Booth, GRANTED, absent, given, unreadable},
 		upvote::{Credential, offer},
 	},
 	world::test_support::{RefusingOn, mute},
@@ -67,7 +68,7 @@ fn without_a_terminal_the_suggestions_are_only_listed() {
 #[test]
 fn without_musicbrainz_credentials_the_suggestions_are_only_listed() {
 	let booth = Booth::new("offer_no_credential", Vec::new());
-	let (_keyboard, term) = typing("");
+	let (_keyboard, term) = typing("").expect("the keystroke is typed");
 
 	let offered = offered(&booth, &two(), absent(), &term);
 
@@ -78,7 +79,7 @@ fn without_musicbrainz_credentials_the_suggestions_are_only_listed() {
 #[test]
 fn nothing_to_suggest_is_said_without_asking() {
 	let booth = Booth::new("offer_empty", Vec::new());
-	let (_keyboard, term) = typing("");
+	let (_keyboard, term) = typing("").expect("the keystroke is typed");
 
 	let offered = offered(&booth, &[], given(), &term);
 
@@ -92,7 +93,7 @@ fn the_checked_genres_are_upvoted_on_musicbrainz_and_marked() {
 		"offer_upvoted",
 		vec![Answer::new(200, GRANTED), Answer::new(200, b"")],
 	);
-	let (_keyboard, term) = typing("\x1b[B \n");
+	let (_keyboard, term) = typing("\x1b[B \n").expect("the keystroke is typed");
 
 	let offered = offered(&booth, &two(), given(), &term);
 
@@ -118,7 +119,7 @@ fn the_checked_genres_are_upvoted_on_musicbrainz_and_marked() {
 #[test]
 fn nothing_checked_submits_nothing() {
 	let booth = Booth::logged_in("offer_unchecked", Vec::new());
-	let (_keyboard, term) = typing("\n");
+	let (_keyboard, term) = typing("\n").expect("the keystroke is typed");
 
 	let offered = offered(&booth, &two(), given(), &term);
 
@@ -130,7 +131,7 @@ fn nothing_checked_submits_nothing() {
 #[test]
 fn a_declined_login_is_said_under_the_rows() {
 	let booth = Booth::new("offer_declined_login", Vec::new());
-	let (_keyboard, term) = typing(" \nn");
+	let (_keyboard, term) = typing(" \nn").expect("the keystroke is typed");
 
 	let offered = offered(&booth, &two(), given(), &term);
 
@@ -147,7 +148,7 @@ fn a_refused_submission_is_said_on_err_under_the_rows() {
 		"offer_refused",
 		vec![Answer::new(200, GRANTED), Answer::new(400, b"bad")],
 	);
-	let (_keyboard, term) = typing(" \n");
+	let (_keyboard, term) = typing(" \n").expect("the keystroke is typed");
 
 	let offered = offered(&booth, &two(), given(), &term);
 
@@ -164,7 +165,7 @@ fn a_refused_submission_is_said_on_err_under_the_rows() {
 #[test]
 fn credentials_that_cannot_be_read_are_an_error() {
 	let booth = Booth::new("offer_unreadable_credential", Vec::new());
-	let (_keyboard, term) = typing("");
+	let (_keyboard, term) = typing("").expect("the keystroke is typed");
 
 	let offered = offered(&booth, &two(), unreadable(), &term);
 
@@ -178,7 +179,7 @@ fn credentials_that_cannot_be_read_are_an_error() {
 #[test]
 fn a_checkbox_that_cannot_be_read_is_an_error() {
 	let booth = Booth::new("offer_unread_checkbox", Vec::new());
-	let (keyboard, term) = typing("");
+	let (keyboard, term) = typing("").expect("the keystroke is typed");
 	drop(keyboard);
 
 	let offered = offered(&booth, &two(), given(), &term);
@@ -194,7 +195,7 @@ fn a_checkbox_that_cannot_be_read_is_an_error() {
 #[test]
 fn rows_that_cannot_be_written_after_the_vote_are_an_error() {
 	let booth = Booth::new("offer_unwritten", Vec::new());
-	let (_keyboard, term) = typing("\n");
+	let (_keyboard, term) = typing("\n").expect("the keystroke is typed");
 	let mut err = Vec::new();
 
 	let error = offer(

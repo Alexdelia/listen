@@ -11,9 +11,10 @@ use listen_clock::test_support::Manual;
 use crate::{
 	endpoint::Endpoint,
 	tag_suggestion::{
-		test_support::{KitParts, Scratch},
+		test_support::KitParts,
 		vocabulary::{cached_at, load, names, url},
 	},
+	test_support::Scratch,
 };
 
 const DAY: Duration = Duration::from_hours(24);

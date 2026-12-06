@@ -1,14 +1,15 @@
 use std::fs;
 
 use console::strip_ansi_codes;
+use listen_prompt::test_support::typing::typing;
 
 use crate::{
 	declaration::Q_MAX,
 	r#match::{
 		declare::{Answer, answer, declare, hint},
 		desk::Desk,
-		test_support::{Scratch, typing},
 	},
+	test_support::Scratch,
 	world::test_support::{Refusing, mute},
 };
 
@@ -68,7 +69,7 @@ fn declared_in(
 	let scratch = Scratch::new(name);
 	let declaration = scratch.path().join("listen.ron");
 	fs::write(&declaration, content).unwrap();
-	let (_keyboard, term) = typing(keystroke);
+	let (_keyboard, term) = typing(keystroke).expect("the keystroke is typed");
 	let mut out = Vec::new();
 
 	let declared = declare(

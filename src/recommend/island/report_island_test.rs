@@ -7,8 +7,9 @@ use crate::{
 			report_island::Island,
 			test_support::{cohort, island, library},
 		},
-		test_support::{Scratch, tagged},
+		test_support::tagged,
 	},
+	test_support::Scratch,
 };
 
 #[test]

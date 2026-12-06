@@ -9,8 +9,9 @@ use crate::{
 	library::recording::path_in,
 	sync::{
 		refresh::{Walk, gain::run},
-		test_support::{Scratch, exited, source},
+		test_support::{exited, source},
 	},
+	test_support::Scratch,
 };
 
 fn declared(source_list: &[Source]) -> Vec<Entry> {

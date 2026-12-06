@@ -2,13 +2,14 @@ use std::io::Write;
 
 use console::{Term, strip_ansi_codes};
 use listen_process::test_support::Script;
+use listen_prompt::test_support::typing::typing;
 
 use crate::{
 	declaration::Source,
 	outlier::{
 		analyze::{Analysis, Record},
 		interactive::{desk::Desk, run::run},
-		test_support::{Ground, analysis, record, typing, undeclared},
+		test_support::{Ground, analysis, record, undeclared},
 	},
 	world::test_support::{RefusingOn, mute},
 };
@@ -58,7 +59,7 @@ fn no_outlier_prints_none_then_the_undeclared() {
 
 #[test]
 fn quit_stops_before_the_undeclared() {
-	let (_keyboard, term) = typing("q");
+	let (_keyboard, term) = typing("q").expect("the keystroke is typed");
 
 	let said = ran(
 		&term,
@@ -79,7 +80,7 @@ fn an_outlier_never_listened_is_not_asked_about() {
 
 #[test]
 fn a_skip_moves_on_to_the_undeclared() {
-	let (_keyboard, term) = typing("n");
+	let (_keyboard, term) = typing("n").expect("the keystroke is typed");
 
 	let said = ran(
 		&term,

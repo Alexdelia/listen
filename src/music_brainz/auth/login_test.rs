@@ -5,6 +5,7 @@ use listen_process::{
 	Call, Stream,
 	test_support::{Reply, Script},
 };
+use listen_prompt::test_support::typing::typing;
 
 use crate::{
 	endpoint::{Endpoint, test_support::Local},
@@ -12,7 +13,6 @@ use crate::{
 	music_brainz::auth::{
 		Client,
 		login::{authorize_url, run},
-		test_support::typing,
 	},
 	world::test_support::Refusing,
 };
@@ -60,7 +60,7 @@ fn the_login_url_is_built_on_the_musicbrainz_web_endpoint() {
 #[test]
 fn a_login_the_user_declines_ends_without_a_token() {
 	let local = Local::in_turn(Vec::new());
-	let (_keyboard, term) = typing("n");
+	let (_keyboard, term) = typing("n").expect("the keystroke is typed");
 	let script = Script::new(Vec::new());
 	let mut out = Vec::<u8>::new();
 
@@ -75,7 +75,7 @@ fn a_login_the_user_declines_ends_without_a_token() {
 #[test]
 fn an_accepted_login_prints_the_url_opens_it_and_exchanges_the_code_typed() {
 	let local = Local::in_turn(vec![Answer::new(200, GRANTED)]);
-	let (_keyboard, term) = typing(concat!("y", "the-code\n"));
+	let (_keyboard, term) = typing(concat!("y", "the-code\n")).expect("the keystroke is typed");
 	let script = opened(0);
 	let mut out = Vec::<u8>::new();
 
@@ -102,7 +102,7 @@ fn an_accepted_login_prints_the_url_opens_it_and_exchanges_the_code_typed() {
 #[test]
 fn a_browser_that_cannot_be_opened_ends_the_login_with_an_error() {
 	let local = Local::in_turn(Vec::new());
-	let (_keyboard, term) = typing("y");
+	let (_keyboard, term) = typing("y").expect("the keystroke is typed");
 
 	let error = run(
 		&local.remote(),
@@ -121,7 +121,7 @@ fn a_browser_that_cannot_be_opened_ends_the_login_with_an_error() {
 #[test]
 fn a_url_that_cannot_be_printed_ends_the_login_before_the_browser_opens() {
 	let local = Local::in_turn(Vec::new());
-	let (_keyboard, term) = typing("y");
+	let (_keyboard, term) = typing("y").expect("the keystroke is typed");
 	let script = opened(0);
 
 	let error = run(&local.remote(), &client(), &mut Refusing, &term, &script)
@@ -135,7 +135,7 @@ fn a_url_that_cannot_be_printed_ends_the_login_before_the_browser_opens() {
 #[test]
 fn a_terminal_that_cannot_be_read_ends_the_login_before_anything_is_printed() {
 	let local = Local::in_turn(Vec::new());
-	let (keyboard, term) = typing("y");
+	let (keyboard, term) = typing("y").expect("the keystroke is typed");
 	drop(keyboard);
 	let mut out = Vec::<u8>::new();
 
@@ -150,7 +150,7 @@ fn a_terminal_that_cannot_be_read_ends_the_login_before_anything_is_printed() {
 #[test]
 fn an_authorization_code_that_cannot_be_read_ends_the_login_with_an_error() {
 	let local = Local::in_turn(Vec::new());
-	let (keyboard, term) = typing("y");
+	let (keyboard, term) = typing("y").expect("the keystroke is typed");
 	let script = opened(0);
 
 	let error = run(

@@ -2,7 +2,7 @@ use std::cell::Cell;
 
 use crate::{
 	line::{line, parsed, typed},
-	test_support::{keyboard::keyboard_typing, no_terminal::no_terminal},
+	test_support::{no_terminal::no_terminal, typing::typing},
 };
 
 fn even(text: &str) -> Result<u32, String> {
@@ -28,14 +28,14 @@ fn a_blank_line_is_refused() {
 
 #[test]
 fn line_returns_the_trimmed_typed_text() {
-	let (_keyboard, term) = keyboard_typing("  abc123 \n");
+	let (_keyboard, term) = typing("  abc123 \n").expect("the keystroke is typed");
 
 	assert_eq!(line(&term, "code").expect("line reads"), "abc123");
 }
 
 #[test]
 fn line_refuses_an_empty_line_then_takes_the_next() {
-	let (_keyboard, term) = keyboard_typing("\nabc\n");
+	let (_keyboard, term) = typing("\nabc\n").expect("the keystroke is typed");
 
 	assert_eq!(line(&term, "code").expect("line reads"), "abc");
 }
@@ -49,21 +49,21 @@ fn line_without_a_terminal_is_an_error() {
 
 #[test]
 fn parsed_reports_the_parsed_value() {
-	let (_keyboard, term) = keyboard_typing("42\n");
+	let (_keyboard, term) = typing("42\n").expect("the keystroke is typed");
 
 	assert_eq!(parsed(&term, "even", even).expect("parsed reads"), 42);
 }
 
 #[test]
 fn parsed_retries_until_the_text_parses() {
-	let (_keyboard, term) = keyboard_typing("7\nx\n8\n");
+	let (_keyboard, term) = typing("7\nx\n8\n").expect("the keystroke is typed");
 
 	assert_eq!(parsed(&term, "even", even).expect("parsed reads"), 8);
 }
 
 #[test]
 fn parsed_parses_each_typed_line_once() {
-	let (_keyboard, term) = keyboard_typing("2\n");
+	let (_keyboard, term) = typing("2\n").expect("the keystroke is typed");
 	let calls = Cell::new(0_u32);
 
 	let value = parsed(&term, "even", |text| {

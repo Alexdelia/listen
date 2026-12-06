@@ -2,7 +2,7 @@ use console::{Key, Style, strip_ansi_codes};
 
 use crate::{
 	press::{Choice, press, question, resolve},
-	test_support::{keyboard::keyboard_typing, no_terminal::no_terminal},
+	test_support::{no_terminal::no_terminal, typing::typing},
 };
 
 fn choices() -> Vec<Choice> {
@@ -77,7 +77,7 @@ fn a_prompt_with_no_terminal_to_read_refuses_instead_of_asking_forever() {
 
 #[test]
 fn press_returns_the_chosen_key() {
-	let (_keyboard, term) = keyboard_typing("P");
+	let (_keyboard, term) = typing("P").expect("the keystroke is typed");
 
 	assert_eq!(
 		press(&term, "apply", &choices(), 'y').expect("press reads"),
@@ -87,7 +87,7 @@ fn press_returns_the_chosen_key() {
 
 #[test]
 fn press_takes_on_enter_for_enter() {
-	let (_keyboard, term) = keyboard_typing("\n");
+	let (_keyboard, term) = typing("\n").expect("the keystroke is typed");
 
 	assert_eq!(
 		press(&term, "apply", &choices(), 'n').expect("press reads"),
@@ -97,7 +97,7 @@ fn press_takes_on_enter_for_enter() {
 
 #[test]
 fn press_waits_through_a_key_not_offered() {
-	let (_keyboard, term) = keyboard_typing("x\x1b[A3");
+	let (_keyboard, term) = typing("x\x1b[A3").expect("the keystroke is typed");
 
 	assert_eq!(
 		press(&term, "apply", &choices(), 'y').expect("press reads"),
@@ -112,7 +112,7 @@ fn a_key_that_is_neither_enter_nor_a_character_resolves_to_nothing() {
 
 #[test]
 fn press_fails_when_the_terminal_cannot_be_written() {
-	let (keyboard, term) = keyboard_typing("y");
+	let (keyboard, term) = typing("y").expect("the keystroke is typed");
 	drop(keyboard);
 
 	let error = press(&term, "apply", &choices(), 'y').expect_err("a closed pty is refused");

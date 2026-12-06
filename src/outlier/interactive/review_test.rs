@@ -8,13 +8,14 @@ use std::{
 
 use console::strip_ansi_codes;
 use listen_process::test_support::{Reply, Script};
+use listen_prompt::test_support::typing::typing;
 
 use crate::{
 	declaration::Source,
 	outlier::{
 		analyze::Record,
 		interactive::{desk::Desk, play::Player, review::review},
-		test_support::{Ground, record, typing},
+		test_support::{Ground, record},
 	},
 	world::test_support::{Refusing, RefusingOn, mute},
 };
@@ -54,7 +55,7 @@ fn reviewed_on(
 }
 
 fn reviewed_by(ground: &Ground, keystroke: &str, script: &Script) -> Reviewed {
-	let (_keyboard, term) = typing(keystroke);
+	let (_keyboard, term) = typing(keystroke).expect("the keystroke is typed");
 	let (mut out, mut err) = (Vec::new(), Vec::new());
 	let flow = reviewed_on(
 		ground,
@@ -78,7 +79,7 @@ fn reviewed(ground: &Ground, keystroke: &str) -> Reviewed {
 }
 
 fn refused(ground: &Ground, keystroke: &str, out: &mut dyn Write, err: &mut dyn Write) -> String {
-	let (_keyboard, term) = typing(keystroke);
+	let (_keyboard, term) = typing(keystroke).expect("the keystroke is typed");
 
 	reviewed_on(
 		ground,

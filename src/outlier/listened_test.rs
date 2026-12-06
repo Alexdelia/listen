@@ -16,8 +16,9 @@ use crate::{
 		dump::Held,
 		fetch::{Listen, ListenCount},
 		listened::{dumped, listened},
-		test_support::{Bench, Scratch, listen_stat, recording},
+		test_support::{Bench, listen_stat, recording},
 	},
+	test_support::Scratch,
 	world::test_support::RefusingOn,
 };
 

@@ -4,7 +4,8 @@ use miette::IntoDiagnostic as _;
 
 use crate::{
 	format,
-	outlier::{analyze::Record, place::Place, render},
+	outlier::{analyze::Record, render},
+	place::Place,
 };
 
 use super::{

@@ -4,8 +4,9 @@ use crate::{
 	declaration::Source,
 	recommend::{
 		labelled::Labelled,
-		test_support::{NOTHING_RECORDED, Scratch, tagged},
+		test_support::{NOTHING_RECORDED, tagged},
 	},
+	test_support::Scratch,
 	world::test_support::RefusingOn,
 };
 

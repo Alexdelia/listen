@@ -5,6 +5,7 @@ use std::{
 use listen_agent::test_support::Answer;
 use listen_cache::json;
 use listen_process::test_support::{Reply, Script};
+use listen_prompt::test_support::typing::typing;
 
 use crate::{
 	endpoint::test_support::Local,
@@ -12,9 +13,9 @@ use crate::{
 		Client, SCOPE, acquire,
 		held::keep,
 		stored::{Kept, Stored, path, store, stored},
-		test_support::{Scratch, typing},
 		token::Token,
 	},
+	test_support::Scratch,
 	world::test_support::Refusing,
 };
 
@@ -44,7 +45,7 @@ fn keeps_refresh(root: &Path, expected: &str) -> bool {
 fn a_token_already_held_is_handed_back_without_a_request() {
 	let local = Local::in_turn(Vec::new());
 	let scratch = Scratch::new("acquire_held");
-	let (_keyboard, term) = typing("");
+	let (_keyboard, term) = typing("").expect("the keystroke is typed");
 	keep(
 		local.clock.as_ref(),
 		&Token {
@@ -73,7 +74,7 @@ fn a_token_already_held_is_handed_back_without_a_request() {
 fn a_stored_refresh_token_is_exchanged_then_the_new_token_is_stored_and_held() {
 	let local = Local::in_turn(vec![Answer::new(200, GRANTED)]);
 	let scratch = Scratch::new("acquire_refresh");
-	let (_keyboard, term) = typing("");
+	let (_keyboard, term) = typing("").expect("the keystroke is typed");
 	store(scratch.path(), "old").expect("the old token is stored");
 	let mut err = Vec::<u8>::new();
 
@@ -109,7 +110,7 @@ fn a_stored_refresh_token_is_exchanged_then_the_new_token_is_stored_and_held() {
 fn a_login_that_expired_says_so_and_asks_for_a_new_one() {
 	let local = Local::in_turn(vec![Answer::new(400, REJECTED)]);
 	let scratch = Scratch::new("acquire_expired");
-	let (_keyboard, term) = typing("n");
+	let (_keyboard, term) = typing("n").expect("the keystroke is typed");
 	store(scratch.path(), "old").expect("the old token is stored");
 	let mut err = Vec::<u8>::new();
 
@@ -132,7 +133,7 @@ fn a_login_that_expired_says_so_and_asks_for_a_new_one() {
 fn a_login_granted_another_scope_says_so_and_asks_for_a_new_one() {
 	let local = Local::in_turn(Vec::new());
 	let scratch = Scratch::new("acquire_outscoped");
-	let (_keyboard, term) = typing("n");
+	let (_keyboard, term) = typing("n").expect("the keystroke is typed");
 	json::write(
 		&path(scratch.path()),
 		&Stored {
@@ -166,7 +167,7 @@ fn a_login_granted_another_scope_says_so_and_asks_for_a_new_one() {
 fn no_login_at_all_asks_for_one_without_a_word() {
 	let local = Local::in_turn(Vec::new());
 	let scratch = Scratch::new("acquire_nothing");
-	let (_keyboard, term) = typing("n");
+	let (_keyboard, term) = typing("n").expect("the keystroke is typed");
 	let mut err = Vec::<u8>::new();
 
 	let access = acquire(
@@ -188,7 +189,7 @@ fn no_login_at_all_asks_for_one_without_a_word() {
 fn a_login_made_through_the_browser_is_stored_and_held() {
 	let local = Local::in_turn(vec![Answer::new(200, GRANTED)]);
 	let scratch = Scratch::new("acquire_login");
-	let (_keyboard, term) = typing(concat!("y", "the-code\n"));
+	let (_keyboard, term) = typing(concat!("y", "the-code\n")).expect("the keystroke is typed");
 	let mut out = Vec::<u8>::new();
 
 	let access = acquire(
@@ -211,7 +212,7 @@ fn a_login_made_through_the_browser_is_stored_and_held() {
 fn a_token_granted_with_no_refresh_token_stores_nothing_and_is_still_handed_back() {
 	let local = Local::in_turn(vec![Answer::new(200, br#"{"access_token":"A"}"#)]);
 	let scratch = Scratch::new("acquire_no_refresh");
-	let (_keyboard, term) = typing(concat!("y", "the-code\n"));
+	let (_keyboard, term) = typing(concat!("y", "the-code\n")).expect("the keystroke is typed");
 
 	let access = acquire(
 		&local.remote(),
@@ -232,7 +233,7 @@ fn a_token_granted_with_no_refresh_token_stores_nothing_and_is_still_handed_back
 fn a_refresh_refused_for_any_other_reason_is_an_error() {
 	let local = Local::in_turn(vec![Answer::new(500, b"broken")]);
 	let scratch = Scratch::new("acquire_refresh_refused");
-	let (_keyboard, term) = typing("");
+	let (_keyboard, term) = typing("").expect("the keystroke is typed");
 	store(scratch.path(), "old").expect("the old token is stored");
 
 	let error = acquire(
@@ -257,7 +258,7 @@ fn a_refresh_refused_for_any_other_reason_is_an_error() {
 fn a_token_file_that_cannot_be_read_is_an_error() {
 	let local = Local::in_turn(Vec::new());
 	let scratch = Scratch::new("acquire_unreadable");
-	let (_keyboard, term) = typing("");
+	let (_keyboard, term) = typing("").expect("the keystroke is typed");
 	fs::create_dir_all(path(scratch.path())).expect("a dir stands where the file belongs");
 
 	let error = acquire(
@@ -278,7 +279,7 @@ fn a_token_file_that_cannot_be_read_is_an_error() {
 fn a_refresh_token_that_cannot_be_stored_is_an_error() {
 	let local = Local::in_turn(vec![Answer::new(200, GRANTED)]);
 	let scratch = Scratch::new("acquire_unstorable");
-	let (_keyboard, term) = typing(concat!("y", "the-code\n"));
+	let (_keyboard, term) = typing(concat!("y", "the-code\n")).expect("the keystroke is typed");
 	let root = scratch.path().join("root");
 	fs::write(&root, "a file").expect("the file is planted");
 
@@ -300,7 +301,7 @@ fn a_refresh_token_that_cannot_be_stored_is_an_error() {
 fn a_login_that_cannot_be_made_is_an_error() {
 	let local = Local::in_turn(Vec::new());
 	let scratch = Scratch::new("acquire_login_failed");
-	let (_keyboard, term) = typing("y");
+	let (_keyboard, term) = typing("y").expect("the keystroke is typed");
 
 	let error = acquire(
 		&local.remote(),
@@ -320,7 +321,7 @@ fn a_login_that_cannot_be_made_is_an_error() {
 fn an_expired_login_that_cannot_be_said_is_an_error() {
 	let local = Local::in_turn(vec![Answer::new(400, REJECTED)]);
 	let scratch = Scratch::new("acquire_expired_unsaid");
-	let (_keyboard, term) = typing("");
+	let (_keyboard, term) = typing("").expect("the keystroke is typed");
 	store(scratch.path(), "old").expect("the old token is stored");
 
 	let error = acquire(
@@ -341,7 +342,7 @@ fn an_expired_login_that_cannot_be_said_is_an_error() {
 fn a_login_granted_another_scope_that_cannot_be_said_is_an_error() {
 	let local = Local::in_turn(Vec::new());
 	let scratch = Scratch::new("acquire_outscoped_unsaid");
-	let (_keyboard, term) = typing("");
+	let (_keyboard, term) = typing("").expect("the keystroke is typed");
 	json::write(
 		&path(scratch.path()),
 		&Stored {

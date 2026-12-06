@@ -8,15 +8,17 @@ use std::{
 use async_std::task::block_on;
 use console::{Term, strip_ansi_codes};
 use listen_agent::test_support::Answer;
+use listen_prompt::test_support::typing::typing;
 use serde_json::{Value, json};
 
 use crate::{
 	r#match::{
 		desk::Desk,
 		run::run_on,
-		test_support::{Bench, SONG_LINE, Scratch, failed, printed, ran, typing},
+		test_support::{Bench, SONG_LINE, failed, printed, ran},
 		verify::watch,
 	},
+	test_support::Scratch,
 	world::test_support::{RefusingOn, mute},
 };
 
@@ -96,7 +98,7 @@ fn matched(
 fn play(name: &str, bench: &Bench, keystroke: &str, recommend: bool) -> Played {
 	let scratch = Scratch::new(name);
 	let declaration = declaration_in(&scratch);
-	let (_keyboard, term) = typing(keystroke);
+	let (_keyboard, term) = typing(keystroke).expect("the keystroke is typed");
 	let mut out = Vec::new();
 
 	let (declared, suggested) = matched(bench, &declaration, &mut out, &term, recommend);
@@ -130,7 +132,7 @@ fn failure(
 
 fn refused_on(word: &'static str, bench: &Bench, keystroke: &str) -> String {
 	let scratch = Scratch::new("refused");
-	let (_keyboard, term) = typing(keystroke);
+	let (_keyboard, term) = typing(keystroke).expect("the keystroke is typed");
 
 	failure(
 		bench,
@@ -143,7 +145,7 @@ fn refused_on(word: &'static str, bench: &Bench, keystroke: &str) -> String {
 
 fn stopped(bench: &Bench, keystroke: &str, recommend: bool) -> String {
 	let scratch = Scratch::new("stopped");
-	let (_keyboard, term) = typing(keystroke);
+	let (_keyboard, term) = typing(keystroke).expect("the keystroke is typed");
 
 	failure(
 		bench,
@@ -156,7 +158,7 @@ fn stopped(bench: &Bench, keystroke: &str, recommend: bool) -> String {
 
 fn undeclarable(bench: &Bench, keystroke: &str) {
 	let scratch = Scratch::new("undeclarable");
-	let (_keyboard, term) = typing(keystroke);
+	let (_keyboard, term) = typing(keystroke).expect("the keystroke is typed");
 	let absent = scratch.path().join("listen.ron");
 
 	let error = failure(bench, &absent, &mut Vec::new(), &term, false);
@@ -581,7 +583,7 @@ fn a_suggestion_that_cannot_be_written_fails_the_match() {
 	let mut bench = Bench::new(vec![recording_with(&[linked(SOUNDCLOUD)])], Vec::new());
 	bench.suggested.said = Some("suggested");
 	let scratch = Scratch::new("suggestion_refused");
-	let (_keyboard, term) = typing("");
+	let (_keyboard, term) = typing("").expect("the keystroke is typed");
 
 	let (declared, suggested) = matched(
 		&bench,

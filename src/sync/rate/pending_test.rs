@@ -10,8 +10,9 @@ use crate::{
 			cache::{Submitted, write},
 			pending,
 		},
-		test_support::{Scratch, client, source, wire},
+		test_support::{client, source, wire},
 	},
+	test_support::Scratch,
 };
 
 fn declared(number: u128, quality: Quality) -> Entry {

@@ -1,4 +1,5 @@
 use console::Term;
+use listen_prompt::test_support::typing::typing;
 
 use crate::{
 	declaration::Source,
@@ -7,7 +8,7 @@ use crate::{
 		island::{
 			score::{Backing, Candidate, Tuning},
 			select::{Island, Setting, Stream, stream},
-			test_support::{clock, island_origin, typing},
+			test_support::{clock, island_origin},
 		},
 		log::Log,
 		skip::Skip,
@@ -68,7 +69,7 @@ fn pick(stream: &mut Stream) -> (u8, bool) {
 
 #[test]
 fn the_first_pick_is_never_asked_about() {
-	let (_keyboard, term) = typing("");
+	let (_keyboard, term) = typing("").expect("the keystroke is typed");
 	let mut stream = asking(vec![candidate(1, 2), candidate(2, 2)], term);
 
 	assert_eq!(pick(&mut stream), (1, true));
@@ -76,7 +77,7 @@ fn the_first_pick_is_never_asked_about() {
 
 #[test]
 fn a_yes_keeps_the_stream_on_the_island() {
-	let (_keyboard, term) = typing("y");
+	let (_keyboard, term) = typing("y").expect("the keystroke is typed");
 	let mut stream = asking(vec![candidate(1, 2), candidate(2, 2)], term);
 
 	assert_eq!(pick(&mut stream), (1, true));
@@ -85,7 +86,7 @@ fn a_yes_keeps_the_stream_on_the_island() {
 
 #[test]
 fn a_no_moves_the_stream_to_the_next_island() {
-	let (_keyboard, term) = typing("n");
+	let (_keyboard, term) = typing("n").expect("the keystroke is typed");
 	let mut stream = asking(vec![candidate(1, 2), candidate(2, 2)], term);
 
 	assert_eq!(pick(&mut stream), (1, true));
@@ -94,7 +95,7 @@ fn a_no_moves_the_stream_to_the_next_island() {
 
 #[test]
 fn an_island_with_nothing_left_is_left_without_asking() {
-	let (_keyboard, term) = typing("");
+	let (_keyboard, term) = typing("").expect("the keystroke is typed");
 	let mut stream = asking(vec![candidate(1, 1), candidate(2, 2)], term);
 
 	assert_eq!(pick(&mut stream), (1, true));
@@ -103,7 +104,7 @@ fn an_island_with_nothing_left_is_left_without_asking() {
 
 #[test]
 fn a_terminal_that_cannot_be_read_fails_the_stream() {
-	let (keyboard, term) = typing("y");
+	let (keyboard, term) = typing("y").expect("the keystroke is typed");
 	let mut stream = asking(vec![candidate(1, 2), candidate(2, 2)], term);
 	assert_eq!(pick(&mut stream), (1, true));
 	drop(keyboard);

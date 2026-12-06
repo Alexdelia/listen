@@ -1,6 +1,7 @@
 use std::{fs, path::Path};
 
 use console::Term;
+use listen_prompt::test_support::typing::typing;
 use serde_json::Value;
 
 use crate::{
@@ -10,14 +11,15 @@ use crate::{
 		island::{
 			feed::feed,
 			test_support::{
-				BRUSHED, LIBRARY, LOVED, SEED, SHOWN_AT, Scratch, arg, clock, crowded, index,
-				island_origin, local, mute, source, typing,
+				BRUSHED, LIBRARY, LOVED, SEED, SHOWN_AT, arg, clock, crowded, index, island_origin,
+				local, mute, source,
 			},
 		},
 		local::Local,
 		log::Log,
 		skip::Skip,
 	},
+	test_support::Scratch,
 };
 
 const NOTHING_RECORDED: &str = "/nonexistent/declarative_listen/recording";
@@ -198,7 +200,7 @@ fn an_index_without_the_listens_fails_the_feed() {
 
 #[test]
 fn every_pick_is_logged_with_the_time_of_the_clock_given() {
-	let scratch = Scratch::new("feed_logged");
+	let scratch = Scratch::new("island_feed_logged");
 	let log = scratch.path().join("recommended.jsonl");
 
 	let fed = feed(
@@ -220,7 +222,7 @@ fn every_pick_is_logged_with_the_time_of_the_clock_given() {
 
 #[test]
 fn asking_goes_through_the_terminal_the_feed_was_given() {
-	let (_keyboard, term): (_, Term) = typing("n");
+	let (_keyboard, term): (_, Term) = typing("n").expect("the keystroke is typed");
 	let island = IslandArg { ask: true, ..arg() };
 	let (mut stream, _) = split(
 		feed(

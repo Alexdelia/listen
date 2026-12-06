@@ -15,8 +15,9 @@ use crate::{
 	music_brainz::client,
 	sync::{
 		fetch::{Fetching, fetch},
-		test_support::{Scratch, exited, fetching, source},
+		test_support::{exited, fetching, source},
 	},
+	test_support::Scratch,
 };
 
 const SONG: &str = "https://music.youtube.com/watch?v=song";

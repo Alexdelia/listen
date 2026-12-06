@@ -1,10 +1,7 @@
-use crate::{meta_brainz::Limiter, world::World};
+use crate::{meta_brainz::Limiter, place::Place, world::World};
 
 use super::{
-	super::{
-		feed::Fed, local::Local, mode::Mode, place::Place, request::Request, selection,
-		target::Target,
-	},
+	super::{feed::Fed, local::Local, mode::Mode, request::Request, selection, target::Target},
 	artist::artist,
 	forecast_only::forecast_only,
 	island_only::island_only,

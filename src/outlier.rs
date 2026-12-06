@@ -13,7 +13,6 @@ mod listened_test;
 mod meta;
 #[cfg(test)]
 mod meta_test;
-mod place;
 mod render;
 mod request;
 mod run;

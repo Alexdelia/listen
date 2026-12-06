@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use async_std::channel;
 use listen_agent::test_support::Answer;
 use listen_process::test_support::Script;
+use listen_prompt::test_support::typing::typing;
 
 use crate::{
 	declaration::{Source, value::Value},
@@ -11,8 +12,9 @@ use crate::{
 		channel::Action,
 		rate::{Login, Pending},
 		rating::acquire_rating,
-		test_support::{Scratch, client, plant_refresh, source, typing, wire},
+		test_support::{client, plant_refresh, source, wire},
 	},
+	test_support::Scratch,
 	world::test_support::mute,
 };
 
@@ -108,7 +110,7 @@ fn a_declined_login_is_skipped() {
 	let local = Local::in_turn(Vec::new());
 	let scratch = Scratch::new("rating_declined");
 	let (tx, rx) = channel::unbounded();
-	let (_keyboard, term) = typing("n");
+	let (_keyboard, term) = typing("n").expect("the keystroke is typed");
 
 	let rating = acquire_rating(
 		Some(pending(&local, &scratch, rating_list())),

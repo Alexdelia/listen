@@ -2,10 +2,13 @@ use std::{io::Write, ops::ControlFlow};
 
 use console::Term;
 
-use crate::r#match::{self, Desk, Reach};
+use crate::{
+	r#match::{self, Desk, Reach},
+	place::Place,
+};
 
 use super::{
-	super::{declined, place::Place, recommendation::Recommendation},
+	super::{declined, recommendation::Recommendation},
 	reader::Reader,
 	settle::{Step, settle},
 	shared_write::SharedWrite,

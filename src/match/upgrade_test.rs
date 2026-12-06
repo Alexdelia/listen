@@ -6,9 +6,10 @@ use crate::{
 	r#match::{
 		desk::Desk,
 		measured::Measured,
-		test_support::{Bench, Scratch, failed},
+		test_support::{Bench, failed},
 		upgrade::run,
 	},
+	test_support::Scratch,
 	world::test_support::mute,
 };
 

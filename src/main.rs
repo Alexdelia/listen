@@ -35,6 +35,7 @@ mod open;
 #[cfg(test)]
 mod open_test;
 mod outlier;
+mod place;
 mod prefetch;
 mod prompt;
 mod recommend;
@@ -42,6 +43,8 @@ mod romaji;
 mod streaming_source;
 mod sync;
 mod tag_suggestion;
+#[cfg(test)]
+mod test_support;
 mod world;
 
 use dispatch::main;

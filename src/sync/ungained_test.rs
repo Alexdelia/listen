@@ -6,9 +6,10 @@ use listen_process::test_support::Script;
 use crate::{
 	library::recording::path_in,
 	sync::{
-		test_support::{Scratch, exited, source, tagged},
+		test_support::{exited, source, tagged},
 		ungained::ungained,
 	},
+	test_support::Scratch,
 	world::test_support::Refusing,
 };
 

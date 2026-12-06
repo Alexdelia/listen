@@ -10,6 +10,7 @@ use std::{
 use console::{Term, strip_ansi_codes};
 use indicatif::ProgressBar;
 use listen_process::{Call, Run as _, Running, test_support::Script};
+use listen_prompt::test_support::typing::typing;
 
 use crate::{
 	tag_suggestion::{
@@ -18,8 +19,9 @@ use crate::{
 			log::Log,
 			test_support::plant_runtime,
 		},
-		test_support::{KitParts, Scratch, exited, spawned, typing},
+		test_support::{KitParts, exited, spawned},
 	},
+	test_support::Scratch,
 	world::test_support::{RefusingOn, mute},
 };
 
@@ -106,7 +108,7 @@ fn a_runtime_built_from_another_expression_is_built_again_without_asking_when_no
 fn a_build_with_derivations_to_build_is_announced_and_runs_once_agreed() {
 	let scratch = Scratch::new("build_agreed");
 	let script = Script::new(vec![exited(0, b"", DRY_RUN), spawned(0, BUILD)]);
-	let (_keyboard, term) = typing("y");
+	let (_keyboard, term) = typing("y").expect("the keystroke is typed");
 	let mut out = Vec::new();
 
 	let program = ensured(scratch.path(), &script, &mut out, &term).unwrap();
@@ -123,7 +125,7 @@ fn a_build_with_derivations_to_build_is_announced_and_runs_once_agreed() {
 fn a_build_declined_builds_nothing() {
 	let scratch = Scratch::new("build_declined");
 	let script = Script::new(vec![exited(0, b"", DRY_RUN)]);
-	let (_keyboard, term) = typing("n");
+	let (_keyboard, term) = typing("n").expect("the keystroke is typed");
 
 	let program = ensured(scratch.path(), &script, &mut Vec::new(), &term).unwrap();
 

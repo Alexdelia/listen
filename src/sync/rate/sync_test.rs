@@ -15,8 +15,9 @@ use crate::{
 			submit::CHUNK,
 			sync,
 		},
-		test_support::{Scratch, client, source, wire},
+		test_support::{client, source, wire},
 	},
+	test_support::Scratch,
 };
 
 const VALUE: Value = 70;

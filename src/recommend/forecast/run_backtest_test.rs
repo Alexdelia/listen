@@ -4,8 +4,9 @@ use crate::{
 	declaration::Quality,
 	recommend::forecast::{
 		run_backtest::backtest,
-		test_support::{LOVED, Scratch, db, fans, local},
+		test_support::{LOVED, db, fans, local},
 	},
+	test_support::Scratch,
 	world::test_support::Refusing,
 };
 

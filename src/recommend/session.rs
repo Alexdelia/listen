@@ -1,10 +1,9 @@
-use crate::{meta_brainz::Limiter, world::World};
+use crate::{meta_brainz::Limiter, place::Place, world::World};
 
 use super::{
 	assemble::{Built, built},
 	feed::{self, Feed},
 	mode::Mode,
-	place::Place,
 	request::Request,
 	skip::Skip,
 	stream::Stream,

@@ -9,9 +9,8 @@ use crate::{
 	endpoint::test_support::Local,
 	music_brainz::auth::Client,
 	tag_suggestion::upvote::{Ballot, Credential},
+	test_support::Scratch,
 };
-
-use super::scratch::Scratch;
 
 const REFRESH_FILE: &str = "musicbrainz-refresh-token.json";
 const REFRESH: &str = r#"{"refresh":"old","scope":"rating tag"}"#;

@@ -1,10 +1,10 @@
 use async_std::task::block_on;
 
-use crate::{r#match::Reach, meta_brainz::Limiter, tag_suggestion::Suggester, world::World};
-
-use super::{
-	consider::consider, feed::Report, interact::interact, place::Place, skip::Skip, stream::Stream,
+use crate::{
+	r#match::Reach, meta_brainz::Limiter, place::Place, tag_suggestion::Suggester, world::World,
 };
+
+use super::{consider::consider, feed::Report, interact::interact, skip::Skip, stream::Stream};
 
 pub(super) fn walk(
 	world: &mut World,

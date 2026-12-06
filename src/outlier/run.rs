@@ -1,8 +1,8 @@
 use std::path::Path;
 
-use crate::{library::recording, meta_brainz::limiter, world::World};
+use crate::{library::recording, meta_brainz::limiter, place::Place, world::World};
 
-use super::{place::Place, request::Request, session::session};
+use super::{request::Request, session::session};
 
 pub(crate) fn run(
 	world: &mut World,

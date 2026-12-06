@@ -3,8 +3,9 @@ use std::fs;
 use crate::{
 	sync::{
 		rate::cache::{Submitted, read, write},
-		test_support::{Scratch, source},
+		test_support::source,
 	},
+	test_support::Scratch,
 	world::test_support::Refusing,
 };
 

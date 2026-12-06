@@ -3,7 +3,7 @@ use std::{fs, sync::Arc};
 use listen_process::test_support::Script;
 use miette::miette;
 
-use crate::sync::{fetch::Fetching, test_support::Scratch};
+use crate::{sync::fetch::Fetching, test_support::Scratch};
 
 pub(in crate::sync) fn fetching(
 	scratch: &Scratch,

@@ -41,7 +41,6 @@ mod log_test;
 mod mode;
 #[cfg(test)]
 mod mode_test;
-mod place;
 mod queue;
 #[cfg(test)]
 mod queue_test;

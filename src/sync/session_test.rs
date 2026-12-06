@@ -3,6 +3,7 @@ use std::{fs, sync::Arc};
 use id3::{Tag, TagLike as _};
 use listen_agent::test_support::Answer;
 use listen_process::test_support::Script;
+use listen_prompt::test_support::typing::typing;
 use miette::miette;
 use serde_json::json;
 
@@ -13,7 +14,7 @@ use crate::{
 	streaming_source::test_support::OutputWriting,
 	sync::{
 		session::session,
-		test_support::{Ground, NO_CREDENTIAL, exited, source, tagged, typing, wired, world_on},
+		test_support::{Ground, NO_CREDENTIAL, exited, source, tagged, wired, world_on},
 	},
 	world::test_support::{Refusing, in_memory},
 };
@@ -93,7 +94,7 @@ fn a_removal_accepted_at_the_prompt_removes_the_recording() {
 	ground.declare("[]");
 	let recording = path_in(ground.recording(), source(9));
 	fs::write(&recording, []).unwrap();
-	let (_keyboard, term) = typing("y");
+	let (_keyboard, term) = typing("y").expect("the keystroke is typed");
 	let (mut world, heard) = in_memory();
 	world.run = Arc::new(Script::new(vec![exited(0, b"rsgain 3")]));
 	world.term = term;
@@ -113,7 +114,7 @@ fn a_removal_declined_at_the_prompt_stops_before_anything_changes() {
 	ground.declare("[]");
 	let recording = path_in(ground.recording(), source(9));
 	fs::write(&recording, []).unwrap();
-	let (_keyboard, term) = typing("n");
+	let (_keyboard, term) = typing("n").expect("the keystroke is typed");
 	let (mut world, heard) = in_memory();
 	world.term = term;
 

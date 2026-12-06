@@ -9,12 +9,13 @@ use crate::{
 		forecast::{
 			diversify::{Pick, Stream, stream},
 			shape::Near,
-			test_support::{SHOWN_AT, Scratch, clock, pick},
+			test_support::{SHOWN_AT, clock, pick},
 		},
 		log::Log,
 		recommendation::Recommendation,
 		skip::Skip,
 	},
+	test_support::Scratch,
 };
 
 fn drain(stream: &mut Stream, skip: &Skip) -> Vec<u8> {

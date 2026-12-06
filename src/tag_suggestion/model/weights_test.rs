@@ -9,8 +9,9 @@ use crate::{
 			test_support::plant_weights,
 			weights::{ensure, fetch, present, url},
 		},
-		test_support::{KitParts, Scratch},
+		test_support::KitParts,
 	},
+	test_support::Scratch,
 };
 
 const SMALL: &str = "preprocessor_config.json";

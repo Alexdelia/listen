@@ -14,8 +14,9 @@ use crate::{
 		filter::{GroupedEntry, SyncEntry},
 		process::process,
 		rate::Pending,
-		test_support::{Scratch, client, exited, fetching, source, wire},
+		test_support::{client, exited, fetching, source, wire},
 	},
+	test_support::Scratch,
 };
 
 fn fetch_crew(local: &Local, scratch: &Scratch, script: &Arc<Script>) -> FetchCrew {

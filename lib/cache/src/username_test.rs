@@ -1,11 +1,6 @@
-use std::{
-	fs::{self, File},
-	io::Write as _,
-	path::Path,
-};
+use std::{fs, path::Path};
 
-use console::Term;
-use listen_prompt::test_support::pty_as_stdin::pty_as_stdin;
+use listen_prompt::test_support::typing::typing;
 
 use crate::{
 	test_support::scratch_dir::ScratchDir,
@@ -16,18 +11,8 @@ const REMEMBERED_NOTICE: &str = " is the name remembered, \
 	which is the listener an index build calls its own \
 	and leaves out of what it recommends\n";
 
-fn typing(keystroke: &str) -> (File, Term) {
-	console::set_colors_enabled(false);
-	let (mut keyboard, term) = pty_as_stdin().expect("pty becomes stdin");
-	keyboard
-		.write_all(keystroke.as_bytes())
-		.expect("keystroke is written");
-
-	(keyboard, term)
-}
-
 fn resolved(dir: &Path, keystroke: &str, username: Option<&str>) -> (String, String) {
-	let (_keyboard, term) = typing(keystroke);
+	let (_keyboard, term) = typing(keystroke).expect("the keystroke is typed");
 	let mut out = Vec::new();
 
 	let name = resolve(dir, &term, &mut out, username).expect("resolves");
@@ -99,7 +84,7 @@ fn a_different_given_name_leaves_the_remembered_one_on_no() {
 fn the_remembered_name_answers_when_none_is_given() {
 	let scratch = ScratchDir::new("username_cached");
 	remembering(&scratch, "alice");
-	let (keyboard, term) = typing("");
+	let (keyboard, term) = typing("").expect("the keystroke is typed");
 	drop(keyboard);
 	let mut out = Vec::new();
 
@@ -134,7 +119,7 @@ fn nothing_is_remembered_in_an_empty_cache_directory() {
 fn a_notice_that_cannot_be_written_is_an_error() {
 	let scratch = ScratchDir::new("username_refused");
 	remembering(&scratch, "alice");
-	let (_keyboard, term) = typing("y");
+	let (_keyboard, term) = typing("y").expect("the keystroke is typed");
 	let mut no_room: &mut [u8] = &mut [];
 
 	let error = resolve(scratch.path(), &term, &mut no_room, Some("bob")).expect_err("refused");
@@ -150,7 +135,7 @@ fn a_notice_that_cannot_be_written_is_an_error() {
 fn a_remembered_name_that_cannot_be_read_stops_a_given_name() {
 	let scratch = ScratchDir::new("username_unreadable_given");
 	fs::create_dir_all(scratch.path().join("username")).expect("a directory");
-	let (_keyboard, term) = typing("");
+	let (_keyboard, term) = typing("").expect("the keystroke is typed");
 
 	let error =
 		resolve(scratch.path(), &term, &mut Vec::new(), Some("bob")).expect_err("unreadable");
@@ -165,7 +150,7 @@ fn a_remembered_name_that_cannot_be_read_stops_a_given_name() {
 fn a_remembered_name_that_cannot_be_read_stops_the_lookup() {
 	let scratch = ScratchDir::new("username_unreadable_lookup");
 	fs::create_dir_all(scratch.path().join("username")).expect("a directory");
-	let (_keyboard, term) = typing("");
+	let (_keyboard, term) = typing("").expect("the keystroke is typed");
 
 	let error = resolve(scratch.path(), &term, &mut Vec::new(), None).expect_err("unreadable");
 
@@ -178,7 +163,7 @@ fn a_remembered_name_that_cannot_be_read_stops_the_lookup() {
 #[test]
 fn a_closed_terminal_cannot_take_a_typed_name() {
 	let scratch = ScratchDir::new("username_closed_terminal");
-	let (keyboard, term) = typing("");
+	let (keyboard, term) = typing("").expect("the keystroke is typed");
 	drop(keyboard);
 
 	let error = resolve(scratch.path(), &term, &mut Vec::new(), None).expect_err("no terminal");
@@ -191,7 +176,7 @@ fn a_typed_name_that_cannot_be_stored_is_an_error() {
 	let scratch = ScratchDir::new("username_unstorable");
 	let blocker = scratch.path().join("blocker");
 	fs::write(&blocker, "").expect("a file");
-	let (_keyboard, term) = typing("carol\n");
+	let (_keyboard, term) = typing("carol\n").expect("the keystroke is typed");
 
 	let error = resolve(&blocker, &term, &mut Vec::new(), None).expect_err("unstorable");
 

@@ -1,6 +1,6 @@
 use std::{env, fs, process};
 
-use crate::recommend::test_support::Scratch;
+use crate::test_support::Scratch;
 
 #[test]
 fn a_scratch_is_an_empty_directory_that_goes_away_with_it() {
@@ -18,7 +18,7 @@ fn a_scratch_is_an_empty_directory_that_goes_away_with_it() {
 #[test]
 fn a_scratch_starts_empty_even_when_an_earlier_run_left_one_behind() {
 	let left = env::temp_dir().join(format!(
-		"declarative_listen_recommend_scratch_left_behind_{pid}",
+		"declarative_listen_scratch_left_behind_{pid}",
 		pid = process::id()
 	));
 	fs::create_dir_all(&left).unwrap();

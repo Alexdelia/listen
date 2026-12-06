@@ -1,6 +1,6 @@
 use crate::{
 	check::check,
-	test_support::{keyboard::keyboard_typing, no_terminal::no_terminal},
+	test_support::{no_terminal::no_terminal, typing::typing},
 };
 
 fn genre_list() -> Vec<String> {
@@ -9,7 +9,7 @@ fn genre_list() -> Vec<String> {
 
 #[test]
 fn check_returns_the_ticked_items() {
-	let (_keyboard, term) = keyboard_typing(" \x1b[B\x1b[B \n");
+	let (_keyboard, term) = typing(" \x1b[B\x1b[B \n").expect("the keystroke is typed");
 
 	assert_eq!(
 		check(&term, "genre", &genre_list()).expect("check reads"),
@@ -19,7 +19,7 @@ fn check_returns_the_ticked_items() {
 
 #[test]
 fn check_returns_nothing_when_the_prompt_is_quit() {
-	let (_keyboard, term) = keyboard_typing("q");
+	let (_keyboard, term) = typing("q").expect("the keystroke is typed");
 
 	assert_eq!(
 		check(&term, "genre", &genre_list()).expect("check reads"),

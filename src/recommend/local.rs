@@ -9,9 +9,10 @@ use miette::miette;
 use crate::{
 	ask,
 	declaration::{Entry, parse},
+	place::Place,
 };
 
-use super::{declared, place::Place};
+use super::declared;
 
 pub(super) struct Local {
 	pub entry: Vec<Entry>,

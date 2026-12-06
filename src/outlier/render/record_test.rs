@@ -4,8 +4,9 @@ use crate::{
 	declaration::Source,
 	outlier::{
 		render::{line, outlier_header, record::rendered},
-		test_support::{Scratch, record, tagged},
+		test_support::{record, tagged},
 	},
+	test_support::Scratch,
 	world::test_support::Refusing,
 };
 
