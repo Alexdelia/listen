@@ -1,4 +1,4 @@
-use chrono::NaiveDate;
+use jiff::civil::Date;
 
 use crate::{
 	args::RecommendSource,
@@ -9,7 +9,7 @@ use crate::{
 	},
 };
 
-fn weeks(chosen: &[&Exploration]) -> Vec<NaiveDate> {
+fn weeks(chosen: &[&Exploration]) -> Vec<Date> {
 	chosen.iter().map(|exploration| exploration.week).collect()
 }
 

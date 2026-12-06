@@ -1,6 +1,9 @@
-use chrono::{DateTime, NaiveDate, Utc};
 use console::strip_ansi_codes;
-use listen_clock::{Clock as _, test_support::Manual};
+use jiff::{Timestamp, civil::Date};
+use listen_clock::{
+	Clock as _,
+	test_support::{Manual, before_jiff_range},
+};
 use std::time::Duration;
 
 use crate::{
@@ -21,7 +24,7 @@ const CUTOFF: &str = "2026-07-15T12:00:00Z";
 const JUST_BEFORE_CUTOFF: &str = "2026-07-15T11:59:59Z";
 const JUST_AFTER_CUTOFF: &str = "2026-07-15T12:00:01Z";
 
-fn collaborative_filtering(score: f32, latest_listened_at: Option<DateTime<Utc>>) -> Origin {
+fn collaborative_filtering(score: f32, latest_listened_at: Option<Timestamp>) -> Origin {
 	Origin::CollaborativeFiltering {
 		latest_listened_at,
 		position: 0,
@@ -29,10 +32,8 @@ fn collaborative_filtering(score: f32, latest_listened_at: Option<DateTime<Utc>>
 	}
 }
 
-fn listened_at(rfc3339: &str) -> Option<DateTime<Utc>> {
-	DateTime::parse_from_rfc3339(rfc3339)
-		.ok()
-		.map(|at| at.with_timezone(&Utc))
+fn listened_at(rfc3339: &str) -> Option<Timestamp> {
+	rfc3339.parse().ok()
 }
 
 fn shown(origin: Origin, clock: &Manual) -> String {
@@ -123,7 +124,7 @@ fn an_island_recommendation_shows_its_play_before_its_listener_before_its_backer
 	assert!(shown.contains("1993.200"), "{shown}");
 }
 
-fn listen_count(released: Option<NaiveDate>) -> Origin {
+fn listen_count(released: Option<Date>) -> Origin {
 	Origin::ListenCount {
 		listen: 1_259_231,
 		position: 0,
@@ -143,7 +144,7 @@ fn a_listen_count_recommendation_shows_its_listen_and_user_count() {
 #[test]
 fn a_dated_listen_count_recommendation_shows_its_release_date() {
 	let shown = strip_ansi_codes(&shown(
-		listen_count(NaiveDate::from_ymd_opt(2010, 5, 24)),
+		listen_count(Date::new(2010, 5, 24).ok()),
 		&clock_at(NOW),
 	))
 	.into_owned();
@@ -163,7 +164,7 @@ fn a_weekly_recommendation_adds_nothing_to_the_mbid() {
 	let shown = shown(
 		Origin::WeeklyExploration {
 			position: 3,
-			week: NaiveDate::from_ymd_opt(2026, 7, 12).unwrap_or_default(),
+			week: Date::new(2026, 7, 12).unwrap_or_default(),
 		},
 		&clock_at(NOW),
 	);
@@ -227,4 +228,43 @@ fn a_recording_the_library_cannot_name_is_shown_by_its_mbid() {
 		shown.ends_with("near 02020202-0202-0202-0202-020202020202 q0"),
 		"{shown}"
 	);
+}
+
+#[test]
+fn a_month_ago_from_a_month_end_is_the_last_day_of_the_shorter_month() {
+	for (now, at_cutoff, before_cutoff) in [
+		(
+			"2026-03-31T12:00:00Z",
+			"2026-02-28T12:00:00Z",
+			"2026-02-28T11:59:59Z",
+		),
+		(
+			"2028-03-31T12:00:00Z",
+			"2028-02-29T12:00:00Z",
+			"2028-02-29T11:59:59Z",
+		),
+		(
+			"2026-05-31T12:00:00Z",
+			"2026-04-30T12:00:00Z",
+			"2026-04-30T11:59:59Z",
+		),
+	] {
+		let clock = clock_at(now);
+
+		assert!(
+			listened(at_cutoff, &clock).ends_with(" 12:00"),
+			"{now} {at_cutoff}"
+		);
+		assert!(
+			!listened(before_cutoff, &clock).contains(':'),
+			"{now} {before_cutoff}"
+		);
+	}
+}
+
+#[test]
+fn a_clock_too_early_to_go_a_month_back_from_shows_only_the_date() {
+	let shown = listened("2026-08-10T09:30:00Z", &before_jiff_range());
+
+	assert!(shown.ends_with("2026-08-10"), "{shown}");
 }

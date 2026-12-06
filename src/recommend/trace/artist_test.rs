@@ -1,4 +1,4 @@
-use chrono::NaiveDate;
+use jiff::civil::Date;
 
 use crate::{
 	declaration::Source,
@@ -59,7 +59,7 @@ fn pick(text: &str) -> Pick {
 			mbid: mbid(text),
 			origin: Origin::WeeklyExploration {
 				position: 0,
-				week: NaiveDate::default(),
+				week: Date::constant(1970, 1, 1),
 			},
 		},
 		turn: 0,

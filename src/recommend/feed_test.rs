@@ -1,7 +1,7 @@
 use std::{path::Path, sync::Arc, time::SystemTime};
 
-use chrono::NaiveDate;
 use console::strip_ansi_codes;
+use jiff::civil::Date;
 use listen_clock::test_support::Manual;
 
 use crate::{
@@ -47,7 +47,7 @@ fn a_collaborative_filtering_report_prints_nothing() {
 fn a_weekly_exploration_report_prints_nothing() {
 	let report = Report::WeeklyExploration {
 		username: "alexdelia".to_owned(),
-		week: vec![NaiveDate::from_ymd_opt(2026, 7, 13).unwrap()],
+		week: vec![Date::new(2026, 7, 13).unwrap()],
 	};
 
 	assert_eq!(printed(report), "");
@@ -139,7 +139,7 @@ fn labelling_keeps_a_remote_report_as_it_was() {
 	});
 	kept_by_labelling(Report::WeeklyExploration {
 		username: "alexdelia".to_owned(),
-		week: vec![NaiveDate::from_ymd_opt(2026, 7, 13).unwrap()],
+		week: vec![Date::new(2026, 7, 13).unwrap()],
 	});
 	kept_by_labelling(Report::ListenCount(ListenCountReport {
 		artist: "Pendulum".to_owned(),

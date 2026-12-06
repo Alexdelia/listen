@@ -1,9 +1,9 @@
 use std::path::{Path, PathBuf};
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::declaration::Source;
+use crate::{declaration::Source, recommend::rfc3339};
 
 const FILE: &str = "recommended.jsonl";
 
@@ -20,7 +20,8 @@ pub(super) struct Entry {
 	pub plays: u64,
 	pub popularity_damp: f32,
 	pub score: f32,
-	pub shown_at: DateTime<Utc>,
+	#[serde(serialize_with = "rfc3339::serialize")]
+	pub shown_at: Timestamp,
 	pub stay: bool,
 }
 

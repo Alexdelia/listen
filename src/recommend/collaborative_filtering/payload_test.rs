@@ -71,3 +71,32 @@ fn every_recording_keeps_its_score_and_last_listen() {
 	assert_eq!(origin(1)["score"], 7.25_f32);
 	assert!(origin(1)["latest_listened_at"].is_null());
 }
+
+#[test]
+fn a_last_listen_in_any_shape_listenbrainz_sends_is_written_in_utc_at_its_precision() {
+	for (sent, written) in [
+		("2026-07-01T10:00:00+00:00", "2026-07-01T10:00:00Z"),
+		("2026-07-01T10:00:00Z", "2026-07-01T10:00:00Z"),
+		(
+			"2026-07-01T10:00:00.123456+00:00",
+			"2026-07-01T10:00:00.123456Z",
+		),
+		(
+			"2026-07-01T10:00:00.120000+00:00",
+			"2026-07-01T10:00:00.120Z",
+		),
+		("2026-07-01T12:00:00.5+02:00", "2026-07-01T10:00:00.500Z"),
+	] {
+		let body = format!(
+			r#"{{"payload": {{"count": 1, "total_mbid_count": 1, "mbids": [{{"latest_listened_at": "{sent}", "recording_mbid": "5ecaf4e8-c19d-4756-b697-20b8478b0c8c", "score": 1.0}}]}}}}"#
+		);
+		let page = page(&body, 0).unwrap();
+
+		let value = serde_json::to_value(&page.recommendation[0].origin).unwrap();
+
+		assert_eq!(
+			value["collaborative_filtering"]["latest_listened_at"], written,
+			"{sent}"
+		);
+	}
+}

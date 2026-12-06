@@ -1,8 +1,7 @@
 use std::{collections::VecDeque, sync::Arc};
 
-use chrono::{DateTime, Utc};
 use console::Term;
-use listen_clock::Clock;
+use listen_clock::{Clock, timestamp};
 
 use super::{
 	super::{
@@ -121,7 +120,7 @@ fn entry(stream: &Stream, candidate: &Candidate, name: &str, member: usize) -> l
 		plays: candidate.plays,
 		popularity_damp: stream.tuning.damp,
 		score: candidate.score,
-		shown_at: DateTime::<Utc>::from(stream.clock.system()),
+		shown_at: timestamp(stream.clock.as_ref()),
 		stay: stream.stay,
 	}
 }

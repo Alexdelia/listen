@@ -7,7 +7,6 @@ authors = ["Alexdelia <alexandre.delille.57@gmail.com>"]
 description = "fetch declared listens and organize them"
 
 [dependencies]
-chrono.workspace = true
 clap = { version = "4", features = ["derive"] }
 clap_complete = "4"
 console.workspace = true
@@ -67,10 +66,6 @@ version = "0.1.0"
 publish = false
 
 [workspace.dependencies]
-chrono = { version = "0.4", default-features = false, features = [
-	"clock",
-	"serde",
-] }
 console = "0.16"
 const_format = "0.2"
 dialoguer = { version = "0.12", default-features = false }

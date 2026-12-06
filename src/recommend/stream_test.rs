@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use chrono::{NaiveDate, Utc};
+use jiff::{Timestamp, civil::Date};
 
 use crate::{
 	declaration::Source,
@@ -12,8 +12,8 @@ use crate::{
 	},
 };
 
-fn week() -> NaiveDate {
-	NaiveDate::from_ymd_opt(2026, 7, 12).unwrap_or_default()
+fn week() -> Date {
+	Date::new(2026, 7, 12).unwrap_or_default()
 }
 
 fn mbid(nibble: u8) -> Source {
@@ -47,7 +47,7 @@ fn listened_cf(nibble: u8) -> Recommendation {
 		origin: Origin::CollaborativeFiltering {
 			position: nibble.into(),
 			score: 1.0,
-			latest_listened_at: Some(Utc::now()),
+			latest_listened_at: Some(Timestamp::UNIX_EPOCH),
 		},
 	}
 }

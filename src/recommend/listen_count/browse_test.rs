@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use chrono::NaiveDate;
+use jiff::civil::Date;
 use listen_agent::test_support::Answer;
 use smol::block_on;
 
@@ -32,7 +32,7 @@ fn every_recording_of_the_artist_is_listed_with_its_release_date() {
 	assert_eq!(browsed.recording, [source(FIRST), source(SECOND)]);
 	assert_eq!(
 		browsed.released.get(&source(FIRST)),
-		NaiveDate::from_ymd_opt(2008, 5, 9).as_ref()
+		Date::new(2008, 5, 9).ok().as_ref()
 	);
 	assert_eq!(browsed.released.len(), 1);
 }

@@ -1,7 +1,7 @@
 use std::fmt::Display;
 
-use chrono::{DateTime, Utc};
 use console::style;
+use jiff::Timestamp;
 
 use crate::format::DATE_FORMAT;
 
@@ -14,7 +14,7 @@ const LISTEN_BRAINZ: &str = "listenbrainz";
 const WEEKLY_EXPLORATION: &str = "weekly-exploration";
 
 pub(super) struct Fact {
-	pub latest_listened_at: Option<DateTime<Utc>>,
+	pub latest_listened_at: Option<Timestamp>,
 	pub position: usize,
 	pub source: String,
 }
@@ -68,12 +68,12 @@ impl Origin {
 			} => Fact::unlistened(position, text(LISTEN_BRAINZ)),
 			Self::WeeklyExploration { position, week } => Fact::unlistened(
 				position,
-				precise(WEEKLY_EXPLORATION, week.format(DATE_FORMAT)),
+				precise(WEEKLY_EXPLORATION, week.strftime(DATE_FORMAT)),
 			),
 		}
 	}
 
-	pub(in crate::recommend) fn latest_listened_at(&self) -> Option<DateTime<Utc>> {
+	pub(in crate::recommend) fn latest_listened_at(&self) -> Option<Timestamp> {
 		self.clone().into_fact().latest_listened_at
 	}
 

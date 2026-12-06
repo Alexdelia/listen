@@ -869,7 +869,6 @@ dependencies = [
 name = "declarative_listen"
 version = "0.1.0"
 dependencies = [
- "chrono",
  "clap",
  "clap_complete",
  "console",
@@ -1720,6 +1719,9 @@ dependencies = [
 [[package]]
 name = "listen_clock"
 version = "0.1.0"
+dependencies = [
+ "jiff",
+]
 
 [[package]]
 name = "listen_index"

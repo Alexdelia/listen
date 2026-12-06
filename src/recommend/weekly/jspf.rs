@@ -1,4 +1,4 @@
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -13,7 +13,7 @@ pub(super) struct Wrapper {
 
 #[derive(Deserialize)]
 pub(super) struct Playlist {
-	pub date: DateTime<Utc>,
+	pub date: Timestamp,
 	pub extension: Extension,
 	pub identifier: String,
 	#[serde(default)]

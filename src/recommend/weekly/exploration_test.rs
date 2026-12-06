@@ -80,3 +80,34 @@ fn a_playlist_outside_the_listenbrainz_playlist_url_is_left_out() {
 
 	assert_eq!(found.len(), 0);
 }
+
+#[test]
+fn a_playlist_dated_in_any_offset_belongs_to_its_utc_week() {
+	for (sent, week) in [
+		("2026-07-28T12:24:12Z", date(2026, 7, 28)),
+		("2026-07-28T12:24:12.184152+00:00", date(2026, 7, 28)),
+		("2026-07-28T23:30:00-02:00", date(2026, 7, 29)),
+		("2026-07-28T01:00:00+02:00", date(2026, 7, 27)),
+	] {
+		let body = format!(
+			r#"{{"playlists":[{{"playlist":{{
+				"date": "{sent}",
+				"extension": {{"https://musicbrainz.org/doc/jspf#playlist": {{
+					"additional_metadata": {{"algorithm_metadata": {{"source_patch": "weekly-exploration"}}}}
+				}}}},
+				"identifier": "https://listenbrainz.org/playlist/66666666-6666-6666-6666-666666666666"
+			}}}}]}}"#
+		);
+
+		let found = explorations(&body).unwrap_or_default();
+
+		assert_eq!(
+			found
+				.iter()
+				.map(|exploration| exploration.week)
+				.collect::<Vec<_>>(),
+			vec![week],
+			"{sent}"
+		);
+	}
+}

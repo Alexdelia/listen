@@ -1,6 +1,6 @@
-use chrono::{DateTime, Months, NaiveDate, Utc};
 use console::style;
-use listen_clock::Clock;
+use jiff::{Timestamp, ToSpan as _, civil::Date, tz::Offset};
+use listen_clock::{Clock, timestamp};
 
 use crate::{
 	declaration::Quality,
@@ -68,7 +68,7 @@ pub(super) fn label(origin: Origin, reader: &Reader<'_>) -> String {
 
 fn collaborative_filtering(
 	score: f32,
-	latest_listened_at: Option<DateTime<Utc>>,
+	latest_listened_at: Option<Timestamp>,
 	clock: &dyn Clock,
 ) -> String {
 	format!(
@@ -79,7 +79,7 @@ fn collaborative_filtering(
 	)
 }
 
-fn listen_count(listen: u64, user: u64, released: Option<NaiveDate>) -> String {
+fn listen_count(listen: u64, user: u64, released: Option<Date>) -> String {
 	format!(
 		" {} {} {} {}{released}",
 		style(&listen).magenta(),
@@ -87,7 +87,7 @@ fn listen_count(listen: u64, user: u64, released: Option<NaiveDate>) -> String {
 		style(&user).cyan(),
 		style("user").dim().cyan(),
 		released = released
-			.map_or_default(|date| format!(" {}", style(&date.format(DATE_FORMAT)).yellow()))
+			.map_or_default(|date| format!(" {}", style(&date.strftime(DATE_FORMAT)).yellow()))
 	)
 }
 
@@ -129,15 +129,16 @@ fn forecast(expected: f32, raw: f32, support: u32, near: Vec<Near>, reader: &Rea
 	)
 }
 
-fn listened(at: DateTime<Utc>, clock: &dyn Clock) -> String {
-	let recent = DateTime::<Utc>::from(clock.system())
-		.checked_sub_months(Months::new(1))
-		.is_some_and(|cutoff| at >= cutoff);
+fn listened(at: Timestamp, clock: &dyn Clock) -> String {
+	let recent = Offset::UTC
+		.to_datetime(timestamp(clock))
+		.checked_sub(1_i32.month())
+		.is_ok_and(|cutoff| Offset::UTC.to_datetime(at) >= cutoff);
 
-	let date_str = at.format(DATE_FORMAT).to_string();
+	let date_str = at.strftime(DATE_FORMAT).to_string();
 
 	if recent {
-		let time_str = at.format(TIME_FORMAT).to_string();
+		let time_str = at.strftime(TIME_FORMAT).to_string();
 		format!("{date_str} {time_str}")
 	} else {
 		date_str

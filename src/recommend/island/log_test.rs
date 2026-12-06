@@ -1,10 +1,13 @@
 use std::path::Path;
 
-use chrono::DateTime;
+use jiff::Timestamp;
 
 use crate::{
 	declaration::Source,
-	recommend::island::log::{Entry, path},
+	recommend::{
+		island::log::{Entry, path},
+		test_support::WRITTEN_STAMP,
+	},
 };
 
 fn entry() -> Entry {
@@ -19,7 +22,7 @@ fn entry() -> Entry {
 		plays: 7083,
 		popularity_damp: 1.0 / 3.0,
 		score: 1993.2,
-		shown_at: DateTime::from_timestamp(1_000, 0).unwrap(),
+		shown_at: Timestamp::from_second(1_000).unwrap(),
 		stay: true,
 	}
 }
@@ -66,4 +69,21 @@ fn the_log_is_the_recommended_file_under_the_cache_root() {
 		path(Path::new("/cache/root")),
 		Path::new("/cache/root/recommended.jsonl")
 	);
+}
+
+#[test]
+fn a_shown_at_already_logged_is_read_and_written_back_unchanged() {
+	for stamp in WRITTEN_STAMP {
+		let line = format!(
+			r#"{{"mbid":"0ad8a5e9-3a8d-43a9-bd65-aedb04a95e99","island":"touhou","member":66,"score":4.746328,"backer":56,"listener":3182,"plays":38635,"popularity_damp":0.0,"granularity":1.5,"stay":true,"shown_at":"{stamp}"}}"#
+		);
+
+		let read: Entry = serde_json::from_str(&line).unwrap();
+		let written = serde_json::to_string(&read).unwrap();
+
+		assert!(
+			written.contains(&format!(r#""shown_at":"{stamp}""#)),
+			"{written}"
+		);
+	}
 }

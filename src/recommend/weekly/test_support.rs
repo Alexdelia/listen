@@ -1,4 +1,4 @@
-use chrono::NaiveDate;
+use jiff::civil::Date;
 
 pub(super) const CREATED_FOR: &str = r#"{
 	"count": 6,
@@ -118,6 +118,6 @@ pub(super) const PLAYLIST: &str = r#"{
 	}
 }"#;
 
-pub(super) fn date(year: i32, month: u32, day: u32) -> NaiveDate {
-	NaiveDate::from_ymd_opt(year, month, day).unwrap_or_default()
+pub(super) fn date(year: i16, month: i8, day: i8) -> Date {
+	Date::new(year, month, day).unwrap_or_default()
 }

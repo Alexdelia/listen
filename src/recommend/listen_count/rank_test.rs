@@ -1,4 +1,4 @@
-use chrono::NaiveDate;
+use jiff::civil::Date;
 
 use crate::{
 	args::RecommendSort,
@@ -21,11 +21,11 @@ fn mbid(nibble: u8) -> Source {
 	Source::from_bytes([nibble; 16])
 }
 
-fn date(year: i32, month: u32, day: u32) -> NaiveDate {
-	NaiveDate::from_ymd_opt(year, month, day).unwrap_or_default()
+fn date(year: i16, month: i8, day: i8) -> Date {
+	Date::new(year, month, day).unwrap_or_default()
 }
 
-fn catalogue(nibble: &[u8], dated: &[(u8, NaiveDate)]) -> Catalogue {
+fn catalogue(nibble: &[u8], dated: &[(u8, Date)]) -> Catalogue {
 	Catalogue {
 		artist: "Mili".to_owned(),
 		recording: nibble.iter().map(|each| mbid(*each)).collect(),

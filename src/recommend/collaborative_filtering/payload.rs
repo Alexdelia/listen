@@ -1,4 +1,4 @@
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use miette::{IntoDiagnostic as _, WrapErr as _};
 use serde::Deserialize;
 
@@ -27,7 +27,7 @@ struct Payload {
 
 #[derive(Deserialize)]
 struct RankedRecording {
-	latest_listened_at: Option<DateTime<Utc>>,
+	latest_listened_at: Option<Timestamp>,
 	recording_mbid: Source,
 	score: f32,
 }

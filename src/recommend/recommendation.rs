@@ -1,12 +1,12 @@
 mod fact;
 mod label;
 
-use chrono::{DateTime, NaiveDate, Utc};
+use jiff::{Timestamp, civil::Date};
 use serde::Serialize;
 
 use crate::declaration::{Quality, Source};
 
-use super::labelled::Labelled;
+use super::{labelled::Labelled, rfc3339};
 
 #[derive(Serialize)]
 pub(super) struct Recommendation {
@@ -18,7 +18,8 @@ pub(super) struct Recommendation {
 #[serde(rename_all = "snake_case")]
 pub(super) enum Origin {
 	CollaborativeFiltering {
-		latest_listened_at: Option<DateTime<Utc>>,
+		#[serde(serialize_with = "rfc3339::serialize_option")]
+		latest_listened_at: Option<Timestamp>,
 		position: usize,
 		score: f32,
 	},
@@ -44,12 +45,12 @@ pub(super) enum Origin {
 	ListenCount {
 		listen: u64,
 		position: usize,
-		released: Option<NaiveDate>,
+		released: Option<Date>,
 		user: u64,
 	},
 	WeeklyExploration {
 		position: usize,
-		week: NaiveDate,
+		week: Date,
 	},
 }
 

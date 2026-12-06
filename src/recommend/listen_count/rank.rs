@@ -1,6 +1,6 @@
 use std::{cmp::Reverse, collections::HashMap};
 
-use chrono::NaiveDate;
+use jiff::civil::Date;
 
 use crate::{
 	args::RecommendSort,
@@ -13,7 +13,7 @@ use super::{catalogue::Catalogue, payload::Popularity};
 struct Listened {
 	listen: u64,
 	mbid: Source,
-	released: Option<NaiveDate>,
+	released: Option<Date>,
 	user: u64,
 }
 
@@ -73,6 +73,6 @@ const fn most_listened(entry: &Listened) -> Reverse<u64> {
 	Reverse(entry.listen)
 }
 
-const fn newest_released(entry: &Listened) -> (Reverse<Option<NaiveDate>>, Reverse<u64>) {
+const fn newest_released(entry: &Listened) -> (Reverse<Option<Date>>, Reverse<u64>) {
 	(Reverse(entry.released), Reverse(entry.listen))
 }

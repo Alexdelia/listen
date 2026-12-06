@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use chrono::NaiveDate;
+use jiff::civil::Date;
 use musicbrainz_rs::MusicBrainzClient;
 
 use crate::declaration::Source;
@@ -13,7 +13,7 @@ use super::{
 pub(super) struct Catalogue {
 	pub artist: String,
 	pub recording: Vec<Source>,
-	pub released: HashMap<Source, NaiveDate>,
+	pub released: HashMap<Source, Date>,
 }
 
 pub(super) async fn catalogue(

@@ -1,5 +1,5 @@
-use chrono::{DateTime, NaiveDate};
 use console::strip_ansi_codes;
+use jiff::{Timestamp, civil::Date};
 
 use crate::{
 	declaration::Source,
@@ -21,14 +21,14 @@ fn listen_count(position: usize) -> Origin {
 	Origin::ListenCount {
 		listen: 1_259_231,
 		user: 85_027,
-		released: NaiveDate::from_ymd_opt(2010, 5, 24),
+		released: Date::new(2010, 5, 24).ok(),
 		position,
 	}
 }
 
 fn weekly(position: usize) -> Origin {
 	Origin::WeeklyExploration {
-		week: NaiveDate::from_ymd_opt(2026, 7, 13).unwrap_or_default(),
+		week: Date::new(2026, 7, 13).unwrap_or_default(),
 		position,
 	}
 }
@@ -129,7 +129,7 @@ fn an_island_source_is_named_after_its_island() {
 
 #[test]
 fn only_collaborative_filtering_knows_when_it_was_last_listened_to() {
-	let at = DateTime::from_timestamp(1_700_000_000, 0);
+	let at = Timestamp::from_second(1_700_000_000).ok();
 	let listened = Origin::CollaborativeFiltering {
 		latest_listened_at: at,
 		position: 2,
@@ -140,4 +140,13 @@ fn only_collaborative_filtering_knows_when_it_was_last_listened_to() {
 	assert_eq!(weekly(0).latest_listened_at(), None);
 	assert_eq!(listen_count(0).latest_listened_at(), None);
 	assert_eq!(collaborative_filtering(0).latest_listened_at(), None);
+}
+
+#[test]
+fn a_date_serializes_as_year_month_day() {
+	let week = serde_json::to_value(weekly(0)).unwrap_or_default();
+	let released = serde_json::to_value(listen_count(0)).unwrap_or_default();
+
+	assert_eq!(week["weekly_exploration"]["week"], "2026-07-13");
+	assert_eq!(released["listen_count"]["released"], "2010-05-24");
 }

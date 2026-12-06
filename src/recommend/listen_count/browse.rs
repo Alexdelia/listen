@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use chrono::NaiveDate;
+use jiff::civil::Date;
 use miette::miette;
 use musicbrainz_rs::{Browse as _, MusicBrainzClient, entity::recording::Recording};
 
@@ -12,7 +12,7 @@ const PAGE: u8 = 100;
 
 pub(super) struct Browsed {
 	pub recording: Vec<Source>,
-	pub released: HashMap<Source, NaiveDate>,
+	pub released: HashMap<Source, Date>,
 }
 
 pub(super) async fn browse(
@@ -49,7 +49,7 @@ pub(super) async fn browse(
 	}
 }
 
-fn read(entity: &Recording) -> Option<(Source, Option<NaiveDate>)> {
+fn read(entity: &Recording) -> Option<(Source, Option<Date>)> {
 	Some((
 		entity.id.parse().ok()?,
 		entity

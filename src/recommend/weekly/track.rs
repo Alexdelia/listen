@@ -1,4 +1,4 @@
-use chrono::NaiveDate;
+use jiff::civil::Date;
 use miette::{IntoDiagnostic as _, WrapErr as _};
 
 use crate::recommend::recommendation::{Origin, Recommendation};
@@ -8,7 +8,7 @@ use super::jspf::Wrapper;
 const RECORDING_PREFIX: &str = "https://musicbrainz.org/recording/";
 const FIRST_POSITION: usize = 0;
 
-pub(super) fn tracks(body: &str, week: NaiveDate) -> miette::Result<Vec<Recommendation>> {
+pub(super) fn tracks(body: &str, week: Date) -> miette::Result<Vec<Recommendation>> {
 	let playlist = serde_json::from_str::<Wrapper>(body)
 		.into_diagnostic()
 		.wrap_err("failed to parse playlist")?

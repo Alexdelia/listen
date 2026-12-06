@@ -1,5 +1,5 @@
-use chrono::NaiveDate;
 use console::strip_ansi_codes;
+use jiff::civil::Date;
 
 use crate::{
 	declaration::Source,
@@ -33,7 +33,7 @@ fn the_index_the_source_and_its_position_sit_above_the_mbid() {
 		3,
 		recommendation(Origin::WeeklyExploration {
 			position: 5,
-			week: NaiveDate::from_ymd_opt(2026, 7, 12).unwrap_or_default(),
+			week: Date::new(2026, 7, 12).unwrap_or_default(),
 		}),
 		&reading(&clock_at(NOW)),
 	);

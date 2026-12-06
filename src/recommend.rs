@@ -51,6 +51,9 @@ mod refusal;
 #[cfg(test)]
 mod refusal_test;
 mod request;
+mod rfc3339;
+#[cfg(test)]
+mod rfc3339_test;
 mod run;
 mod selection;
 #[cfg(test)]

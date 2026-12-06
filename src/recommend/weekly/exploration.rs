@@ -1,6 +1,6 @@
 use std::cmp::Reverse;
 
-use chrono::NaiveDate;
+use jiff::{civil::Date, tz::Offset};
 use miette::{IntoDiagnostic as _, WrapErr as _};
 
 use crate::declaration::Source;
@@ -16,7 +16,7 @@ const KEPT: usize = LAST_WEEK + 1;
 
 pub(super) struct Exploration {
 	pub mbid: Source,
-	pub week: NaiveDate,
+	pub week: Date,
 }
 
 pub(super) fn explorations(body: &str) -> miette::Result<Vec<Exploration>> {
@@ -36,7 +36,7 @@ pub(super) fn explorations(body: &str) -> miette::Result<Vec<Exploration>> {
 					.strip_prefix(PLAYLIST_PREFIX)?
 					.parse()
 					.ok()?,
-				week: playlist.date.date_naive(),
+				week: Offset::UTC.to_datetime(playlist.date).date(),
 			})
 		})
 		.collect::<Vec<_>>();

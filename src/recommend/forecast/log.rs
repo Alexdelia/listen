@@ -1,10 +1,10 @@
 use std::path::{Path, PathBuf};
 
-use chrono::{DateTime, Utc};
-use listen_clock::Clock;
+use jiff::Timestamp;
+use listen_clock::{Clock, timestamp};
 use serde::{Deserialize, Serialize};
 
-use crate::declaration::Source;
+use crate::{declaration::Source, recommend::rfc3339};
 
 use super::{
 	diversify::{DIVERSITY, Pick},
@@ -22,7 +22,8 @@ pub(super) struct Entry {
 	pub near: Vec<Source>,
 	pub one_play: f32,
 	pub raw: f32,
-	pub shown_at: DateTime<Utc>,
+	#[serde(serialize_with = "rfc3339::serialize")]
+	pub shown_at: Timestamp,
 	pub support: u32,
 }
 
@@ -36,7 +37,7 @@ impl Entry {
 			near: pick.near.iter().map(|near| near.mbid).collect(),
 			one_play: ONE_PLAY,
 			raw: pick.raw,
-			shown_at: DateTime::<Utc>::from(clock.system()),
+			shown_at: timestamp(clock),
 			support: pick.support,
 		}
 	}

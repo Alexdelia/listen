@@ -1,6 +1,6 @@
 use std::{io::Write, path::Path};
 
-use chrono::NaiveDate;
+use jiff::civil::Date;
 use serde::Serialize;
 
 use super::{forecast, island, listen_count, recommendation::Recommendation, skip::Skip};
@@ -17,16 +17,11 @@ pub(super) struct Fed {
 #[derive(Serialize)]
 #[serde(rename_all = "snake_case")]
 pub(super) enum Report {
-	CollaborativeFiltering {
-		username: String,
-	},
+	CollaborativeFiltering { username: String },
 	Forecast(forecast::Report),
 	Island(island::Report),
 	ListenCount(listen_count::Report),
-	WeeklyExploration {
-		username: String,
-		week: Vec<NaiveDate>,
-	},
+	WeeklyExploration { username: String, week: Vec<Date> },
 }
 
 impl Report {

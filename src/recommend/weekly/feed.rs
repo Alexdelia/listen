@@ -1,7 +1,7 @@
 use std::io::Write;
 
-use chrono::NaiveDate;
 use console::style;
+use jiff::civil::Date;
 use miette::{IntoDiagnostic as _, miette};
 
 use crate::{args::RecommendSource, endpoint::Remote};
@@ -38,7 +38,7 @@ pub(in crate::recommend) fn feed(
 		return missing(username, source, err);
 	}
 
-	let week: Vec<NaiveDate> = chosen.iter().map(|exploration| exploration.week).collect();
+	let week: Vec<Date> = chosen.iter().map(|exploration| exploration.week).collect();
 
 	let mut recommendation = Vec::new();
 	for exploration in chosen {

@@ -1,4 +1,4 @@
-use chrono::NaiveDate;
+use jiff::civil::Date;
 use miette::miette;
 
 use crate::{
@@ -25,7 +25,7 @@ fn weekly(nibble: u8) -> Recommendation {
 	Recommendation {
 		mbid: Source::from_bytes([nibble; 16]),
 		origin: Origin::WeeklyExploration {
-			week: NaiveDate::default(),
+			week: Date::constant(1970, 1, 1),
 			position: nibble.into(),
 		},
 	}
