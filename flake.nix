@@ -88,7 +88,12 @@
       treefmt = format.config.build.wrapper;
       python = import ./dx/python/environment.nix {
         pkgs = dxPkgs;
-        packageList = [ dxPkgs.python3Packages.matplotlib ];
+        packageList = [
+          dxPkgs.python3Packages.matplotlib
+          dxPkgs.python3Packages.numpy
+          dxPkgs.python3Packages.torch
+          dxPkgs.python3Packages.transformers
+        ];
       };
       pythonCheck = import ./dx/python/check.nix {
         inherit python;
