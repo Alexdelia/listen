@@ -1,5 +1,9 @@
-use crate::bar::{byte_template, message_template, spinner, template, ticking};
 use indicatif::ProgressBar;
+
+use crate::{
+	bar::{byte_template, message_template, spinner, template, ticking},
+	world::test_support::mute,
+};
 
 const BROKEN_TITLE: &str = "{}";
 const FAILURE: &str = "failed to create progress style";
@@ -28,7 +32,7 @@ fn a_broken_title_is_refused_by_every_template() {
 
 #[test]
 fn a_spinner_ticks_on_its_own() {
-	let bar = spinner("genre", "cyan").unwrap();
+	let bar = spinner("genre", "cyan", &mute()).unwrap();
 
 	assert!(!bar.is_finished());
 	bar.finish_and_clear();
@@ -37,7 +41,7 @@ fn a_spinner_ticks_on_its_own() {
 #[test]
 fn a_broken_title_is_refused_by_the_spinner() {
 	assert_eq!(
-		spinner(BROKEN_TITLE, "cyan")
+		spinner(BROKEN_TITLE, "cyan", &mute())
 			.map(drop)
 			.unwrap_err()
 			.to_string(),

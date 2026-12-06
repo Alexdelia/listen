@@ -1,72 +1,55 @@
-use console::{Term, style};
-
 use crate::{
 	declaration::Source,
-	endpoint::{Endpoint, Remote},
-	meta_brainz::limiter,
 	music_brainz::auth::{self, Client},
 };
 
-use super::submit;
+use super::{ballot::Ballot, outcome::Outcome, submit};
 
-pub(super) enum Vote<'a> {
-	Upvoted(Vec<&'a str>),
-	Unchecked,
-	NoLogin,
-	Failed(miette::Report),
+pub(super) struct Vote<'checked> {
+	pub outcome: Outcome,
+	pub upvoted: Vec<&'checked str>,
 }
 
-impl Vote<'_> {
-	pub(super) fn upvoted(&self) -> &[&str] {
-		match self {
-			Self::Upvoted(upvoted) => upvoted,
-			Self::Unchecked | Self::NoLogin | Self::Failed(_) => &[],
-		}
-	}
-
-	pub(super) fn say(&self) {
-		match self {
-			Self::Upvoted(_) | Self::Unchecked => {}
-			Self::NoLogin => println!(
-				"{}",
-				style("upvote not submitted, no musicbrainz login").dim()
-			),
-			Self::Failed(e) => eprintln!("{}\n{e:?}", style("upvote not submitted").yellow()),
-		}
-	}
-}
-
-pub(super) fn vote<'a>(client: &Client, source: Source, checked: Vec<&'a str>) -> Vote<'a> {
+pub(super) fn vote<'checked>(
+	ballot: &mut Ballot<'_>,
+	client: &Client,
+	source: Source,
+	checked: Vec<&'checked str>,
+) -> Vote<'checked> {
 	if checked.is_empty() {
-		return Vote::Unchecked;
+		return Vote {
+			outcome: Outcome::Silent,
+			upvoted: checked,
+		};
 	}
 
-	let submitted = crate::cache::root()
-		.and_then(|root| {
-			auth::acquire(
-				&Remote {
-					agent: listen_agent::status_kept(),
-					clock: &listen_clock::Wall,
-					endpoint: &Endpoint::real(),
-					limiter: &limiter(),
-				},
-				client,
-				&root,
-				&mut listen_terminal::Screen,
-				&mut listen_terminal::Complaint,
-				&Term::stderr(),
-				&listen_process::System,
-			)
-		})
-		.and_then(|bearer| {
-			bearer
-				.map(|bearer| submit::submit(&bearer, source, &checked))
-				.transpose()
-		});
+	let submitted = auth::acquire(
+		&ballot.remote,
+		client,
+		ballot.cache_root,
+		ballot.out,
+		ballot.err,
+		ballot.term,
+		ballot.run,
+	)
+	.and_then(|bearer| {
+		bearer
+			.map(|token| submit::submit(&ballot.remote, &token, source, &checked))
+			.transpose()
+	});
 
 	match submitted {
-		Ok(Some(())) => Vote::Upvoted(checked),
-		Ok(None) => Vote::NoLogin,
-		Err(e) => Vote::Failed(e),
+		Ok(Some(())) => Vote {
+			outcome: Outcome::Silent,
+			upvoted: checked,
+		},
+		Ok(None) => Vote {
+			outcome: Outcome::NoLogin,
+			upvoted: Vec::new(),
+		},
+		Err(failure) => Vote {
+			outcome: Outcome::Failed(failure),
+			upvoted: Vec::new(),
+		},
 	}
 }

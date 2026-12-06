@@ -17,6 +17,7 @@ pub(super) fn session(
 	place: &Place<'_>,
 	limiter: &Limiter,
 	request: Request<'_>,
+	suggesting: bool,
 ) -> miette::Result<()> {
 	let mode = Mode::of(request.trace);
 
@@ -30,7 +31,15 @@ pub(super) fn session(
 	let mut stream = Stream::new(feed, request.unlistened);
 
 	match mode {
-		Mode::Interactive => walk(world, place, limiter, report, &mut stream, &mut skip),
+		Mode::Interactive => walk(
+			world,
+			place,
+			limiter,
+			report,
+			&mut stream,
+			&mut skip,
+			suggesting,
+		),
 		Mode::Trace { limit } => traced(
 			&mut *world.out,
 			request,

@@ -1,6 +1,6 @@
 use async_std::task::block_on;
 
-use crate::{r#match::Reach, meta_brainz::Limiter, world::World};
+use crate::{r#match::Reach, meta_brainz::Limiter, tag_suggestion::Suggester, world::World};
 
 use super::{
 	consider::consider, feed::Report, interact::interact, place::Place, skip::Skip, stream::Stream,
@@ -13,16 +13,19 @@ pub(super) fn walk(
 	report: Vec<Report>,
 	stream: &mut Stream,
 	skip: &mut Skip,
+	suggesting: bool,
 ) -> miette::Result<()> {
 	report
 		.into_iter()
 		.try_for_each(|each| each.print(&mut *world.out))?;
 
+	let suggester = Suggester::wired(world, limiter, suggesting);
 	let reach = Reach {
 		clock: &world.clock,
 		endpoint: &world.endpoint,
 		limiter,
 		run: world.run.as_ref(),
+		suggest: &suggester,
 	};
 
 	interact(stream, skip, &mut |shown| {

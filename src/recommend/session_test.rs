@@ -28,7 +28,7 @@ fn a_trace_lists_what_the_server_recommends_as_json_on_out() {
 	let mut asked = request(&arg, RecommendSource::CollaborativeFiltering, Some(NAME));
 	asked.trace = Some(10);
 
-	session(&mut world, &ground.place(), &permissive(), asked).unwrap();
+	session(&mut world, &ground.place(), &permissive(), asked, false).unwrap();
 
 	let value = json(&heard.out.text());
 	assert_eq!(value["recommendation"][0]["mbid"], FIRST);
@@ -50,7 +50,7 @@ fn a_trace_leaves_out_what_is_declared_and_says_why() {
 	let mut asked = request(&arg, RecommendSource::CollaborativeFiltering, Some(NAME));
 	asked.trace = Some(10);
 
-	session(&mut world, &ground.place(), &permissive(), asked).unwrap();
+	session(&mut world, &ground.place(), &permissive(), asked, false).unwrap();
 
 	let value = json(&heard.out.text());
 	assert_eq!(value["recommendation"].as_array().unwrap().len(), 1);
@@ -69,7 +69,7 @@ fn a_trace_over_the_island_source_states_the_index_it_read() {
 	let mut asked = request(&arg, RecommendSource::Island, None);
 	asked.trace = Some(10);
 
-	session(&mut world, &ground.place(), &permissive(), asked).unwrap();
+	session(&mut world, &ground.place(), &permissive(), asked, false).unwrap();
 
 	let value = json(&heard.out.text());
 	assert_eq!(value["index"]["built"], "2026-08-15");
@@ -89,7 +89,7 @@ fn a_backtest_prints_its_summary_and_walks_nothing() {
 	let mut asked = request(&arg, RecommendSource::Forecast, None);
 	asked.trace = Some(10);
 
-	session(&mut world, &ground.place(), &permissive(), asked).unwrap();
+	session(&mut world, &ground.place(), &permissive(), asked, false).unwrap();
 
 	assert!(heard.out.text().contains("rated picks"));
 	assert!(!heard.out.text().contains("recommendation"));
@@ -106,6 +106,7 @@ fn a_walk_with_nothing_to_show_ends_without_a_word() {
 		&ground.place(),
 		&permissive(),
 		request(&arg, RecommendSource::CollaborativeFiltering, Some(NAME)),
+		false,
 	)
 	.unwrap();
 
@@ -125,6 +126,7 @@ fn a_walk_stops_when_the_first_recommendation_cannot_be_shown() {
 		&ground.place(),
 		&permissive(),
 		request(&arg, RecommendSource::CollaborativeFiltering, Some(NAME)),
+		false,
 	)
 	.unwrap_err();
 
@@ -140,7 +142,7 @@ fn a_declaration_that_cannot_be_read_stops_the_run_before_anything_is_shown() {
 	let mut asked = request(&arg, RecommendSource::CollaborativeFiltering, Some(NAME));
 	asked.trace = Some(10);
 
-	let error = session(&mut world, &ground.place(), &permissive(), asked).unwrap_err();
+	let error = session(&mut world, &ground.place(), &permissive(), asked, false).unwrap_err();
 
 	assert_eq!(
 		error.to_string(),
@@ -160,6 +162,7 @@ fn a_source_the_target_cannot_have_stops_the_run_before_the_server_is_asked() {
 		&ground.place(),
 		&permissive(),
 		request(&arg, RecommendSource::ListenBrainz, Some(NAME)),
+		false,
 	)
 	.unwrap_err();
 

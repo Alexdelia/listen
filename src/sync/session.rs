@@ -3,11 +3,13 @@ use std::io::Write;
 use async_std::channel::{self, Sender};
 use miette::IntoDiagnostic as _;
 
-use crate::{declaration::parse, meta_brainz::Limiter, prefetch::Prefetch, prompt, world::World};
+use crate::{
+	declaration::parse, draw_target::draw_target, meta_brainz::Limiter, prefetch::Prefetch, prompt,
+	world::World,
+};
 
 use super::{
 	channel::Status,
-	draw_target::draw_target,
 	fetch_crew::fetch_crew,
 	filter::{self, GroupedEntry, SyncEntry},
 	place::Place,

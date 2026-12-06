@@ -1,6 +1,11 @@
 use std::path::Path;
 
-use crate::{library::recording, meta_brainz::limiter, world::World};
+use crate::{
+	env::{self, Var},
+	library::recording,
+	meta_brainz::limiter,
+	world::World,
+};
 
 use super::{ensure_arg::ensure_arg, place::Place, request::Request, session::session};
 
@@ -17,6 +22,7 @@ pub(crate) fn run(world: &mut World, path: &Path, request: Request<'_>) -> miett
 			},
 			&limiter(),
 			request,
+			env::enabled(Var::ComputeTagSuggestion),
 		)
 	})
 }

@@ -1,6 +1,7 @@
 use std::collections::VecDeque;
 use std::io::{self, Cursor};
 use std::process::{ExitStatus, Output};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use crate::call::Call;
@@ -20,6 +21,7 @@ struct State {
 
 #[derive(Debug)]
 pub struct Script {
+	killed: Arc<AtomicUsize>,
 	state: Mutex<State>,
 }
 
@@ -46,6 +48,11 @@ impl Script {
 		})
 	}
 
+	#[must_use]
+	pub fn killed(&self) -> usize {
+		self.killed.load(Ordering::SeqCst)
+	}
+
 	fn lock(&self) -> MutexGuard<'_, State> {
 		self.state.lock().unwrap_or_else(PoisonError::into_inner)
 	}
@@ -53,6 +60,7 @@ impl Script {
 	#[must_use]
 	pub fn new(reply_list: Vec<Reply>) -> Self {
 		Self {
+			killed: Arc::new(AtomicUsize::new(0)),
 			state: Mutex::new(State {
 				queue: reply_list.into(),
 				recorded: Vec::new(),
@@ -84,6 +92,7 @@ impl Run for Script {
 		let reply = self.take(call)?;
 		if let Reply::Spawn(spawned) = reply {
 			Ok(Box::new(Canned::new(
+				Arc::clone(&self.killed),
 				spawned.status,
 				piped_bytes(call.stderr_stream(), spawned.stderr),
 				self.feed(call),

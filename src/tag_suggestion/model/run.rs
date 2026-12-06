@@ -1,6 +1,8 @@
-use std::{collections::HashMap, path::Path, process::Command};
+use std::{collections::HashMap, io, path::Path, process::Output};
 
-use miette::{IntoDiagnostic, WrapErr, miette};
+use console::Term;
+use listen_process::{Call, Run};
+use miette::{IntoDiagnostic as _, WrapErr as _, miette};
 
 use crate::bar;
 
@@ -8,16 +10,25 @@ pub(super) fn scores(
 	program: &Path,
 	audio: &Path,
 	weights: &Path,
+	runner: &dyn Run,
+	bar: &Term,
 ) -> miette::Result<HashMap<String, f32>> {
-	let spinner = bar::spinner("genre", "cyan")?;
-	let output = Command::new(program)
-		.arg(audio)
-		.arg(weights)
-		.output()
+	bar::spinner("genre", "cyan", bar).map_or_else(Err, |spinner| {
+		let ran = runner.output(&Call::new(program).argument(audio).argument(weights));
+		spinner.finish_and_clear();
+
+		parsed(program, audio, ran)
+	})
+}
+
+fn parsed(
+	program: &Path,
+	audio: &Path,
+	ran: io::Result<Output>,
+) -> miette::Result<HashMap<String, f32>> {
+	let output = ran
 		.into_diagnostic()
-		.wrap_err_with(|| format!("failed to execute {}", program.display()));
-	spinner.finish_and_clear();
-	let output = output?;
+		.wrap_err_with(|| format!("failed to execute {}", program.display()))?;
 
 	if !output.status.success() {
 		return Err(miette!(
@@ -27,9 +38,9 @@ pub(super) fn scores(
 		));
 	}
 
-	serde_json::from_slice(&output.stdout).map_err(|e| {
+	serde_json::from_slice(&output.stdout).map_err(|error| {
 		miette!(
-			"unreadable scores from {program}\n{e}",
+			"unreadable scores from {program}\n{error}",
 			program = program.display()
 		)
 	})

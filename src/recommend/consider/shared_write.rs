@@ -3,9 +3,9 @@ use std::{
 	sync::{Mutex, MutexGuard, PoisonError},
 };
 
-pub(super) struct SharedOut<'shared>(Mutex<&'shared mut (dyn Write + Send)>);
+pub(super) struct SharedWrite<'shared>(Mutex<&'shared mut (dyn Write + Send)>);
 
-impl<'shared> SharedOut<'shared> {
+impl<'shared> SharedWrite<'shared> {
 	fn lock(&self) -> MutexGuard<'_, &'shared mut (dyn Write + Send)> {
 		self.0.lock().unwrap_or_else(PoisonError::into_inner)
 	}
@@ -15,7 +15,7 @@ impl<'shared> SharedOut<'shared> {
 	}
 }
 
-impl Write for &SharedOut<'_> {
+impl Write for &SharedWrite<'_> {
 	fn flush(&mut self) -> io::Result<()> {
 		self.lock().flush()
 	}

@@ -18,6 +18,7 @@ mod declaration;
 mod dispatch;
 #[cfg(test)]
 mod dispatch_test;
+mod draw_target;
 mod endpoint;
 mod env;
 mod format;

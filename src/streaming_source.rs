@@ -19,6 +19,8 @@ mod source_test;
 mod streaming_url;
 #[cfg(test)]
 mod streaming_url_test;
+#[cfg(test)]
+pub(crate) mod test_support;
 mod yt_dlp;
 #[cfg(test)]
 mod yt_dlp_test;

@@ -36,6 +36,7 @@ fn every_report_is_printed_before_the_walk_starts() {
 		vec![header(), header()],
 		&mut Stream::new(Vec::new(), false),
 		&mut Skip::default(),
+		false,
 	)
 	.unwrap();
 
@@ -58,6 +59,7 @@ fn a_report_that_cannot_be_printed_stops_the_walk_before_it_starts() {
 		vec![header()],
 		&mut Stream::new(vec![failing()], false),
 		&mut Skip::default(),
+		false,
 	)
 	.unwrap_err();
 
@@ -77,6 +79,7 @@ fn a_recommendation_the_out_refuses_stops_the_walk_before_it_is_matched() {
 		Vec::new(),
 		&mut Stream::new(vec![canned(vec![recommended(1)])], false),
 		&mut Skip::default(),
+		false,
 	)
 	.unwrap_err();
 
@@ -96,6 +99,7 @@ fn a_stream_that_fails_stops_the_walk_with_its_error() {
 		Vec::new(),
 		&mut Stream::new(vec![failing()], false),
 		&mut Skip::default(),
+		false,
 	)
 	.unwrap_err();
 
@@ -114,6 +118,7 @@ fn a_recommendation_that_cannot_be_matched_falls_back_to_the_declare_prompt() {
 		Vec::new(),
 		&mut Stream::new(vec![canned(vec![recommended(1)])], false),
 		&mut Skip::default(),
+		false,
 	)
 	.unwrap_err();
 

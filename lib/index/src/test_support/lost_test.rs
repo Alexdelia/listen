@@ -17,5 +17,6 @@ fn a_lost_runner_spawns_a_process_with_no_pipe_that_never_comes_back() {
 	assert!(running.stdin().is_none());
 	assert!(running.stdout().is_none());
 	assert!(running.stderr().is_none());
+	assert_eq!(running.kill().unwrap_err().to_string(), "lost");
 	assert_eq!(running.wait().unwrap_err().to_string(), "lost");
 }

@@ -24,6 +24,10 @@ impl Run for Lost {
 }
 
 impl Running for Gone {
+	fn kill(&mut self) -> io::Result<()> {
+		Err(io::Error::other("lost"))
+	}
+
 	fn stderr(&mut self) -> Option<Box<dyn Read + Send>> {
 		None
 	}

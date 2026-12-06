@@ -20,9 +20,9 @@ mod render_test;
 mod settle;
 #[cfg(test)]
 mod settle_test;
-mod shared_out;
+mod shared_write;
 #[cfg(test)]
-mod shared_out_test;
+mod shared_write_test;
 mod show;
 #[cfg(test)]
 mod show_test;

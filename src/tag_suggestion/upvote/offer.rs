@@ -1,48 +1,49 @@
-use console::Term;
+use std::io::Write;
+
+use miette::IntoDiagnostic as _;
 
 use crate::{
 	declaration::Source,
-	music_brainz::auth::{self, Client},
+	music_brainz::auth::Client,
 	prompt,
 	tag_suggestion::{output, select::Suggestion},
 };
 
-use super::vote::vote;
+use super::{ballot::Ballot, vote::vote};
 
 const ASKED: &str = "genre to upvote";
 
 pub(in crate::tag_suggestion) fn offer(
 	source: Source,
 	suggestions: &[Suggestion],
+	ballot: &mut Ballot<'_>,
 ) -> miette::Result<()> {
-	let Some(client) = askable(suggestions)? else {
-		print(suggestions, &[]);
-		return Ok(());
+	let Some(client) = askable(suggestions, ballot)? else {
+		return print(ballot.out, suggestions, &[]);
 	};
 
-	let checked = prompt::check(&Term::stderr(), ASKED, &output::items(suggestions))?
+	let checked = prompt::check(ballot.term, ASKED, &output::items(suggestions))?
 		.into_iter()
-		.filter_map(|checked| suggestions.get(checked))
+		.filter_map(|index| suggestions.get(index))
 		.map(|suggestion| suggestion.name.as_str())
 		.collect::<Vec<_>>();
 
-	let vote = vote(&client, source, checked);
-	print(suggestions, vote.upvoted());
-	vote.say();
-
-	Ok(())
+	let cast = vote(ballot, &client, source, checked);
+	print(ballot.out, suggestions, &cast.upvoted)?;
+	cast.outcome.say(ballot.out, ballot.err)
 }
 
-fn askable(suggestions: &[Suggestion]) -> miette::Result<Option<Client>> {
-	if suggestions.is_empty() || !prompt::interactive(&Term::stderr()) {
+fn askable(suggestions: &[Suggestion], ballot: &mut Ballot<'_>) -> miette::Result<Option<Client>> {
+	if suggestions.is_empty() || !prompt::interactive(ballot.term) {
 		return Ok(None);
 	}
 
-	auth::client(&mut listen_terminal::Complaint)
+	(ballot.credential)(ballot.err)
 }
 
-fn print(suggestions: &[Suggestion], upvoted: &[&str]) {
-	for row in output::rows(suggestions, upvoted) {
-		println!("{row}");
-	}
+fn print(out: &mut dyn Write, suggestions: &[Suggestion], upvoted: &[&str]) -> miette::Result<()> {
+	output::rows(suggestions, upvoted)
+		.iter()
+		.try_for_each(|row| writeln!(out, "{row}"))
+		.into_diagnostic()
 }

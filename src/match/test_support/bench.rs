@@ -8,7 +8,7 @@ use ureq::Agent;
 
 use crate::{
 	endpoint::test_support::Local,
-	r#match::{lookup::Lookup, reach::Reach},
+	r#match::{lookup::Lookup, reach::Reach, test_support::Suggested},
 	music_brainz::client,
 };
 
@@ -18,6 +18,7 @@ pub(in crate::r#match) struct Bench {
 	pub clock: Arc<dyn Clock>,
 	pub local: Local,
 	pub script: Script,
+	pub suggested: Suggested,
 }
 
 impl Bench {
@@ -40,6 +41,7 @@ impl Bench {
 			clock,
 			local,
 			script: Script::new(reply_list),
+			suggested: Suggested::default(),
 		}
 	}
 
@@ -49,6 +51,7 @@ impl Bench {
 			endpoint: &self.local.endpoint,
 			limiter: &self.local.limiter,
 			run: &self.script,
+			suggest: &self.suggested,
 		}
 	}
 }

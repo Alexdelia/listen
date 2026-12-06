@@ -1,53 +1,67 @@
 use std::{
 	collections::HashSet,
 	fs,
-	path::Path,
+	path::{Path, PathBuf},
 	time::{Duration, SystemTime},
 };
 
 use listen_cache::text;
-use miette::{IntoDiagnostic, WrapErr};
+use listen_clock::Clock;
+use miette::{IntoDiagnostic as _, WrapErr as _};
+use ureq::Agent;
 
-const URL: &str = "https://musicbrainz.org/ws/2/genre/all?fmt=txt";
+use crate::endpoint::Endpoint;
+
+const PATH: &str = "/ws/2/genre/all?fmt=txt";
 const STALE_AFTER: Duration = Duration::from_hours(30 * 24);
 
-pub(super) fn load() -> miette::Result<HashSet<String>> {
-	let path = listen_cache::path("genre", "all", "txt")?;
+pub(super) fn load(
+	cache_root: &Path,
+	agent: &Agent,
+	endpoint: &Endpoint,
+	clock: &dyn Clock,
+) -> miette::Result<HashSet<String>> {
+	let path = cached_at(cache_root);
 
 	let cached = text::read(&path)?;
-	if let Some(cached) = &cached
-		&& !stale(&path)
+	if let Some(listed) = cached.as_ref()
+		&& !stale(&path, clock.system())
 	{
-		return Ok(names(cached));
+		return Ok(names(listed));
 	}
 
-	match fetch() {
-		Ok(fetched) => {
-			text::write(&path, &fetched)?;
-			Ok(names(&fetched))
-		}
-		Err(e) => cached.map(|cached| names(&cached)).ok_or(e),
+	match fetch(agent, &url(endpoint)) {
+		Ok(fetched) => text::write(&path, &fetched).map(|()| names(&fetched)),
+		Err(error) => cached.map(|listed| names(&listed)).ok_or(error),
 	}
 }
 
-fn stale(path: &Path) -> bool {
+pub(super) fn cached_at(cache_root: &Path) -> PathBuf {
+	cache_root.join("genre").join("all").with_extension("txt")
+}
+
+pub(super) fn url(endpoint: &Endpoint) -> String {
+	format!("{web}{PATH}", web = endpoint.musicbrainz_web)
+}
+
+fn stale(path: &Path, now: SystemTime) -> bool {
 	fs::metadata(path)
 		.and_then(|metadata| metadata.modified())
 		.ok()
-		.and_then(|modified| SystemTime::now().duration_since(modified).ok())
+		.and_then(|modified| now.duration_since(modified).ok())
 		.is_none_or(|age| age > STALE_AFTER)
 }
 
-fn fetch() -> miette::Result<String> {
-	listen_agent::shared()
-		.get(URL)
+fn fetch(agent: &Agent, url: &str) -> miette::Result<String> {
+	agent
+		.get(url)
 		.call()
 		.into_diagnostic()
-		.wrap_err_with(|| format!("failed to fetch {URL}"))?
+		.wrap_err_with(|| format!("failed to fetch {url}"))?
 		.body_mut()
 		.read_to_string()
 		.into_diagnostic()
-		.wrap_err_with(|| format!("failed to read {URL}"))
+		.wrap_err_with(|| format!("failed to read {url}"))
 }
 
 pub(super) fn names(listed: &str) -> HashSet<String> {

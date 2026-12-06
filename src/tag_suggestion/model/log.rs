@@ -11,6 +11,9 @@ const COPY_PATH: u64 = 100;
 #[derive(Deserialize)]
 #[serde(tag = "action", rename_all = "lowercase")]
 enum Line {
+	Msg {
+		msg: String,
+	},
 	Start {
 		id: u64,
 		#[serde(rename = "type")]
@@ -21,11 +24,8 @@ enum Line {
 	Stop {
 		id: u64,
 	},
-	Msg {
-		msg: String,
-	},
 	#[serde(other)]
-	Other,
+	Unhandled,
 }
 
 #[derive(Clone, Copy)]
@@ -36,17 +36,33 @@ enum Section {
 
 #[derive(Default)]
 pub(super) struct Log {
-	pub(super) build: Vec<String>,
-	pub(super) fetch: Vec<String>,
-	section: Option<Section>,
 	active: Vec<(u64, String)>,
+	build: Vec<String>,
 	done: u64,
-	pub(super) said: Vec<String>,
+	fetch: Vec<String>,
+	said: Vec<String>,
+	section: Option<Section>,
 }
 
 impl Log {
-	pub(super) fn feed(&mut self, line: &str) {
-		let Some(line) = line
+	pub(super) fn build(&self) -> &[String] {
+		&self.build
+	}
+
+	pub(super) fn current(&self) -> Option<&str> {
+		self.active.last().map(|active| active.1.as_str())
+	}
+
+	pub(super) const fn done(&self) -> u64 {
+		self.done
+	}
+
+	pub(super) fn expected(&self) -> u64 {
+		u64::try_from(self.build.len().saturating_add(self.fetch.len())).unwrap_or(u64::MAX)
+	}
+
+	pub(super) fn feed(&mut self, raw: &str) {
+		let Some(line) = raw
 			.strip_prefix(PREFIX)
 			.and_then(|json| serde_json::from_str::<Line>(json).ok())
 		else {
@@ -54,23 +70,15 @@ impl Log {
 		};
 
 		match line {
-			Line::Start { id, kind, fields } if kind == BUILD || kind == COPY_PATH => {
-				let path = fields
-					.first()
-					.and_then(serde_json::Value::as_str)
-					.unwrap_or_default();
-				self.active.push((id, name(path)));
-			}
-			Line::Stop { id } => {
-				let before = self.active.len();
-				self.active.retain(|(active, _)| *active != id);
-				if self.active.len() < before {
-					self.done += 1;
-				}
-			}
 			Line::Msg { msg } => self.read(msg),
-			Line::Start { .. } | Line::Other => {}
+			Line::Start { id, kind, fields } => self.start(id, kind, &fields),
+			Line::Stop { id } => self.stop(id),
+			Line::Unhandled => {}
 		}
+	}
+
+	pub(super) fn fetch(&self) -> &[String] {
+		&self.fetch
 	}
 
 	fn read(&mut self, msg: String) {
@@ -91,16 +99,28 @@ impl Log {
 		self.said.push(msg);
 	}
 
-	pub(super) const fn expected(&self) -> u64 {
-		(self.build.len() + self.fetch.len()) as u64
+	pub(super) fn said(&self) -> &[String] {
+		&self.said
 	}
 
-	pub(super) const fn done(&self) -> u64 {
-		self.done
+	fn start(&mut self, id: u64, kind: u64, fields: &[serde_json::Value]) {
+		if kind != BUILD && kind != COPY_PATH {
+			return;
+		}
+
+		let path = fields
+			.first()
+			.and_then(serde_json::Value::as_str)
+			.unwrap_or_default();
+		self.active.push((id, name(path)));
 	}
 
-	pub(super) fn current(&self) -> Option<&str> {
-		self.active.last().map(|(_, name)| name.as_str())
+	fn stop(&mut self, id: u64) {
+		let before = self.active.len();
+		self.active.retain(|active| active.0 != id);
+		if self.active.len() < before {
+			self.done = self.done.saturating_add(1);
+		}
 	}
 }
 
@@ -115,9 +135,9 @@ fn header(msg: &str) -> Option<Section> {
 }
 
 pub(super) fn name(path: &str) -> String {
-	let path = path.trim();
-	let base = path.strip_prefix(STORE).unwrap_or(path);
-	let named = base.split_once('-').map_or(base, |(_, name)| name);
+	let trimmed = path.trim();
+	let base = trimmed.strip_prefix(STORE).unwrap_or(trimmed);
+	let named = base.split_once('-').map_or(base, |(_, rest)| rest);
 
-	named.strip_suffix(DERIVATION).unwrap_or(named).to_string()
+	named.strip_suffix(DERIVATION).unwrap_or(named).to_owned()
 }

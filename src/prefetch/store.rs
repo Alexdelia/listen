@@ -11,10 +11,6 @@ pub(crate) struct Prefetch {
 }
 
 impl Prefetch {
-	pub(crate) fn cached() -> miette::Result<Self> {
-		listen_cache::root().map(|root| Self::in_cache(&root))
-	}
-
 	pub(crate) fn in_cache(root: &Path) -> Self {
 		Self::at(root.join(DIR))
 	}

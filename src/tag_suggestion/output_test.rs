@@ -5,7 +5,7 @@ use crate::tag_suggestion::{
 
 fn suggestion(name: &str, score: f32, carried: bool) -> Suggestion {
 	Suggestion {
-		name: name.to_string(),
+		name: name.to_owned(),
 		score,
 		carried,
 	}

@@ -1,52 +1,55 @@
-use std::fmt::Write;
-
 use crate::{
 	declaration::Source,
 	endpoint::{Endpoint, Remote},
-	meta_brainz::limiter,
 	music_brainz,
 };
 
-const ENDPOINT: &str = "https://musicbrainz.org/ws/2/tag";
+const PATH: &str = "/ws/2/tag";
 
-pub(super) fn submit(bearer: &str, source: Source, genres: &[&str]) -> miette::Result<()> {
+pub(super) fn submit(
+	remote: &Remote<'_>,
+	bearer: &str,
+	source: Source,
+	genres: &[&str],
+) -> miette::Result<()> {
 	music_brainz::submit(
-		&Remote {
-			agent: listen_agent::status_kept(),
-			clock: &listen_clock::Wall,
-			endpoint: &Endpoint::real(),
-			limiter: &limiter(),
-		},
+		remote,
 		bearer,
-		ENDPOINT,
+		&url(remote.endpoint),
 		&recording_list(source, genres),
 		"tag",
 	)
 }
 
+pub(super) fn url(endpoint: &Endpoint) -> String {
+	format!("{web}{PATH}", web = endpoint.musicbrainz_web)
+}
+
 pub(super) fn recording_list(source: Source, genres: &[&str]) -> String {
-	let mut tags = String::new();
-	for genre in genres {
-		let _ = write!(
-			tags,
-			"<user-tag vote=\"upvote\"><name>{}</name></user-tag>",
-			escaped(genre)
-		);
-	}
+	let tags = genres
+		.iter()
+		.map(|genre| {
+			format!(
+				"<user-tag vote=\"upvote\"><name>{}</name></user-tag>",
+				escaped(genre)
+			)
+		})
+		.collect::<Vec<_>>()
+		.concat();
 
 	format!("<recording id=\"{source}\"><user-tag-list>{tags}</user-tag-list></recording>")
 }
 
 pub(super) fn escaped(text: &str) -> String {
-	text.chars().fold(String::new(), |mut out, c| {
-		match c {
-			'&' => out.push_str("&amp;"),
-			'<' => out.push_str("&lt;"),
-			'>' => out.push_str("&gt;"),
-			'"' => out.push_str("&quot;"),
-			'\'' => out.push_str("&apos;"),
-			c => out.push(c),
+	text.chars().fold(String::new(), |mut escaping, character| {
+		match character {
+			'&' => escaping.push_str("&amp;"),
+			'<' => escaping.push_str("&lt;"),
+			'>' => escaping.push_str("&gt;"),
+			'"' => escaping.push_str("&quot;"),
+			'\'' => escaping.push_str("&apos;"),
+			other => escaping.push(other),
 		}
-		out
+		escaping
 	})
 }

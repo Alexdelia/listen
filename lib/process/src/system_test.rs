@@ -145,3 +145,12 @@ fn unset_streams_are_not_piped() {
 	assert!(running.stderr().is_none());
 	assert!(running.wait().unwrap().success());
 }
+
+#[test]
+fn a_killed_child_ends_without_success() {
+	let call = Call::new("cat").stdin(Stream::Piped);
+	let mut running = System.spawn(&call).unwrap();
+	let _stdin = running.stdin().unwrap();
+	running.kill().unwrap();
+	assert!(!running.wait().unwrap().success());
+}

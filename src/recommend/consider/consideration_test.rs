@@ -10,6 +10,7 @@ use crate::{
 		declined,
 		test_support::{Ground, recommended},
 	},
+	tag_suggestion::Suggester,
 	world::test_support::in_memory,
 };
 
@@ -19,11 +20,13 @@ fn a_recommendation_that_cannot_be_matched_then_is_not_declared_is_declined() {
 	let (mut world, heard) = in_memory();
 	let (_keyboard, term) = typing("n\nn");
 
+	let suggester = Suggester::wired(&world, &permissive(), false);
 	let reach = Reach {
 		clock: &world.clock,
 		endpoint: &world.endpoint,
 		limiter: &permissive(),
 		run: world.run.as_ref(),
+		suggest: &suggester,
 	};
 
 	let flow = block_on(consider(

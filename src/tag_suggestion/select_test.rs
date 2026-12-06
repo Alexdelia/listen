@@ -5,12 +5,15 @@ use crate::tag_suggestion::select::{Suggestion, select};
 fn genres(scored: &[(&str, f32)]) -> HashMap<String, f32> {
 	scored
 		.iter()
-		.map(|(name, score)| ((*name).to_string(), *score))
+		.map(|&(name, score)| (name.to_owned(), score))
 		.collect()
 }
 
 fn names(suggestions: &[Suggestion]) -> Vec<&str> {
-	suggestions.iter().map(|s| s.name.as_str()).collect()
+	suggestions
+		.iter()
+		.map(|suggestion| suggestion.name.as_str())
+		.collect()
 }
 
 #[test]
@@ -45,7 +48,7 @@ fn no_more_than_eight_suggestions_are_kept() {
 
 #[test]
 fn a_genre_the_recording_already_carries_on_musicbrainz_is_kept_and_marked() {
-	let carried = HashSet::from(["vaporwave".to_string()]);
+	let carried = HashSet::from(["vaporwave".to_owned()]);
 
 	let selected = select(
 		genres(&[("vaporwave", 0.9), ("future funk", 0.4)]),
@@ -55,4 +58,14 @@ fn a_genre_the_recording_already_carries_on_musicbrainz_is_kept_and_marked() {
 	assert_eq!(names(&selected), ["vaporwave", "future funk"]);
 	assert!(selected[0].carried);
 	assert!(!selected[1].carried);
+}
+
+#[test]
+fn genres_scored_alike_come_out_by_name() {
+	let selected = select(
+		genres(&[("vaporwave", 0.5), ("city pop", 0.5)]),
+		&HashSet::new(),
+	);
+
+	assert_eq!(names(&selected), ["city pop", "vaporwave"]);
 }

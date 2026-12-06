@@ -3,13 +3,13 @@ use std::collections::{HashMap, HashSet};
 use crate::tag_suggestion::mapping::genres;
 
 fn vocabulary(names: &[&str]) -> HashSet<String> {
-	names.iter().map(|name| (*name).to_string()).collect()
+	names.iter().map(|name| (*name).to_owned()).collect()
 }
 
 fn scores(scored: &[(&str, f32)]) -> HashMap<String, f32> {
 	scored
 		.iter()
-		.map(|(label, score)| ((*label).to_string(), *score))
+		.map(|&(label, score)| (label.to_owned(), score))
 		.collect()
 }
 

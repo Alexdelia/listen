@@ -1,8 +1,13 @@
+use std::path::Path;
+
 use async_std::task::block_on;
 
 use crate::args::{self, Args, Command};
+use crate::env::Var;
+use crate::meta_brainz::limiter;
+use crate::tag_suggestion::Suggester;
 use crate::world::{self, World};
-use crate::{completion, env, r#match, outlier, recommend, sync, tag_suggestion};
+use crate::{completion, env, r#match, outlier, recommend, sync};
 
 pub(crate) fn main() -> miette::Result<()> {
 	env::read();
@@ -13,13 +18,7 @@ pub(crate) fn main() -> miette::Result<()> {
 pub(crate) fn start(args: Args, world: &mut World) -> miette::Result<()> {
 	match args.command {
 		Some(Command::ShellCompletion { shell }) => completion::run(shell, &mut world.out),
-		Some(Command::Match { mbid }) => block_on(r#match::run(
-			world,
-			&args.path,
-			&mbid.to_string(),
-			&tag_suggestion::suggest,
-		))
-		.map(drop),
+		Some(Command::Match { mbid }) => matched(world, &args.path, &mbid.to_string()),
 		Some(Command::Outlier {
 			username,
 			refresh,
@@ -55,4 +54,10 @@ pub(crate) fn start(args: Args, world: &mut World) -> miette::Result<()> {
 		),
 		None => sync::run(world, &args.path, args.refresh_metadata),
 	}
+}
+
+fn matched(world: &mut World, path: &Path, mbid: &str) -> miette::Result<()> {
+	let suggester = Suggester::wired(world, &limiter(), env::enabled(Var::ComputeTagSuggestion));
+
+	block_on(r#match::run(world, path, mbid, &suggester)).map(drop)
 }

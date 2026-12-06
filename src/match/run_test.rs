@@ -3,13 +3,11 @@ use std::{
 	fs,
 	io::Write,
 	path::{Path, PathBuf},
-	sync::Mutex,
 };
 
 use async_std::task::block_on;
 use console::{Term, strip_ansi_codes};
 use listen_agent::test_support::Answer;
-use musicbrainz_rs::entity::recording::Recording;
 use serde_json::{Value, json};
 
 use crate::{
@@ -83,10 +81,6 @@ fn matched(
 	term: &Term,
 	recommend: bool,
 ) -> (miette::Result<bool>, Vec<Option<String>>) {
-	let suggested = Mutex::new(Vec::new());
-	let suggest = |_: &Recording, url: Option<&str>| {
-		suggested.lock().unwrap().push(url.map(str::to_owned));
-	};
 	let mut desk = Desk {
 		declaration,
 		out,
@@ -94,9 +88,9 @@ fn matched(
 		term,
 	};
 
-	let declared = block_on(run_on(&mut desk, &bench.reach(), MBID, &suggest));
+	let declared = block_on(run_on(&mut desk, &bench.reach(), MBID, &mut Vec::new()));
 
-	(declared, suggested.into_inner().unwrap())
+	(declared, bench.suggested.taken())
 }
 
 fn play(name: &str, bench: &Bench, keystroke: &str, recommend: bool) -> Played {
@@ -566,4 +560,37 @@ fn a_searched_song_that_cannot_be_declared_is_an_error() {
 	);
 
 	undeclarable(&bench, "y\n");
+}
+
+#[test]
+fn what_the_suggestion_says_lands_on_out_after_the_declare() {
+	let mut bench = Bench::new(vec![recording_with(&[linked(SOUNDCLOUD)])], Vec::new());
+	bench.suggested.said = Some("suggested");
+
+	let played = play("suggestion_said", &bench, "", false);
+
+	assert!(played.declared.unwrap());
+	assert_eq!(
+		played.out,
+		format!("{RECORDING_LINE}soundcloud link already on musicbrainz\nsuggested\n")
+	);
+}
+
+#[test]
+fn a_suggestion_that_cannot_be_written_fails_the_match() {
+	let mut bench = Bench::new(vec![recording_with(&[linked(SOUNDCLOUD)])], Vec::new());
+	bench.suggested.said = Some("suggested");
+	let scratch = Scratch::new("suggestion_refused");
+	let (_keyboard, term) = typing("");
+
+	let (declared, suggested) = matched(
+		&bench,
+		&declaration_in(&scratch),
+		&mut RefusingOn("suggested"),
+		&term,
+		false,
+	);
+
+	assert_eq!(declared.unwrap_err().to_string(), "refused");
+	assert_eq!(suggested, [Some(SOUNDCLOUD.to_owned())]);
 }

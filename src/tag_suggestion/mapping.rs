@@ -75,45 +75,49 @@ pub(super) fn genres(
 ) -> HashMap<String, f32> {
 	let mut genres = HashMap::<String, f32>::new();
 
-	for (label, &score) in scores {
-		let Some((family, style)) = label.split_once(SEPARATOR) else {
-			continue;
-		};
-
-		let names = family_genres(family)
-			.into_iter()
-			.chain([style_genre(family, style)])
-			.filter(|name| vocabulary.contains(name));
-
-		for name in names {
-			genres
-				.entry(name)
-				.and_modify(|kept| *kept = kept.max(score))
-				.or_insert(score);
-		}
-	}
+	scores
+		.iter()
+		.filter_map(|(label, &score)| {
+			label
+				.split_once(SEPARATOR)
+				.map(|(family, style)| (family, style, score))
+		})
+		.for_each(|(family, style, score)| {
+			family_genres(family)
+				.into_iter()
+				.chain([style_genre(family, style)])
+				.filter(|name| vocabulary.contains(name))
+				.for_each(|name| keep_best(&mut genres, name, score));
+		});
 
 	genres
 }
 
+fn keep_best(genres: &mut HashMap<String, f32>, name: String, score: f32) {
+	let kept = genres.entry(name).or_insert(score);
+	*kept = kept.max(score);
+}
+
 fn style_genre(family: &str, style: &str) -> String {
-	let name = FAMILY_SPECIFIC
+	let named = FAMILY_SPECIFIC
 		.iter()
-		.find(|((f, s), _)| *f == family && *s == style)
-		.map_or_else(
-			|| style.trim().to_lowercase(),
-			|(_, name)| (*name).to_string(),
-		);
+		.find(|&&((specific_family, specific_style), _)| {
+			specific_family == family && specific_style == style
+		})
+		.map_or_else(|| style.trim().to_lowercase(), |&(_, name)| name.to_owned());
 
 	SYNONYM
 		.iter()
-		.find(|(style, _)| *style == name)
-		.map_or(name, |(_, genre)| (*genre).to_string())
+		.find(|&&(synonym, _)| synonym == named)
+		.map_or(named, |&(_, genre)| genre.to_owned())
 }
 
 fn family_genres(family: &str) -> Vec<String> {
-	FAMILY_GENRE.iter().find(|(f, _)| *f == family).map_or_else(
-		|| vec![family.trim().to_lowercase()],
-		|(_, genres)| genres.iter().map(|genre| (*genre).to_string()).collect(),
-	)
+	FAMILY_GENRE
+		.iter()
+		.find(|&&(named_family, _)| named_family == family)
+		.map_or_else(
+			|| vec![family.trim().to_lowercase()],
+			|&(_, genre_list)| genre_list.iter().map(|&genre| genre.to_owned()).collect(),
+		)
 }

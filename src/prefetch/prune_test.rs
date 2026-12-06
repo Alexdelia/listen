@@ -6,7 +6,7 @@ use std::{
 
 use uuid::Uuid;
 
-use crate::prefetch::{prune::remove_if_present, test_support::scratch};
+use crate::prefetch::test_support::scratch;
 
 fn aged(path: &Path, age: Duration) {
 	listen_cache::prepare(path).unwrap();
@@ -53,13 +53,6 @@ fn an_entry_gone_before_it_could_be_read_does_not_stop_the_rest_from_being_prune
 
 	assert!(!stale.exists());
 	let _ = fs::remove_dir_all(&prefetch.dir);
-}
-
-#[test]
-fn removing_what_is_already_gone_is_no_error() {
-	let prefetch = scratch("prune_remove_gone");
-
-	assert!(remove_if_present(&prefetch.complete(Uuid::nil())).is_ok());
 }
 
 #[test]

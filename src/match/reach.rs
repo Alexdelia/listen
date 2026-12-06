@@ -5,9 +5,12 @@ use listen_process::Run;
 
 use crate::{endpoint::Endpoint, meta_brainz::Limiter};
 
+use super::Suggest;
+
 pub(crate) struct Reach<'reach> {
 	pub clock: &'reach Arc<dyn Clock>,
 	pub endpoint: &'reach Endpoint,
 	pub limiter: &'reach Limiter,
 	pub run: &'reach dyn Run,
+	pub suggest: &'reach dyn Suggest,
 }

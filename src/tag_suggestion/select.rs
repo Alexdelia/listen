@@ -4,9 +4,9 @@ const LIMIT: usize = 8;
 
 #[derive(Debug, PartialEq)]
 pub(super) struct Suggestion {
-	pub(super) name: String,
-	pub(super) score: f32,
-	pub(super) carried: bool,
+	pub carried: bool,
+	pub name: String,
+	pub score: f32,
 }
 
 pub(super) fn select(genres: HashMap<String, f32>, carried: &HashSet<String>) -> Vec<Suggestion> {
@@ -19,10 +19,11 @@ pub(super) fn select(genres: HashMap<String, f32>, carried: &HashSet<String>) ->
 		})
 		.collect::<Vec<_>>();
 
-	suggestions.sort_by(|a, b| {
-		b.score
-			.total_cmp(&a.score)
-			.then_with(|| a.name.cmp(&b.name))
+	suggestions.sort_by(|left, right| {
+		right
+			.score
+			.total_cmp(&left.score)
+			.then_with(|| left.name.cmp(&right.name))
 	});
 	suggestions.truncate(LIMIT);
 

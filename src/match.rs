@@ -33,6 +33,7 @@ mod route;
 mod run;
 #[cfg(test)]
 mod run_test;
+mod suggest;
 #[cfg(test)]
 mod test_support;
 mod upgrade;
@@ -47,3 +48,4 @@ pub(crate) use desk::Desk;
 pub(crate) use is_song::is_song;
 pub(crate) use reach::Reach;
 pub(crate) use run::{run, run_on};
+pub(crate) use suggest::Suggest;

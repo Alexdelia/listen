@@ -5,14 +5,13 @@ use console::Term;
 use crate::{
 	library,
 	r#match::{self, Desk, Reach},
-	tag_suggestion,
 };
 
 use super::{
 	super::{declined, place::Place, recommendation::Recommendation},
 	reader::Reader,
 	settle::{Step, settle},
-	shared_out::SharedOut,
+	shared_write::SharedWrite,
 };
 
 pub(in crate::recommend) async fn consider(
@@ -26,7 +25,8 @@ pub(in crate::recommend) async fn consider(
 ) -> miette::Result<ControlFlow<()>> {
 	let mbid = recommendation.mbid;
 	let id = mbid.to_string();
-	let shared_out = SharedOut::new(out);
+	let shared_out = SharedWrite::new(out);
+	let shared_err = SharedWrite::new(err);
 	let mut matching = Desk {
 		declaration: place.declaration,
 		out: &mut &shared_out,
@@ -36,7 +36,7 @@ pub(in crate::recommend) async fn consider(
 
 	settle(
 		&mut &shared_out,
-		err,
+		&mut &shared_err,
 		term,
 		index,
 		recommendation,
@@ -57,12 +57,7 @@ pub(in crate::recommend) async fn consider(
 				)
 			},
 			decline: &mut || declined::add(place.cache, mbid),
-			run: Box::pin(r#match::run_on(
-				&mut matching,
-				reach,
-				&id,
-				&tag_suggestion::suggest,
-			)),
+			run: Box::pin(r#match::run_on(&mut matching, reach, &id, &mut &shared_err)),
 		},
 	)
 	.await

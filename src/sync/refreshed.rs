@@ -4,9 +4,12 @@ use async_std::task::block_on;
 use console::Term;
 use indicatif::ProgressBar;
 
-use crate::{bar, declaration::parse, meta_brainz::Limiter, music_brainz, world::World};
+use crate::{
+	bar, declaration::parse, draw_target::draw_target, meta_brainz::Limiter, music_brainz,
+	world::World,
+};
 
-use super::{draw_target::draw_target, gain, place::Place, refresh};
+use super::{gain, place::Place, refresh};
 
 pub(super) fn refreshed(
 	world: &mut World,

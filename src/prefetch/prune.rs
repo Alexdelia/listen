@@ -6,7 +6,7 @@ use std::{
 
 use miette::{IntoDiagnostic, WrapErr};
 
-use super::{Prefetch, store::PARTIAL};
+use super::{Prefetch, removal::remove_if_present, store::PARTIAL};
 
 const PRUNE_AFTER: Duration = Duration::from_hours(30 * 24);
 
@@ -55,13 +55,4 @@ fn prune_in(dir: &Path, cutoff: SystemTime) -> miette::Result<()> {
 	}
 
 	Ok(())
-}
-
-pub(super) fn remove_if_present(path: &Path) -> miette::Result<()> {
-	match fs::remove_file(path) {
-		Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e)
-			.into_diagnostic()
-			.wrap_err_with(|| format!("cannot remove {}", path.display())),
-		_ => Ok(()),
-	}
 }

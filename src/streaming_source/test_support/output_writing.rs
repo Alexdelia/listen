@@ -7,7 +7,7 @@ use listen_process::{Call, Run, Running, test_support::Script};
 
 const OUTPUT: &str = "--output";
 
-pub(in crate::sync) struct OutputWriting(pub Script);
+pub(crate) struct OutputWriting(pub Script);
 
 impl Run for OutputWriting {
 	fn output(&self, call: &Call) -> io::Result<Output> {

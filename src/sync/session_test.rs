@@ -10,11 +10,10 @@ use crate::{
 	endpoint::test_support::Local,
 	library::recording::path_in,
 	meta_brainz::test_support::permissive,
+	streaming_source::test_support::OutputWriting,
 	sync::{
 		session::session,
-		test_support::{
-			Ground, NO_CREDENTIAL, OutputWriting, exited, source, tagged, typing, wired, world_on,
-		},
+		test_support::{Ground, NO_CREDENTIAL, exited, source, tagged, typing, wired, world_on},
 	},
 	world::test_support::{Refusing, in_memory},
 };

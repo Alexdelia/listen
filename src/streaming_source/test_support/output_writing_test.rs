@@ -1,18 +1,52 @@
-use std::{fs, io::ErrorKind, os::unix::process::ExitStatusExt as _, process::ExitStatus};
+use std::{
+	env, fs,
+	io::ErrorKind,
+	os::unix::process::ExitStatusExt as _,
+	path::PathBuf,
+	process::{self, ExitStatus, Output},
+};
 
 use listen_process::{
 	Call, Run as _,
 	test_support::{Reply, Script, Spawned},
 };
 
-use super::{exited, output_writing::OutputWriting};
-use crate::sync::test_support::Scratch;
+use super::output_writing::OutputWriting;
+
+struct Landing(PathBuf);
+
+impl Landing {
+	fn new() -> Self {
+		let dir = env::temp_dir().join(format!(
+			"declarative_listen_output_writing_{pid}",
+			pid = process::id()
+		));
+		drop(fs::remove_dir_all(&dir));
+		fs::create_dir_all(&dir).expect("the landing dir is created");
+
+		Self(dir)
+	}
+}
+
+impl Drop for Landing {
+	fn drop(&mut self) {
+		drop(fs::remove_dir_all(&self.0));
+	}
+}
+
+fn succeeded() -> Reply {
+	Reply::Output(Output {
+		status: ExitStatus::from_raw(0),
+		stdout: Vec::new(),
+		stderr: Vec::new(),
+	})
+}
 
 #[test]
 fn a_call_naming_an_output_lands_an_empty_file_there_before_its_reply() {
-	let scratch = Scratch::new("landing_output");
-	let target = scratch.path().join("landed.mp3");
-	let output_writing = OutputWriting(Script::new(vec![exited(0, b"")]));
+	let landing = Landing::new();
+	let target = landing.0.join("landed.mp3");
+	let output_writing = OutputWriting(Script::new(vec![succeeded()]));
 
 	let output = output_writing
 		.output(&Call::new("yt-dlp").argument_list([
@@ -28,7 +62,7 @@ fn a_call_naming_an_output_lands_an_empty_file_there_before_its_reply() {
 
 #[test]
 fn a_call_naming_no_output_lands_nothing() {
-	let output_writing = OutputWriting(Script::new(vec![exited(0, b"")]));
+	let output_writing = OutputWriting(Script::new(vec![succeeded()]));
 
 	let output = output_writing
 		.output(&Call::new("rsgain").argument("--version"))
@@ -65,7 +99,7 @@ fn a_spawn_call_is_answered_by_the_script() {
 
 #[test]
 fn an_output_that_cannot_land_fails_the_call_before_the_script_answers() {
-	let output_writing = OutputWriting(Script::new(vec![exited(0, b"")]));
+	let output_writing = OutputWriting(Script::new(vec![succeeded()]));
 
 	let error = output_writing
 		.output(

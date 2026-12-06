@@ -13,17 +13,17 @@ fn fed(fixture: &str) -> Log {
 fn a_dry_run_lists_what_would_be_built_by_name() {
 	let log = fed(include_str!("fixture/dry_run.log"));
 
-	assert_eq!(log.build, ["sample-first", "sample-second"]);
-	assert_eq!(log.fetch.len(), 0);
-	assert_eq!(log.said.len(), 0);
+	assert_eq!(log.build(), ["sample-first", "sample-second"]);
+	assert_eq!(log.fetch().len(), 0);
+	assert_eq!(log.said().len(), 0);
 }
 
 #[test]
 fn a_build_counts_every_build_and_download_it_announced_as_it_finishes() {
 	let log = fed(include_str!("fixture/build.log"));
 
-	assert_eq!(log.build, ["sample-first", "sample-second"]);
-	assert_eq!(log.fetch, ["sl-5.05"]);
+	assert_eq!(log.build(), ["sample-first", "sample-second"]);
+	assert_eq!(log.fetch(), ["sl-5.05"]);
 	assert_eq!(log.expected(), 3);
 	assert_eq!(log.done(), 3);
 	assert_eq!(log.current(), None);
@@ -51,9 +51,9 @@ fn the_derivation_being_built_is_the_current_step() {
 fn a_failed_build_keeps_what_nix_said_about_it() {
 	let log = fed(include_str!("fixture/failure.log"));
 
-	assert_eq!(log.build, ["sample-fail"]);
-	assert_eq!(log.said.len(), 1);
-	assert!(log.said[0].contains("builder failed with exit code 3"));
+	assert_eq!(log.build(), ["sample-fail"]);
+	assert_eq!(log.said().len(), 1);
+	assert!(log.said()[0].contains("builder failed with exit code 3"));
 }
 
 #[test]
@@ -61,7 +61,7 @@ fn lines_that_are_not_nix_events_are_ignored() {
 	let log = fed("plain text\n@nix not json\n@nix {\"action\":\"setPhase\",\"id\":1}");
 
 	assert_eq!(log.expected(), 0);
-	assert_eq!(log.said.len(), 0);
+	assert_eq!(log.said().len(), 0);
 }
 
 #[test]

@@ -31,6 +31,10 @@ impl Run for System {
 }
 
 impl Running for Started {
+	fn kill(&mut self) -> io::Result<()> {
+		self.child.kill()
+	}
+
 	fn stderr(&mut self) -> Option<Box<dyn Read + Send>> {
 		self.child
 			.stderr

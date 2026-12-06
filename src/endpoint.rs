@@ -9,6 +9,7 @@ pub(crate) use remote::Remote;
 
 #[derive(Clone)]
 pub(crate) struct Endpoint {
+	pub hugging_face: String,
 	pub listenbrainz_api: String,
 	pub musicbrainz_authority: String,
 	pub musicbrainz_https: bool,

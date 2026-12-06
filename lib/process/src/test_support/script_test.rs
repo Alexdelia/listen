@@ -139,3 +139,13 @@ fn records_what_was_fed() {
 	second.stdin().unwrap().write_all(b"ef").unwrap();
 	assert_eq!(script.fed(), vec![b"abcd".to_vec(), b"ef".to_vec()]);
 }
+
+#[test]
+fn records_every_kill() {
+	let script = Script::new(vec![spawning(b"", b"", success())]);
+	let mut running = script.spawn(&Call::new("any")).unwrap();
+	assert_eq!(script.killed(), 0);
+	running.kill().unwrap();
+	assert_eq!(script.killed(), 1);
+	assert_eq!(running.wait().unwrap(), success());
+}

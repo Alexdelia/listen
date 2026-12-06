@@ -1,4 +1,4 @@
-use std::{path::Path, sync::Arc};
+use std::{io::Write, path::Path, sync::Arc};
 
 use miette::miette;
 use musicbrainz_rs::{Fetch as _, MusicBrainzClient, entity::recording::Recording};
@@ -7,16 +7,14 @@ use crate::{meta_brainz::limiter, music_brainz, world::World};
 
 use super::{
 	desk::Desk, lookup::Lookup, measured::Measured, outcome::Outcome, output, reach::Reach,
-	route::route,
+	route::route, suggest::Suggest,
 };
-
-pub(crate) type Suggest<'suggest> = dyn Fn(&Recording, Option<&str>) + Sync + 'suggest;
 
 pub(crate) async fn run(
 	world: &mut World,
 	path: &Path,
 	mbid: &str,
-	suggest: &Suggest<'_>,
+	suggest: &dyn Suggest,
 ) -> miette::Result<bool> {
 	let mut desk = Desk {
 		declaration: path,
@@ -29,16 +27,17 @@ pub(crate) async fn run(
 		endpoint: &world.endpoint,
 		limiter: &limiter(),
 		run: world.run.as_ref(),
+		suggest,
 	};
 
-	run_on(&mut desk, &reach, mbid, suggest).await
+	run_on(&mut desk, &reach, mbid, &mut *world.err).await
 }
 
 pub(crate) async fn run_on(
 	desk: &mut Desk<'_>,
 	reach: &Reach<'_>,
 	mbid: &str,
-	suggest: &Suggest<'_>,
+	err: &mut (dyn Write + Send),
 ) -> miette::Result<bool> {
 	let agent = listen_agent::agent_on(Arc::clone(reach.clock));
 	let client = music_brainz::client(reach.endpoint, &agent, reach.limiter);
@@ -57,7 +56,9 @@ pub(crate) async fn run_on(
 		return Ok(false);
 	};
 
-	suggest(&recording, url.as_deref());
+	reach
+		.suggest
+		.suggest(&recording, url.as_deref(), desk.out, err)?;
 
 	Ok(true)
 }

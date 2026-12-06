@@ -4,7 +4,6 @@ mod channel_test;
 mod download_order;
 #[cfg(test)]
 mod download_order_test;
-mod draw_target;
 mod fetch;
 mod fetch_crew;
 #[cfg(test)]
