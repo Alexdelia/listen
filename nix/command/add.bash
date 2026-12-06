@@ -1,2 +1,2 @@
-"$EDITOR" listen.ron
+"${EDITOR:-vi}" listen.ron
 push
