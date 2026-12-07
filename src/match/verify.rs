@@ -1,25 +1,16 @@
-use std::process::Command;
-
-use miette::{IntoDiagnostic, WrapErr};
+use listen_process::{Call, Run};
+use miette::{IntoDiagnostic as _, WrapErr as _};
 
 use crate::streaming_source::{StreamingSource, YT_DLP};
 
-const YT_DLP_ABSENT_FIELD: &str = "NA";
+const ABSENT_FIELD: &str = "NA";
+const PRINTED_FIELD: &str = "%(track,title)s\t%(artist)s\t%(duration)s\t%(media_type)s\t%(album)s";
 
-pub(super) fn watch(id: &str) -> String {
-	format!(
-		"{base_url}/watch?v={id}",
-		base_url = StreamingSource::YouTubeMusic.base_url()
-	)
-}
-
-// a "Song" has track/artist; a "Video" reports NA for both
 pub(super) struct Info {
-	pub(super) track: Option<String>,
-	pub(super) artist: Option<String>,
-	pub(super) duration: Option<i64>,
-	pub(super) media_type: Option<String>,
-	// pub(super) album: Option<String>,
+	pub artist: Option<String>,
+	pub duration: Option<i64>,
+	pub media_type: Option<String>,
+	pub track: Option<String>,
 }
 
 impl Info {
@@ -28,16 +19,16 @@ impl Info {
 	}
 }
 
-pub(super) fn verify(id: &str) -> miette::Result<Option<Info>> {
-	let output = Command::new(YT_DLP)
-		.args([
-			"--skip-download",
-			"--no-warnings",
-			"--print",
-			"%(track,title)s\t%(artist)s\t%(duration)s\t%(media_type)s\t%(album)s",
-			&watch(id),
-		])
-		.output()
+pub(super) fn watch(id: &str) -> String {
+	format!(
+		"{base_url}/watch?v={id}",
+		base_url = StreamingSource::YouTubeMusic.base_url()
+	)
+}
+
+pub(super) fn verify(run: &dyn Run, id: &str) -> miette::Result<Option<Info>> {
+	let output = run
+		.output(&printing(id))
 		.into_diagnostic()
 		.wrap_err_with(|| format!("failed to execute {YT_DLP}"))?;
 
@@ -45,24 +36,40 @@ pub(super) fn verify(id: &str) -> miette::Result<Option<Info>> {
 		return Ok(None);
 	}
 
-	let stdout = String::from_utf8_lossy(&output.stdout);
-	let Some(line) = stdout.lines().next() else {
-		return Ok(None);
-	};
-
-	let mut field = line.split('\t');
-
-	Ok(Some(Info {
-		track: none_if_na(field.next().unwrap_or_default()),
-		artist: none_if_na(field.next().unwrap_or_default()),
-		duration: field.next().unwrap_or_default().trim().parse().ok(),
-		media_type: none_if_na(field.next().unwrap_or_default()),
-		// album: none_if_na(field.next().unwrap_or_default()),
-	}))
+	Ok(String::from_utf8_lossy(&output.stdout)
+		.lines()
+		.next()
+		.map(info))
 }
 
-fn none_if_na(s: &str) -> Option<String> {
-	let s = s.trim();
+fn printing(id: &str) -> Call {
+	Call::new(YT_DLP).argument_list([
+		"--skip-download",
+		"--no-warnings",
+		"--print",
+		PRINTED_FIELD,
+		&watch(id),
+	])
+}
 
-	(!s.is_empty() && s != YT_DLP_ABSENT_FIELD).then(|| s.to_string())
+fn info(line: &str) -> Info {
+	let mut field = line.split('\t');
+	let track = present(field.next());
+	let artist = present(field.next());
+	let duration = field.next().and_then(|text| text.trim().parse().ok());
+	let media_type = present(field.next());
+
+	Info {
+		artist,
+		duration,
+		media_type,
+		track,
+	}
+}
+
+fn present(field: Option<&str>) -> Option<String> {
+	field
+		.map(str::trim)
+		.filter(|text| !text.is_empty() && *text != ABSENT_FIELD)
+		.map(str::to_owned)
 }

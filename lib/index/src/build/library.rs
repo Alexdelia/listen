@@ -1,5 +1,7 @@
 use std::path::{Path, PathBuf};
 
+use crate::literal::literal;
+
 use super::{
 	super::{
 		index::{self, layout::BUCKET},
@@ -12,37 +14,39 @@ use super::{
 
 pub(super) const BUCKETED: &str = "library_bucket";
 
-pub(super) fn of(scan: &Scan) -> miette::Result<PathBuf> {
-	let partial = scan.batched(Stage::Library, LIBRARY, &play::counted)?;
+pub(super) fn of(scan: &Scan<'_>) -> miette::Result<PathBuf> {
+	let into = scan.work().join(BUCKETED);
 
-	let into = scan.work.join(BUCKETED);
-
-	scan.bucketed(&into, Stage::Compact, &|bucket| {
-		format!(
-			r"
+	scan.batched(Stage::Library, LIBRARY, &play::counted)
+		.and_then(|partial| {
+			scan.bucketed(&into, Stage::Compact, &|bucket| {
+				format!(
+					"
 select user_id, mbid, least(sum(plays), {ceiling})::usmallint as plays
-from read_parquet('{partial}/*.parquet')
+from read_parquet({partial})
 where user_id % {BUCKET} = {bucket}
 group by 1, 2
 ",
-			ceiling = play::CEILING,
-			partial = partial.display()
-		)
-	})?;
-
-	Ok(into)
+					ceiling = play::CEILING,
+					partial = literal(&format!("{}/*.parquet", partial.display()))
+				)
+			})
+		})
+		.map(|()| into)
 }
 
 pub(super) fn read(library: &Path) -> String {
 	format!(
-		"read_parquet('{library}/*.parquet')",
-		library = library.display()
+		"read_parquet({library})",
+		library = literal(&format!("{}/*.parquet", library.display()))
 	)
 }
 
 pub(super) fn read_bucket(library: &Path, bucket: u32) -> String {
+	let shard = library.join(index::layout::shard(bucket));
+
 	format!(
-		"read_parquet('{shard}')",
-		shard = library.join(index::layout::shard(bucket)).display()
+		"read_parquet({shard})",
+		shard = literal(&shard.to_string_lossy())
 	)
 }

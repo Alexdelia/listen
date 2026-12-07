@@ -1,15 +1,26 @@
+# cache
+/.cache/
+
+# nix
+/result
+/result-*
+
+# direnv
+/.direnv/
+
+# hook
+/.pre-commit-config.yaml
+
+# rust
+target/
+
+# python
+__pycache__/
+/.coverage
+
 # output
 /output/
 *.mp3
 
 # secret
 .env
-
-# rust
-target/
-
-# direnv
-/.direnv/
-
-# nix
-/result

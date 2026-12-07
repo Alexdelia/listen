@@ -1,13 +1,23 @@
 [package]
 name = "listen_agent"
 version.workspace = true
+publish.workspace = true
 edition = "2024"
 authors = ["Alexdelia <alexandre.delille.57@gmail.com>"]
 description = "the single http agent declarative_listen identifies itself with"
 
+[features]
+test = ["dep:tiny_http"]
+
 [dependencies]
 const_format.workspace = true
+listen_clock.workspace = true
+tiny_http = { workspace = true, optional = true }
 ureq.workspace = true
+
+[dev-dependencies]
+listen_clock = { workspace = true, features = ["test"] }
+tiny_http.workspace = true
 
 [lints]
 workspace = true

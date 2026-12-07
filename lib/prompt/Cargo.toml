@@ -1,14 +1,22 @@
 [package]
 name = "listen_prompt"
 version.workspace = true
+publish.workspace = true
 edition = "2024"
 authors = ["Alexdelia <alexandre.delille.57@gmail.com>"]
 description = "what declarative_listen puts to the terminal and reads back"
 
+[features]
+test = ["dep:rustix"]
+
 [dependencies]
-miette.workspace = true
 console.workspace = true
 dialoguer.workspace = true
+miette.workspace = true
+rustix = { workspace = true, features = ["pty", "stdio"], optional = true }
+
+[dev-dependencies]
+rustix = { workspace = true, features = ["pty", "stdio"] }
 
 [lints]
 workspace = true

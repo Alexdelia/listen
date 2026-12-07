@@ -1,12 +1,17 @@
 use miette::miette;
 use ureq::http::StatusCode;
 
-use crate::listen_brainz;
+use crate::{endpoint::Remote, listen_brainz};
 
 const PAGE: usize = 50;
 
-pub(super) fn recording(username: &str, offset: usize) -> miette::Result<String> {
+pub(super) fn recording(
+	remote: &Remote<'_>,
+	username: &str,
+	offset: usize,
+) -> miette::Result<String> {
 	let fetched = listen_brainz::get(
+		remote,
 		&format!("cf/recommendation/user/{username}/recording?count={PAGE}&offset={offset}"),
 		&format!("failed to fetch recommendation for {username}"),
 	)?;

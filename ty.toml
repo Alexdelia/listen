@@ -1,0 +1,5 @@
+[terminal]
+error-on-warning = true
+
+[rules]
+all = "error"

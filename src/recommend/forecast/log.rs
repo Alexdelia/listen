@@ -1,9 +1,10 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
+use listen_clock::{Clock, timestamp};
 use serde::{Deserialize, Serialize};
 
-use crate::{cache, declaration::Source};
+use crate::{declaration::Source, recommend::rfc3339};
 
 use super::{
 	diversify::{DIVERSITY, Pick},
@@ -12,35 +13,36 @@ use super::{
 
 const FILE: &str = "forecast.jsonl";
 
-pub(super) fn path() -> miette::Result<PathBuf> {
-	Ok(cache::root()?.join(FILE))
-}
-
 #[derive(Serialize, Deserialize)]
 pub(super) struct Entry {
-	pub mbid: Source,
-	pub raw: f32,
+	pub allow_known_artist: bool,
+	pub diversity: f32,
 	pub expected: f32,
-	pub support: u32,
+	pub mbid: Source,
 	pub near: Vec<Source>,
 	pub one_play: f32,
-	pub diversity: f32,
-	pub allow_known_artist: bool,
-	pub shown_at: DateTime<Utc>,
+	pub raw: f32,
+	#[serde(serialize_with = "rfc3339::serialize")]
+	pub shown_at: Timestamp,
+	pub support: u32,
 }
 
 impl Entry {
-	pub(super) fn of(pick: &Pick, allow_known_artist: bool) -> Self {
+	pub(super) fn of(pick: &Pick, allow_known_artist: bool, clock: &dyn Clock) -> Self {
 		Self {
-			mbid: pick.mbid,
-			raw: pick.raw,
+			allow_known_artist,
+			diversity: DIVERSITY,
 			expected: pick.expected,
-			support: pick.support,
+			mbid: pick.mbid,
 			near: pick.near.iter().map(|near| near.mbid).collect(),
 			one_play: ONE_PLAY,
-			diversity: DIVERSITY,
-			allow_known_artist,
-			shown_at: Utc::now(),
+			raw: pick.raw,
+			shown_at: timestamp(clock),
+			support: pick.support,
 		}
 	}
+}
+
+pub(super) fn path(root: &Path) -> PathBuf {
+	root.join(FILE)
 }

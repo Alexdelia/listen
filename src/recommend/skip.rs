@@ -29,8 +29,30 @@ pub(super) struct Skip {
 }
 
 impl Skip {
-	pub(super) fn load(path: &Path) -> miette::Result<Self> {
-		Ok(Self::new(declared::sources(path)?, declined::load()?))
+	pub(super) fn admit(&mut self, mbid: Source) -> Option<Reason> {
+		if self.fresh(mbid) {
+			None
+		} else {
+			self.stale(mbid)
+		}
+	}
+
+	pub(super) fn count(&self) -> Count {
+		Count {
+			declared: self.declared.len(),
+			declined: self.declined.len(),
+		}
+	}
+
+	pub(super) fn fresh(&mut self, mbid: Source) -> bool {
+		self.stale(mbid).is_none() && self.shown.insert(mbid)
+	}
+
+	pub(super) fn load(declaration: &Path, cache: &Path) -> miette::Result<Self> {
+		Ok(Self::new(
+			declared::sources(declaration)?,
+			declined::load(cache)?,
+		))
 	}
 
 	pub(super) fn new(declared: HashSet<Source>, declined: HashSet<Source>) -> Self {
@@ -39,6 +61,10 @@ impl Skip {
 			declined,
 			shown: HashSet::new(),
 		}
+	}
+
+	pub(super) fn seen(&self, mbid: Source) -> bool {
+		self.stale(mbid).is_some()
 	}
 
 	pub(super) fn stale(&self, mbid: Source) -> Option<Reason> {
@@ -51,74 +77,5 @@ impl Skip {
 		}
 
 		self.shown.contains(&mbid).then_some(Reason::Duplicate)
-	}
-
-	pub(super) fn fresh(&mut self, mbid: Source) -> bool {
-		self.stale(mbid).is_none() && self.shown.insert(mbid)
-	}
-
-	pub(super) fn seen(&self, mbid: Source) -> bool {
-		self.stale(mbid).is_some()
-	}
-
-	pub(super) fn count(&self) -> Count {
-		Count {
-			declared: self.declared.len(),
-			declined: self.declined.len(),
-		}
-	}
-}
-
-#[cfg(test)]
-mod tests {
-	use super::*;
-
-	fn mbid(byte: u8) -> Source {
-		Source::from_bytes([byte; 16])
-	}
-
-	fn skip() -> Skip {
-		Skip::new(
-			[mbid(1), mbid(3)].into_iter().collect(),
-			[mbid(2), mbid(3)].into_iter().collect(),
-		)
-	}
-
-	#[test]
-	fn a_declared_recording_is_stale_as_declared() {
-		assert_eq!(skip().stale(mbid(1)), Some(Reason::Declared));
-	}
-
-	#[test]
-	fn a_declined_recording_is_stale_as_declined() {
-		assert_eq!(skip().stale(mbid(2)), Some(Reason::Declined));
-	}
-
-	#[test]
-	fn a_recording_both_declared_and_declined_is_stale_as_declared() {
-		assert_eq!(skip().stale(mbid(3)), Some(Reason::Declared));
-	}
-
-	#[test]
-	fn a_recording_shown_once_is_a_duplicate_the_second_time() {
-		let mut skip = skip();
-
-		assert!(skip.fresh(mbid(9)));
-		assert_eq!(skip.stale(mbid(9)), Some(Reason::Duplicate));
-		assert!(!skip.fresh(mbid(9)));
-	}
-
-	#[test]
-	fn the_count_is_what_was_loaded_not_what_was_shown() {
-		let mut skip = skip();
-		skip.fresh(mbid(9));
-
-		assert_eq!(
-			skip.count(),
-			Count {
-				declared: 2,
-				declined: 2
-			}
-		);
 	}
 }

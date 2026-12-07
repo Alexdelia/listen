@@ -1,13 +1,19 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use listen_cache::text;
+
+use super::location::path;
 
 const SUBDIR: &str = "undeclared";
 const EXT: &str = "csv";
 
-pub(in crate::outlier) fn write(username: &str, content: &str) -> miette::Result<PathBuf> {
-	let path = listen_cache::path(SUBDIR, username, EXT)?;
-	text::write(&path, content)?;
+pub(in crate::outlier) fn write(
+	cache: &Path,
+	username: &str,
+	content: &str,
+) -> miette::Result<PathBuf> {
+	let file = path(cache, SUBDIR, username, EXT);
+	text::write(&file, content)?;
 
-	Ok(path)
+	Ok(file)
 }

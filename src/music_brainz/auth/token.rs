@@ -1,107 +1,36 @@
-use std::{
-	fs, io,
-	path::{Path, PathBuf},
-	time::Duration,
-};
+use std::time::Duration;
 
-use listen_cache::json;
-use miette::{IntoDiagnostic, WrapErr, miette};
-use serde::{Deserialize, Serialize};
+use miette::miette;
+use serde::Deserialize;
 
-use crate::{cache, meta_brainz::Sent, music_brainz};
+use crate::{endpoint::Remote, meta_brainz::Sent, music_brainz};
 
-use super::{Client, SCOPE};
+use super::Client;
 
-const ENDPOINT: &str = "https://musicbrainz.org/oauth2/token";
 pub(super) const REDIRECT_URI: &str = "urn:ietf:wg:oauth:2.0:oob";
 
-const FILE: &str = "musicbrainz-refresh-token";
-
-const INVALID_GRANT: &str = "invalid_grant";
-
 const FAILURE: &str = "failed to reach musicbrainz oauth";
+const INVALID_GRANT: &str = "invalid_grant";
 
 pub(super) struct Token {
 	pub access: String,
-	pub refresh: Option<String>,
 	pub lasts: Option<Duration>,
+	pub refresh: Option<String>,
 }
 
 pub(super) enum Refresh {
-	Token(Token),
 	Rejected,
+	Token(Token),
+}
+
+struct Refusal {
+	error: miette::Report,
+	invalid_grant: bool,
 }
 
 enum Reply {
+	Refused(Refusal),
 	Token(Token),
-	Refused {
-		invalid_grant: bool,
-		error: miette::Report,
-	},
-}
-
-pub(super) fn exchange(client: &Client, code: &str) -> miette::Result<Token> {
-	match request(&[
-		("grant_type", "authorization_code"),
-		("code", code),
-		("client_id", &client.id),
-		("client_secret", &client.secret),
-		("redirect_uri", REDIRECT_URI),
-	])? {
-		Reply::Token(token) => Ok(token),
-		Reply::Refused { error, .. } => Err(error),
-	}
-}
-
-pub(super) fn refresh(client: &Client, refresh_token: &str) -> miette::Result<Refresh> {
-	match request(&[
-		("grant_type", "refresh_token"),
-		("refresh_token", refresh_token),
-		("client_id", &client.id),
-		("client_secret", &client.secret),
-	])? {
-		Reply::Token(token) => Ok(Refresh::Token(token)),
-		Reply::Refused {
-			invalid_grant: true,
-			..
-		} => Ok(Refresh::Rejected),
-		Reply::Refused { error, .. } => Err(error),
-	}
-}
-
-fn request(form: &[(&str, &str)]) -> miette::Result<Reply> {
-	let Sent { status, body } = music_brainz::post_once(
-		ENDPOINT,
-		|request| request.send_form(form.iter().copied()),
-		FAILURE,
-	)?;
-
-	if !status.is_success() {
-		return Ok(Reply::Refused {
-			invalid_grant: is_invalid_grant(&body),
-			error: miette!("musicbrainz oauth refused the request ({status})\n{body}"),
-		});
-	}
-
-	let payload = serde_json::from_str::<Payload>(&body)
-		.map_err(|e| miette!("failed to parse musicbrainz oauth response\n{e}"))?;
-
-	Ok(Reply::Token(Token {
-		access: payload.access_token,
-		refresh: payload.refresh_token,
-		lasts: payload.expires_in.map(Duration::from_secs),
-	}))
-}
-
-fn is_invalid_grant(body: &str) -> bool {
-	serde_json::from_str::<ErrorPayload>(body).is_ok_and(|e| e.error == INVALID_GRANT)
-}
-
-#[derive(Deserialize)]
-struct Payload {
-	access_token: String,
-	refresh_token: Option<String>,
-	expires_in: Option<u64>,
 }
 
 #[derive(Deserialize)]
@@ -109,96 +38,74 @@ struct ErrorPayload {
 	error: String,
 }
 
-#[derive(Serialize, Deserialize)]
-struct Stored {
-	scope: String,
-	refresh: String,
+#[derive(Deserialize)]
+struct Payload {
+	access_token: String,
+	expires_in: Option<u64>,
+	refresh_token: Option<String>,
 }
 
-pub(super) enum Kept {
-	Refresh(String),
-	Outscoped,
-	Nothing,
-}
-
-pub(super) fn stored() -> miette::Result<Kept> {
-	Ok(kept(
-		json::read::<Stored>(&path()?)?,
-		superseded_path()?.exists(),
-	))
-}
-
-fn kept(stored: Option<Stored>, superseded: bool) -> Kept {
-	match stored {
-		Some(stored) if stored.scope == SCOPE => Kept::Refresh(stored.refresh),
-		Some(_) => Kept::Outscoped,
-		None if superseded => Kept::Outscoped,
-		None => Kept::Nothing,
+pub(super) fn exchange(remote: &Remote<'_>, client: &Client, code: &str) -> miette::Result<Token> {
+	match request(
+		remote,
+		&[
+			("grant_type", "authorization_code"),
+			("code", code),
+			("client_id", &client.id),
+			("client_secret", &client.secret),
+			("redirect_uri", REDIRECT_URI),
+		],
+	)? {
+		Reply::Token(token) => Ok(token),
+		Reply::Refused(refusal) => Err(refusal.error),
 	}
 }
 
-pub(super) fn store(refresh_token: &str) -> miette::Result<()> {
-	json::write(
-		&path()?,
-		&Stored {
-			scope: SCOPE.to_owned(),
-			refresh: refresh_token.to_owned(),
-		},
+pub(super) fn refresh(
+	remote: &Remote<'_>,
+	client: &Client,
+	refresh_token: &str,
+) -> miette::Result<Refresh> {
+	match request(
+		remote,
+		&[
+			("grant_type", "refresh_token"),
+			("refresh_token", refresh_token),
+			("client_id", &client.id),
+			("client_secret", &client.secret),
+		],
+	)? {
+		Reply::Token(token) => Ok(Refresh::Token(token)),
+		Reply::Refused(refusal) if refusal.invalid_grant => Ok(Refresh::Rejected),
+		Reply::Refused(refusal) => Err(refusal.error),
+	}
+}
+
+fn is_invalid_grant(body: &str) -> bool {
+	serde_json::from_str::<ErrorPayload>(body).is_ok_and(|payload| payload.error == INVALID_GRANT)
+}
+
+fn request(remote: &Remote<'_>, form: &[(&str, &str)]) -> miette::Result<Reply> {
+	let Sent { body, status } = music_brainz::post_once(
+		remote,
+		&format!("{web}/oauth2/token", web = remote.endpoint.musicbrainz_web),
+		&|request| request.send_form(form.iter().copied()),
+		FAILURE,
 	)?;
 
-	remove_if_present(&superseded_path()?)
-}
-
-fn remove_if_present(path: &Path) -> miette::Result<()> {
-	match fs::remove_file(path) {
-		Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e)
-			.into_diagnostic()
-			.wrap_err_with(|| format!("cannot remove {}", path.display())),
-		_ => Ok(()),
-	}
-}
-
-fn path() -> miette::Result<PathBuf> {
-	Ok(superseded_path()?.with_extension(json::EXT))
-}
-
-fn superseded_path() -> miette::Result<PathBuf> {
-	Ok(cache::root()?.join(FILE))
-}
-
-#[cfg(test)]
-mod tests {
-	use super::*;
-
-	fn stored(scope: &str) -> Stored {
-		Stored {
-			scope: scope.to_owned(),
-			refresh: String::from("refresh"),
-		}
+	if !status.is_success() {
+		return Ok(Reply::Refused(Refusal {
+			error: miette!("musicbrainz oauth refused the request ({status})\n{body}"),
+			invalid_grant: is_invalid_grant(&body),
+		}));
 	}
 
-	#[test]
-	fn a_token_granted_the_current_scope_is_refreshed() {
-		assert!(
-			matches!(kept(Some(stored(SCOPE)), false), Kept::Refresh(refresh) if refresh == "refresh")
-		);
-	}
+	let payload = serde_json::from_str::<Payload>(&body)
+		.map_err(|error| miette!("failed to parse musicbrainz oauth response\n{error}"))?;
 
-	#[test]
-	fn a_token_granted_another_scope_is_not_reused() {
-		assert!(matches!(
-			kept(Some(stored("rating")), false),
-			Kept::Outscoped
-		));
-	}
-
-	#[test]
-	fn the_plain_token_written_before_scopes_were_kept_asks_for_a_new_login() {
-		assert!(matches!(kept(None, true), Kept::Outscoped));
-	}
-
-	#[test]
-	fn no_token_at_all_is_nothing_to_refresh() {
-		assert!(matches!(kept(None, false), Kept::Nothing));
-	}
+	Ok(Reply::Token(Token {
+		access: payload.access_token,
+		lasts: payload.expires_in.map(Duration::from_secs),
+		refresh: payload.refresh_token,
+	}))
 }

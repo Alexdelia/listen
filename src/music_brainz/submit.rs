@@ -1,14 +1,15 @@
 use miette::miette;
 
-use crate::meta_brainz::Sent;
+use crate::{endpoint::Remote, meta_brainz::Sent};
 
 use super::post;
 
 const CONTENT_TYPE: &str = "application/xml; charset=utf-8";
 
 pub(crate) fn submit(
+	remote: &Remote<'_>,
 	bearer: &str,
-	endpoint: &str,
+	url: &str,
 	recording_list: &str,
 	what: &str,
 ) -> miette::Result<()> {
@@ -20,8 +21,9 @@ pub(crate) fn submit(
 		status,
 		body: detail,
 	} = post(
-		&format!("{endpoint}?client={client}", client = listen_agent::CLIENT),
-		|request| {
+		remote,
+		&format!("{url}?client={client}", client = listen_agent::CLIENT),
+		&|request| {
 			request
 				.header("content-type", CONTENT_TYPE)
 				.header("authorization", format!("Bearer {bearer}"))

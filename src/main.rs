@@ -1,19 +1,41 @@
 mod alias;
+#[cfg(test)]
+mod alias_test;
 mod args;
+#[cfg(test)]
+mod args_test;
 mod ask;
+#[cfg(test)]
+mod ask_test;
 mod bar;
+#[cfg(test)]
+mod bar_test;
 mod cache;
 mod completion;
+#[cfg(test)]
+mod completion_test;
 mod declaration;
+mod dispatch;
+#[cfg(test)]
+mod dispatch_test;
+mod draw_target;
+mod endpoint;
 mod env;
 mod format;
 mod library;
 mod listen_brainz;
+#[cfg(test)]
+mod listen_brainz_test;
 mod r#match;
 mod meta_brainz;
+#[cfg(test)]
+mod meta_brainz_test;
 mod music_brainz;
 mod open;
+#[cfg(test)]
+mod open_test;
 mod outlier;
+mod place;
 mod prefetch;
 mod prompt;
 mod recommend;
@@ -21,64 +43,11 @@ mod romaji;
 mod streaming_source;
 mod sync;
 mod tag_suggestion;
+#[cfg(test)]
+mod test_support;
+mod utc_stamp;
+#[cfg(test)]
+mod utc_stamp_test;
+mod world;
 
-use async_std::task::block_on;
-
-use args::Command;
-
-fn main() -> miette::Result<()> {
-	env::read();
-
-	let args = args::parse();
-
-	if let Some(Command::Completion { shell }) = &args.command {
-		completion::run(*shell);
-		return Ok(());
-	}
-
-	if let Some(Command::Match { mbid }) = &args.command {
-		block_on(r#match::run(&args.path, &mbid.to_string(), false))?;
-		return Ok(());
-	}
-
-	if let Some(Command::Outlier {
-		username,
-		refresh,
-		interactive,
-		api,
-	}) = &args.command
-	{
-		return outlier::run(
-			&args.path,
-			username.as_deref(),
-			*refresh,
-			*interactive,
-			*api,
-		);
-	}
-
-	if let Some(Command::Recommend {
-		target,
-		unlistened,
-		source,
-		sort,
-		island,
-		json,
-		limit,
-	}) = &args.command
-	{
-		return block_on(recommend::run(
-			&args.path,
-			recommend::Request {
-				target: target.as_deref(),
-				unlistened: *unlistened,
-				source: *source,
-				sort: *sort,
-				arg: island,
-				trace: json.then_some(*limit),
-			},
-		));
-	}
-
-	sync::run(&args.path, args.refresh_metadata)
-}
+use dispatch::main;

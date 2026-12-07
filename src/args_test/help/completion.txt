@@ -1,0 +1,9 @@
+print the shell completion script for this command and its nix dev shell wrapper
+
+Usage: declarative_listen completion [SHELL]
+
+Arguments:
+  [SHELL]  [default: bash] [possible values: bash, elvish, fish, powershell, zsh]
+
+Options:
+  -h, --help  Print help

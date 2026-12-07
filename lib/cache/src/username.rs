@@ -1,50 +1,65 @@
-use std::path::PathBuf;
+use std::{
+	io::Write,
+	path::{Path, PathBuf},
+};
 
-use console::style;
+use console::{Term, style};
 use listen_prompt::{confirm, line};
+use miette::IntoDiagnostic as _;
 
-use crate::{root, text};
+use crate::text;
 
 const FILE: &str = "username";
 
-pub fn resolve(username: Option<&str>) -> miette::Result<String> {
-	if let Some(username) = username {
-		remember(username)?;
-		return Ok(username.to_string());
+pub fn resolve(
+	dir: &Path,
+	term: &Term,
+	out: &mut dyn Write,
+	username: Option<&str>,
+) -> miette::Result<String> {
+	if let Some(given) = username {
+		remember(dir, term, out, given)?;
+		return Ok(given.to_owned());
 	}
 
-	if let Some(cached) = read()? {
+	if let Some(cached) = read(dir)? {
 		return Ok(cached);
 	}
 
-	let username = line("listenbrainz username")?;
-	store(&username)?;
+	let typed = line(term, "listenbrainz username")?;
+	store(dir, &typed)?;
 
-	Ok(username)
+	Ok(typed)
 }
 
-fn path() -> miette::Result<PathBuf> {
-	Ok(root()?.join(FILE))
+fn path(dir: &Path) -> PathBuf {
+	dir.join(FILE)
 }
 
-pub fn read() -> miette::Result<Option<String>> {
-	text::read(&path()?)
+pub fn read(dir: &Path) -> miette::Result<Option<String>> {
+	text::read(&path(dir))
 }
 
-fn remember(username: &str) -> miette::Result<()> {
-	let Some(remembered) = read()? else {
-		return store(username);
+fn remember(dir: &Path, term: &Term, out: &mut dyn Write, username: &str) -> miette::Result<()> {
+	let Some(remembered) = read(dir)? else {
+		return store(dir, username);
 	};
 
-	if remembered == username || !instead(&remembered, username)? {
+	if remembered == username || !instead(term, out, &remembered, username)? {
 		return Ok(());
 	}
 
-	store(username)
+	store(dir, username)
 }
 
-fn instead(remembered: &str, username: &str) -> miette::Result<bool> {
-	println!(
+fn instead(
+	term: &Term,
+	out: &mut dyn Write,
+	remembered: &str,
+	username: &str,
+) -> miette::Result<bool> {
+	writeln!(
+		out,
 		"\n{}{}",
 		style(remembered).bold(),
 		style(
@@ -53,14 +68,16 @@ fn instead(remembered: &str, username: &str) -> miette::Result<bool> {
 		and leaves out of what it recommends"
 		)
 		.dim()
-	);
+	)
+	.into_diagnostic()?;
 
 	confirm(
+		term,
 		&format!("remember {} instead", style(username).bold()),
 		false,
 	)
 }
 
-fn store(username: &str) -> miette::Result<()> {
-	text::write(&path()?, username)
+fn store(dir: &Path, username: &str) -> miette::Result<()> {
+	text::write(&path(dir), username)
 }

@@ -1,0 +1,9 @@
+find the exact music.youtube.com match for a musicbrainz.org recording
+
+Usage: declarative_listen match <MBID>
+
+Arguments:
+  <MBID>  musicbrainz.org recording MBID
+
+Options:
+  -h, --help  Print help

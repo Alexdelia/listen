@@ -1,0 +1,8 @@
+[run]
+branch = true
+source = ["."]
+
+[report]
+fail_under = 100
+include_namespace_packages = true
+show_missing = true

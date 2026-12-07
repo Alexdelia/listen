@@ -1,14 +1,14 @@
-use wana_kana::{ConvertJapanese, IsJapaneseStr};
+use wana_kana::{ConvertJapanese as _, IsJapaneseStr as _};
 
-pub(super) fn normalize_title(s: &str) -> String {
-	let mut out = String::with_capacity(s.len());
+pub(super) fn normalize_title(title: &str) -> String {
+	let mut out = String::with_capacity(title.len());
 	let mut depth: u32 = 0;
 
-	for c in s.chars() {
-		match c {
-			'(' | '[' | '{' | '<' => depth += 1,
+	for character in title.chars() {
+		match character {
+			'(' | '[' | '{' | '<' => depth = depth.saturating_add(1),
 			')' | ']' | '}' | '>' => depth = depth.saturating_sub(1),
-			_ if depth == 0 => out.push(c),
+			_ if depth == 0 => out.push(character),
 			_ => {}
 		}
 	}
@@ -16,26 +16,26 @@ pub(super) fn normalize_title(s: &str) -> String {
 	normalize(&out)
 }
 
-fn normalize(s: &str) -> String {
-	s.chars()
+fn normalize(text: &str) -> String {
+	text.chars()
 		.flat_map(char::to_lowercase)
-		.filter(|c| c.is_alphanumeric())
+		.filter(|character| character.is_alphanumeric())
 		.collect()
 }
 
-pub(super) fn romanize(s: &str) -> Option<String> {
-	if s.is_empty() || s.contains_kanji() {
+pub(super) fn romanize(text: &str) -> Option<String> {
+	if text.is_empty() || text.contains_kanji() {
 		return None;
 	}
 
-	let romaji = s.to_romaji();
-	if normalize(&romaji) == normalize(s) {
+	let romaji = text.to_romaji();
+	if normalize(&romaji) == normalize(text) {
 		return None;
 	}
 
 	Some(romaji)
 }
 
-pub(super) fn is_latin(s: &str) -> bool {
-	!s.is_empty() && s.is_romaji()
+pub(super) fn is_latin(text: &str) -> bool {
+	!text.is_empty() && text.is_romaji()
 }

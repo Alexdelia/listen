@@ -1,5 +1,5 @@
-use chrono::NaiveDate;
-use miette::{IntoDiagnostic, WrapErr};
+use jiff::civil::Date;
+use miette::{IntoDiagnostic as _, WrapErr as _};
 
 use crate::recommend::recommendation::{Origin, Recommendation};
 
@@ -8,7 +8,7 @@ use super::jspf::Wrapper;
 const RECORDING_PREFIX: &str = "https://musicbrainz.org/recording/";
 const FIRST_POSITION: usize = 0;
 
-pub(super) fn tracks(body: &str, week: NaiveDate) -> miette::Result<Vec<Recommendation>> {
+pub(super) fn tracks(body: &str, week: Date) -> miette::Result<Vec<Recommendation>> {
 	let playlist = serde_json::from_str::<Wrapper>(body)
 		.into_diagnostic()
 		.wrap_err("failed to parse playlist")?
@@ -30,48 +30,4 @@ pub(super) fn tracks(body: &str, week: NaiveDate) -> miette::Result<Vec<Recommen
 			})
 		})
 		.collect())
-}
-
-#[cfg(test)]
-mod tests {
-	use super::{
-		super::fixture::{PLAYLIST, date},
-		*,
-	};
-	use crate::recommend::recommendation::Origin;
-
-	fn position(recommendation: &Recommendation) -> usize {
-		recommendation.origin.position()
-	}
-
-	#[test]
-	fn every_recording_mbid_in_playlist_order() {
-		let found = tracks(PLAYLIST, date(2026, 7, 12)).unwrap_or_default();
-
-		assert_eq!(
-			found.iter().map(|r| r.mbid.to_string()).collect::<Vec<_>>(),
-			vec![
-				"5ecaf4e8-c19d-4756-b697-20b8478b0c8c",
-				"aaaaaaaa-c19d-4756-b697-20b8478b0c8c"
-			]
-		);
-	}
-
-	#[test]
-	fn a_track_without_recording_identifier_keeps_the_playlist_position() {
-		let found = tracks(PLAYLIST, date(2026, 7, 12)).unwrap_or_default();
-
-		assert_eq!(found.iter().map(position).collect::<Vec<_>>(), vec![0, 2]);
-	}
-
-	#[test]
-	fn every_track_carries_the_playlist_week() {
-		let found = tracks(PLAYLIST, date(2026, 7, 12)).unwrap_or_default();
-
-		assert_eq!(found.len(), 2);
-		assert!(found.iter().all(|r| matches!(
-			r.origin,
-			Origin::WeeklyExploration { week, .. } if week == date(2026, 7, 12)
-		)));
-	}
 }

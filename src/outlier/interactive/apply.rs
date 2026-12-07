@@ -1,48 +1,54 @@
 use std::{fs, path::Path};
 
-use miette::{IntoDiagnostic, WrapErr, miette};
-use ron::ser::PrettyConfig;
+use miette::{IntoDiagnostic as _, WrapErr as _, miette};
+use ron::ser::{PrettyConfig, to_string_pretty};
 
-use crate::declaration::{Entry, Q, Source};
+use crate::declaration::{Entry, Quality, Source};
 
-pub(super) fn set_q(path: &Path, mbid: Source, q: Q) -> miette::Result<()> {
+pub(super) fn set_q(path: &Path, mbid: Source, quality: Quality) -> miette::Result<()> {
 	let content = fs::read_to_string(path)
 		.into_diagnostic()
 		.wrap_err_with(|| format!("cannot read {}", path.display()))?;
 
-	let mut out = Vec::new();
-	let mut set = false;
+	let found = content.lines().enumerate().find_map(|(index, line)| {
+		rewrite(line, mbid, quality)
+			.transpose()
+			.map(|rewritten| (index, rewritten))
+	});
 
-	for line in content.lines() {
-		match if set { None } else { rewrite(line, mbid, q)? } {
-			Some(rewritten) => {
-				out.push(rewritten);
-				set = true;
-			}
-			None => out.push(line.to_string()),
-		}
-	}
-
-	if !set {
+	let Some((index, rewritten)) = found else {
 		return Err(miette!(
 			"cannot set q: {mbid} not found in {path}",
 			path = path.to_string_lossy()
 		));
-	}
+	};
 
-	let mut updated = out.join("\n");
+	rewritten.map_or_else(Err, |line| {
+		fs::write(path, replaced(&content, index, &line))
+			.into_diagnostic()
+			.wrap_err_with(|| format!("cannot write {}", path.display()))
+	})
+}
+
+fn replaced(content: &str, index: usize, rewritten: &str) -> String {
+	let mut updated = content
+		.lines()
+		.enumerate()
+		.map(|(at, line)| if at == index { rewritten } else { line })
+		.collect::<Vec<_>>()
+		.join("\n");
 	if content.ends_with('\n') {
 		updated.push('\n');
 	}
 
-	fs::write(path, updated)
-		.into_diagnostic()
-		.wrap_err_with(|| format!("cannot write {}", path.display()))?;
-
-	Ok(())
+	updated
 }
 
-fn rewrite(line: &str, mbid: Source, q: Q) -> miette::Result<Option<String>> {
+pub(super) fn rewrite(
+	line: &str,
+	mbid: Source,
+	quality: Quality,
+) -> miette::Result<Option<String>> {
 	let trimmed = line.trim();
 	let payload = trimmed.strip_suffix(',').unwrap_or(trimmed);
 
@@ -50,18 +56,18 @@ fn rewrite(line: &str, mbid: Source, q: Q) -> miette::Result<Option<String>> {
 		return Ok(None);
 	};
 
-	if entry.s != mbid {
+	if entry.source != mbid {
 		return Ok(None);
 	}
 
-	entry.q = q;
+	entry.quality = quality;
 
-	let indent = &line[..line.len() - line.trim_start().len()];
-	let body = ron::ser::to_string_pretty(&entry, config())
+	let indent = line.strip_suffix(line.trim_start()).unwrap_or_default();
+
+	to_string_pretty(&entry, config())
 		.into_diagnostic()
-		.wrap_err_with(|| format!("failed to serialize {mbid}"))?;
-
-	Ok(Some(format!("{indent}{body},")))
+		.wrap_err(format!("failed to serialize {mbid}"))
+		.map(|body| Some(format!("{indent}{body},")))
 }
 
 fn config() -> PrettyConfig {
@@ -69,72 +75,4 @@ fn config() -> PrettyConfig {
 		.struct_names(false)
 		.compact_structs(true)
 		.compact_arrays(true)
-}
-
-#[cfg(test)]
-mod tests {
-	use const_format::formatcp;
-
-	use super::*;
-
-	const ABC: &str = "abcabcab-abca-abca-abca-abcabcabcabc";
-	const OTHER: &str = "99999999-9999-9999-9999-999999999999";
-
-	fn id(mbid: &str) -> Source {
-		mbid.parse().unwrap_or_default()
-	}
-
-	#[test]
-	fn rewrite_pretty_entry() {
-		assert_eq!(
-			rewrite(
-				formatcp!("\t(s: \"{ABC}\", q: 4, playlist: [\"charged\"]),"),
-				id(ABC),
-				1
-			)
-			.ok(),
-			Some(Some(format!(
-				"\t(s: \"{ABC}\", q: 1, playlist: [\"charged\"]),"
-			)))
-		);
-	}
-
-	#[test]
-	fn rewrite_normalizes_odd_spacing() {
-		assert_eq!(
-			rewrite(formatcp!("\t(s:\"{ABC}\",q:2,playlist:[]),"), id(ABC), 3).ok(),
-			Some(Some(format!("\t(s: \"{ABC}\", q: 3, playlist: []),")))
-		);
-	}
-
-	#[test]
-	fn other_mbid_is_left_alone() {
-		assert_eq!(
-			rewrite(
-				formatcp!("\t(s: \"{ABC}\", q: 4, playlist: []),"),
-				id(OTHER),
-				1
-			)
-			.ok(),
-			Some(None)
-		);
-	}
-
-	#[test]
-	fn comment_is_left_alone() {
-		assert_eq!(
-			rewrite(
-				formatcp!("\t// (s: \"{ABC}\", q: 2, playlist: []),"),
-				id(ABC),
-				1
-			)
-			.ok(),
-			Some(None)
-		);
-	}
-
-	#[test]
-	fn bracket_is_left_alone() {
-		assert_eq!(rewrite("[", id(ABC), 1).ok(), Some(None));
-	}
 }

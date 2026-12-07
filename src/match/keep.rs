@@ -1,22 +1,22 @@
-use std::path::Path;
+use listen_process::Run;
 
-use super::{declare, open, output, verify::Info};
+use crate::open;
+
+use super::{declare::declare, desk::Desk, find::Found, measured::Measured, output};
 
 pub(super) fn run(
-	path: &Path,
-	mbid: &str,
-	found: Option<(&Info, &str)>,
-	length: i64,
-	recommend: bool,
+	run: &dyn Run,
+	desk: &mut Desk<'_>,
+	measured: &Measured<'_>,
+	song: Option<&Found>,
 ) -> miette::Result<bool> {
-	if let Some((info, url)) = found {
-		output::found(info, length);
-		output::url(url);
+	if let Some(found) = song {
+		output::found(desk.out, found, measured.length)?;
 
-		if recommend {
-			open::open(url)?;
+		if desk.recommend {
+			open::open(run, &found.url)?;
 		}
 	}
 
-	declare::run(path, mbid, recommend)
+	declare(desk, measured.mbid)
 }

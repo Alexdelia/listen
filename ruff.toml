@@ -1,0 +1,2 @@
+extend = "dx/python/ruff.toml"
+cache-dir = ".cache/ruff"

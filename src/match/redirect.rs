@@ -1,14 +1,21 @@
-use miette::{IntoDiagnostic, WrapErr};
+use miette::{IntoDiagnostic as _, WrapErr as _};
+use ureq::Agent;
 
-use super::{link, verify};
+use crate::endpoint::Endpoint;
+
+use super::link;
 
 const CANONICAL: &str = "<link rel=\"canonical\" href=\"";
 const CANONICAL_CLOSE: char = '"';
 
-pub(super) fn resolve(id: &str) -> miette::Result<Option<String>> {
-	let url = verify::watch(id);
+pub(super) fn resolve(
+	agent: &Agent,
+	endpoint: &Endpoint,
+	id: &str,
+) -> miette::Result<Option<String>> {
+	let url = format!("{base_url}/watch?v={id}", base_url = endpoint.youtube_music);
 
-	let body = listen_agent::shared()
+	let body = agent
 		.get(&url)
 		.call()
 		.into_diagnostic()
@@ -21,26 +28,9 @@ pub(super) fn resolve(id: &str) -> miette::Result<Option<String>> {
 	Ok(canonical(&body).filter(|replacement| replacement != id))
 }
 
-fn canonical(body: &str) -> Option<String> {
-	let href = &body[body.find(CANONICAL)? + CANONICAL.len()..];
+pub(super) fn canonical(body: &str) -> Option<String> {
+	let (_, opened) = body.split_once(CANONICAL)?;
+	let (href, _) = opened.split_once(CANONICAL_CLOSE)?;
 
-	link::video_id(&href[..href.find(CANONICAL_CLOSE)?])
-}
-
-#[cfg(test)]
-mod tests {
-	use super::*;
-
-	#[test]
-	fn canonical_replacement() {
-		let body =
-			"<link rel=\"canonical\" href=\"https://music.youtube.com/watch?v=NCuUjjBt-Qs\">";
-
-		assert_eq!(canonical(body).as_deref(), Some("NCuUjjBt-Qs"));
-	}
-
-	#[test]
-	fn no_canonical() {
-		assert_eq!(canonical("<title>gone</title>"), None);
-	}
+	link::video_id(href)
 }

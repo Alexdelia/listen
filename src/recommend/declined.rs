@@ -1,13 +1,13 @@
-use std::collections::HashSet;
+use std::{collections::HashSet, path::Path};
 
 use listen_cache::text;
 
-use crate::{cache::root, declaration::Source};
+use crate::declaration::Source;
 
 const FILE: &str = "declined";
 
-pub(super) fn load() -> miette::Result<HashSet<Source>> {
-	let Some(content) = text::read(&root()?.join(FILE))? else {
+pub(super) fn load(cache: &Path) -> miette::Result<HashSet<Source>> {
+	let Some(content) = text::read(&cache.join(FILE))? else {
 		return Ok(HashSet::new());
 	};
 
@@ -17,6 +17,6 @@ pub(super) fn load() -> miette::Result<HashSet<Source>> {
 		.collect())
 }
 
-pub(super) fn add(mbid: Source) -> miette::Result<()> {
-	text::append(&root()?.join(FILE), &mbid.to_string())
+pub(super) fn add(cache: &Path, mbid: Source) -> miette::Result<()> {
+	text::append(&cache.join(FILE), &mbid.to_string())
 }

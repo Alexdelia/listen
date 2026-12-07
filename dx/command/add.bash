@@ -1,2 +1,0 @@
-"$EDITOR" listen.ron
-push

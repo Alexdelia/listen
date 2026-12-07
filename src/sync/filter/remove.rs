@@ -11,7 +11,7 @@ pub(super) fn grouped<K>(existing: HashMap<K, HashSet<Source>>, remove: &mut Has
 where
 	K: Eq + Hash,
 {
-	for (key, set) in existing {
+	Iterator::for_each(existing.into_iter(), |(key, set)| {
 		remove.entry(key).or_default().remove.extend(set);
-	}
+	});
 }

@@ -1,0 +1,31 @@
+allow-expect-in-tests = true
+allow-indexing-slicing-in-tests = true
+allow-panic-in-tests = true
+allow-unwrap-in-tests = true
+too-many-lines-threshold = 50
+disallowed-methods = [
+	{ path = "std::io::stdin", reason = "inject a reader instead" },
+	{ path = "std::net::TcpListener::bind", reason = "inject a network client instead" },
+	{ path = "std::net::TcpStream::connect", reason = "inject a network client instead" },
+	{ path = "std::net::TcpStream::connect_timeout", reason = "inject a network client instead" },
+	{ path = "std::net::UdpSocket::bind", reason = "inject a network client instead" },
+	{ path = "std::sync::mpsc::Receiver::recv_timeout", reason = "inject a clock instead" },
+	{ path = "std::thread::sleep", reason = "inject a clock instead" },
+	{ path = "std::time::Instant::elapsed", reason = "inject a clock instead" },
+	{ path = "std::time::Instant::now", reason = "inject a clock instead" },
+	{ path = "std::time::SystemTime::elapsed", reason = "inject a clock instead" },
+	{ path = "std::time::SystemTime::now", reason = "inject a clock instead" },
+]
+disallowed-types = [
+	{ path = "std::process::Command", reason = "inject a process runner instead" },
+]
+allowed-duplicate-crates = [
+	"foldhash",
+	"getrandom",
+	"hashbrown",
+	"r-efi",
+	"syn",
+	"unicode-width",
+	"windows-link",
+	"windows-sys",
+]

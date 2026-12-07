@@ -1,22 +1,21 @@
-use std::path::Path;
-
-use musicbrainz_rs::{MusicBrainzClient, entity::recording::Recording};
-
-use super::{find, outcome::Outcome, record};
+use super::{desk::Desk, find, lookup::Lookup, measured::Measured, outcome::Outcome, record};
 
 pub(super) async fn run(
-	client: &MusicBrainzClient,
-	recording: &Recording,
-	title: &str,
-	length: i64,
-	path: &Path,
-	mbid: &str,
-	recommend: bool,
+	lookup: &Lookup<'_>,
+	desk: &mut Desk<'_>,
+	measured: &Measured<'_>,
 ) -> miette::Result<Outcome> {
-	let found = find::song(client, recording, title, length, mbid).await?;
+	let song = find::song(
+		lookup,
+		measured.recording,
+		&measured.title,
+		measured.length,
+		measured.mbid,
+	)
+	.await?;
 
 	Ok(Outcome::of(
-		record::run(path, mbid, &found, length, recommend)?,
-		Some(&found.url),
+		record::run(lookup, desk, measured, &song)?,
+		Some(&song.url),
 	))
 }

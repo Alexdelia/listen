@@ -1,7 +1,7 @@
 use std::cmp::Reverse;
 
-use chrono::NaiveDate;
-use miette::{IntoDiagnostic, WrapErr};
+use jiff::{civil::Date, tz::Offset};
+use miette::{IntoDiagnostic as _, WrapErr as _};
 
 use crate::declaration::Source;
 
@@ -16,7 +16,7 @@ const KEPT: usize = LAST_WEEK + 1;
 
 pub(super) struct Exploration {
 	pub mbid: Source,
-	pub week: NaiveDate,
+	pub week: Date,
 }
 
 pub(super) fn explorations(body: &str) -> miette::Result<Vec<Exploration>> {
@@ -36,7 +36,7 @@ pub(super) fn explorations(body: &str) -> miette::Result<Vec<Exploration>> {
 					.strip_prefix(PLAYLIST_PREFIX)?
 					.parse()
 					.ok()?,
-				week: playlist.date.date_naive(),
+				week: Offset::UTC.to_datetime(playlist.date).date(),
 			})
 		})
 		.collect::<Vec<_>>();
@@ -45,39 +45,4 @@ pub(super) fn explorations(body: &str) -> miette::Result<Vec<Exploration>> {
 	found.truncate(KEPT);
 
 	Ok(found)
-}
-
-#[cfg(test)]
-mod tests {
-	use super::{
-		super::fixture::{BARE_EXTENSION, CREATED_FOR, date},
-		*,
-	};
-
-	#[test]
-	fn two_newest_weekly_explorations_newest_first() {
-		let found = explorations(CREATED_FOR).unwrap_or_default();
-
-		assert_eq!(
-			found.iter().map(|e| e.week).collect::<Vec<_>>(),
-			vec![date(2026, 7, 28), date(2026, 7, 12)]
-		);
-		assert_eq!(
-			found.iter().map(|e| e.mbid.to_string()).collect::<Vec<_>>(),
-			vec![
-				"66666666-6666-6666-6666-666666666666",
-				"33333333-3333-3333-3333-333333333333"
-			]
-		);
-	}
-
-	#[test]
-	fn playlist_without_jspf_extension_does_not_abort_the_page() {
-		let found = explorations(BARE_EXTENSION).unwrap_or_default();
-
-		assert_eq!(
-			found.iter().map(|e| e.week).collect::<Vec<_>>(),
-			vec![date(2026, 7, 28)]
-		);
-	}
 }

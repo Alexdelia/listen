@@ -3,7 +3,7 @@ use std::{
 	hash::Hash,
 };
 
-use crate::declaration::{Entry, Q, Source};
+use crate::declaration::{Entry, Quality, Source};
 
 use super::SyncEntry;
 
@@ -13,20 +13,20 @@ pub(super) fn fs(
 	kept: &mut Vec<Source>,
 	entry: &Entry,
 ) {
-	if existing.remove(&entry.s) {
-		kept.push(entry.s);
+	if existing.remove(&entry.source) {
+		kept.push(entry.source);
 	} else {
-		add.push(entry.s);
+		add.push(entry.source);
 	}
 }
 
-pub(super) fn q(
-	existing: &mut HashMap<Q, HashSet<Source>>,
-	add: &mut HashMap<Q, SyncEntry>,
+pub(super) fn quality(
+	existing: &mut HashMap<Quality, HashSet<Source>>,
+	add: &mut HashMap<Quality, SyncEntry>,
 	entry: &Entry,
 ) {
-	for q in 0..=entry.q {
-		grouped(existing, add, &q, entry.s);
+	for quality in 0..=entry.quality {
+		grouped(existing, add, &quality, entry.source);
 	}
 }
 
@@ -36,7 +36,7 @@ pub(super) fn playlist(
 	entry: &Entry,
 ) {
 	for playlist in &entry.playlist {
-		grouped(existing, add, playlist, entry.s);
+		grouped(existing, add, playlist, entry.source);
 	}
 }
 
@@ -48,10 +48,7 @@ fn grouped<K>(
 ) where
 	K: Clone + Eq + Hash,
 {
-	if let Some(set) = existing.get_mut(key)
-		&& set.contains(&source)
-	{
-		set.remove(&source);
+	if existing.get_mut(key).is_some_and(|set| set.remove(&source)) {
 		return;
 	}
 

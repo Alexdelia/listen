@@ -11,7 +11,6 @@ const HEADER_LEN: usize = 10;
 const ID_LEN: usize = 4;
 const V3: u8 = 3;
 const V4: u8 = 4;
-const SYNCHSAFE_LIMIT: usize = 1 << 28;
 
 pub(crate) fn read(path: &Path, id: &[&str]) -> id3::Result<Tag> {
 	let mut reader = BufReader::new(File::open(path)?);
@@ -24,7 +23,7 @@ pub(crate) fn read(path: &Path, id: &[&str]) -> id3::Result<Tag> {
 
 fn kept(reader: &mut BufReader<File>, id: &[&str]) -> io::Result<Option<Vec<u8>>> {
 	let mut header = [0; HEADER_LEN];
-	if !filled(reader, &mut header)? {
+	if !filled(reader, &mut header) {
 		return Ok(None);
 	}
 
@@ -36,11 +35,11 @@ fn kept(reader: &mut BufReader<File>, id: &[&str]) -> io::Result<Option<Vec<u8>>
 
 	let end = synchsafe(&header[6..HEADER_LEN]);
 	let mut frames = Vec::new();
-	let mut offset = 0;
+	let mut offset: usize = 0;
 
-	while offset + HEADER_LEN <= end {
+	while offset.saturating_add(HEADER_LEN) <= end {
 		let mut frame = [0; HEADER_LEN];
-		if !filled(reader, &mut frame)? {
+		if !filled(reader, &mut frame) {
 			return Ok(None);
 		}
 		if frame[0] == 0 {
@@ -52,134 +51,59 @@ fn kept(reader: &mut BufReader<File>, id: &[&str]) -> io::Result<Option<Vec<u8>>
 		} else {
 			frame_size_v3(&frame)
 		};
-		offset += HEADER_LEN + size;
+		offset = offset.saturating_add(HEADER_LEN).saturating_add(size);
 		if offset > end {
 			return Ok(None);
 		}
 
-		if id.iter().any(|id| id.as_bytes() == &frame[..ID_LEN]) {
+		let wanted = id.iter().any(|name| name.as_bytes() == &frame[..ID_LEN]);
+		if let Some(data) = passed(reader, size, wanted)? {
 			frames.extend_from_slice(&frame);
-			let start = frames.len();
-			frames.resize(start + size, 0);
-			reader.read_exact(&mut frames[start..])?;
-		} else {
-			let Ok(skip) = i64::try_from(size) else {
-				return Ok(None);
-			};
-			reader.seek_relative(skip)?;
+			frames.extend_from_slice(&data);
 		}
 	}
 
-	Ok(rebuilt(version, &frames))
+	Ok(Some(rebuilt(version, &frames)))
 }
 
-fn filled(reader: &mut impl Read, buf: &mut [u8]) -> io::Result<bool> {
-	match reader.read_exact(buf) {
-		Ok(()) => Ok(true),
-		Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => Ok(false),
-		Err(e) => Err(e),
+fn passed(reader: &mut BufReader<File>, size: usize, wanted: bool) -> io::Result<Option<Vec<u8>>> {
+	if !wanted {
+		return i64::try_from(size)
+			.map_err(io::Error::other)
+			.and_then(|skip| reader.seek_relative(skip))
+			.map(|()| None);
 	}
+
+	let mut data = vec![0; size];
+	reader.read_exact(&mut data).map(|()| Some(data))
 }
 
-fn rebuilt(version: u8, frames: &[u8]) -> Option<Vec<u8>> {
-	if frames.len() >= SYNCHSAFE_LIMIT {
-		return None;
-	}
+fn filled(reader: &mut impl Read, buf: &mut [u8]) -> bool {
+	reader.read_exact(buf).is_ok()
+}
 
-	let mut tag = Vec::with_capacity(HEADER_LEN + frames.len());
+fn rebuilt(version: u8, frames: &[u8]) -> Vec<u8> {
+	let mut tag = Vec::with_capacity(HEADER_LEN.saturating_add(frames.len()));
 	tag.extend_from_slice(MAGIC);
 	tag.extend_from_slice(&[version, 0, 0]);
 	tag.extend_from_slice(&synchsafe_bytes(frames.len()));
 	tag.extend_from_slice(frames);
 
-	Some(tag)
+	tag
 }
 
-fn synchsafe(bytes: &[u8]) -> usize {
-	bytes
-		.iter()
-		.fold(0, |size, byte| (size << 7) | usize::from(byte & 0x7f))
+pub(super) fn synchsafe(bytes: &[u8]) -> usize {
+	bytes.iter().fold(0_usize, |size, byte| {
+		(size << 7_u32) | usize::from(byte & 0x7f)
+	})
 }
 
-fn synchsafe_bytes(size: usize) -> [u8; 4] {
+pub(super) fn synchsafe_bytes(size: usize) -> [u8; 4] {
 	[21, 14, 7, 0].map(|shift| u8::try_from((size >> shift) & 0x7f).unwrap_or_default())
 }
 
 fn frame_size_v3(frame: &[u8; HEADER_LEN]) -> usize {
 	frame[ID_LEN..8]
 		.iter()
-		.fold(0, |size, byte| (size << 8) | usize::from(*byte))
-}
-
-#[cfg(test)]
-mod tests {
-	use id3::{TagLike, Version, frame::Picture, frame::PictureType};
-
-	use super::*;
-
-	fn scratch(name: &str) -> std::path::PathBuf {
-		std::env::temp_dir().join(format!("declarative_listen_sparse_{name}.mp3"))
-	}
-
-	fn written(version: Version) -> std::path::PathBuf {
-		let mut tag = Tag::new();
-		tag.set_text("TALB", "album");
-		tag.add_frame(Picture {
-			mime_type: "image/jpeg".to_string(),
-			picture_type: PictureType::CoverFront,
-			description: String::new(),
-			data: vec![0xff; 4096],
-		});
-		tag.set_title("ひみつ基地");
-		tag.set_artist("結束バンド");
-		tag.set_text("TSOP", "Kessoku Band");
-
-		let path = scratch(&format!("{version:?}"));
-		std::fs::write(&path, []).unwrap();
-		tag.write_to_path(&path, version).unwrap();
-		path
-	}
-
-	#[test]
-	fn only_the_named_frames_are_kept() {
-		for version in [Version::Id3v23, Version::Id3v24] {
-			let path = written(version);
-			let tag = read(&path, &["TIT2", "TPE1", "TSOP"]).unwrap();
-
-			assert_eq!(tag.title(), Some("ひみつ基地"));
-			assert_eq!(tag.artist(), Some("結束バンド"));
-			assert_eq!(
-				tag.get("TSOP").and_then(|frame| frame.content().text()),
-				Some("Kessoku Band")
-			);
-			assert_eq!(tag.album(), None);
-			assert_eq!(tag.pictures().count(), 0);
-		}
-	}
-
-	#[test]
-	fn a_file_carrying_no_tag_is_no_tag() {
-		let path = scratch("untagged");
-		std::fs::write(&path, [0xff; 64]).unwrap();
-
-		assert!(matches!(
-			read(&path, &["TIT2"]).unwrap_err().kind,
-			id3::ErrorKind::NoTag
-		));
-	}
-
-	#[test]
-	fn a_missing_file_is_not_found() {
-		assert!(matches!(
-			read(Path::new("/nonexistent/recording.mp3"), &["TIT2"]).unwrap_err().kind,
-			id3::ErrorKind::Io(e) if e.kind() == io::ErrorKind::NotFound
-		));
-	}
-
-	#[test]
-	fn a_synchsafe_size_survives_the_round_trip() {
-		for size in [0, 1, 127, 128, 490_716, SYNCHSAFE_LIMIT - 1] {
-			assert_eq!(synchsafe(&synchsafe_bytes(size)), size);
-		}
-	}
+		.fold(0_usize, |size, byte| (size << 8_u32) | usize::from(*byte))
 }

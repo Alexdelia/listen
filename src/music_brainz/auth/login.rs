@@ -1,43 +1,44 @@
-use crate::{format, open, prompt};
+use std::io::Write;
+
+use console::Term;
+use listen_process::Run;
+use miette::IntoDiagnostic as _;
+
+use crate::{
+	endpoint::{Endpoint, Remote},
+	format, open, prompt,
+};
 
 use super::{Client, SCOPE, token};
 
-pub(super) fn run(client: &Client) -> miette::Result<Option<token::Token>> {
-	let login = prompt::confirm("login to musicbrainz", true)?;
-
-	if !login {
-		return Ok(None);
-	}
-
-	let url = authorize_url(client);
-	println!("{}", format::url(&url));
-	open::open(&url)?;
-
-	let code = prompt::line("authorization code")?;
-
-	token::exchange(client, &code).map(Some)
-}
-
-fn authorize_url(client: &Client) -> String {
+pub(super) fn authorize_url(endpoint: &Endpoint, client: &Client) -> String {
 	format!(
-		"https://musicbrainz.org/oauth2/authorize?response_type=code&client_id={id}&redirect_uri={redirect}&scope={scope}",
+		"{web}/oauth2/authorize?response_type=code&client_id={id}&redirect_uri={redirect}&scope={scope}",
+		web = endpoint.musicbrainz_web,
 		id = client.id,
 		redirect = token::REDIRECT_URI.replace(':', "%3A"),
 		scope = SCOPE.replace(' ', "+"),
 	)
 }
 
-#[cfg(test)]
-mod tests {
-	use super::*;
+pub(super) fn run(
+	remote: &Remote<'_>,
+	client: &Client,
+	out: &mut dyn Write,
+	term: &Term,
+	runner: &dyn Run,
+) -> miette::Result<Option<token::Token>> {
+	let login = prompt::confirm(term, "login to musicbrainz", true)?;
 
-	#[test]
-	fn the_login_asks_for_every_scope_the_run_submits_under() {
-		let client = Client {
-			id: String::from("id"),
-			secret: String::from("secret"),
-		};
-
-		assert!(authorize_url(&client).ends_with("&scope=rating+tag"));
+	if !login {
+		return Ok(None);
 	}
+
+	let url = authorize_url(remote.endpoint, client);
+	writeln!(out, "{}", format::url(&url)).into_diagnostic()?;
+	open::open(runner, &url)?;
+
+	let code = prompt::line(term, "authorization code")?;
+
+	token::exchange(remote, client, &code).map(Some)
 }

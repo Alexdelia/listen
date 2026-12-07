@@ -1,109 +1,71 @@
 use std::collections::HashMap;
 
-use miette::IntoDiagnostic;
+use duckdb::{Connection, params};
+use miette::IntoDiagnostic as _;
 
 use crate::declaration::Source;
 
 use super::collect::Pick;
 
-pub(in crate::recommend) fn attach(
-	db: &duckdb::Connection,
-	pick: &mut [Pick],
-) -> miette::Result<()> {
-	let mut artist = of(db, pick.iter().map(|pick| pick.recommendation.mbid))?;
+const PICK_TABLE: &str = "create or replace temp table trace_pick (mbid varchar);";
 
-	for pick in pick {
+const CREDIT_QUERY: &str = "
+select p.mbid, ra.artist_mbid::varchar
+from trace_pick p
+join recording r on r.mbid = p.mbid::uuid
+join recording_artist ra using (recording_id)
+order by 1, 2
+";
+
+type Credit = (String, String);
+
+pub(in crate::recommend) fn attach(db: &Connection, pick_list: &mut [Pick]) -> miette::Result<()> {
+	let mut artist = of(db, pick_list.iter().map(|pick| pick.recommendation.mbid))?;
+
+	for pick in pick_list {
 		pick.artist = artist.remove(&pick.recommendation.mbid).unwrap_or_default();
 	}
 
 	Ok(())
 }
 
-fn of(
-	db: &duckdb::Connection,
+pub(super) fn of(
+	db: &Connection,
 	recording: impl Iterator<Item = Source>,
 ) -> miette::Result<HashMap<Source, Vec<Source>>> {
-	db.execute_batch("create or replace temp table trace_pick (mbid varchar);")
-		.into_diagnostic()?;
-	{
-		let mut appender = db.appender("trace_pick").into_diagnostic()?;
-		for mbid in recording {
-			appender
-				.append_row(duckdb::params![mbid.to_string()])
-				.into_diagnostic()?;
-		}
-		appender.flush().into_diagnostic()?;
-	}
-
-	let mut statement = db
-		.prepare(
-			r"
-select p.mbid, ra.artist_mbid::varchar
-from trace_pick p
-join recording r on r.mbid = p.mbid::uuid
-join recording_artist ra using (recording_id)
-order by 1, 2
-",
-		)
-		.into_diagnostic()?;
-	let mut row = statement.query([]).into_diagnostic()?;
-	let mut artist: HashMap<Source, Vec<Source>> = HashMap::new();
-
-	while let Some(row) = row.next().into_diagnostic()? {
-		let recording: String = row.get(0).into_diagnostic()?;
-		let credited: String = row.get(1).into_diagnostic()?;
-
-		let (Ok(recording), Ok(credited)) = (recording.parse(), credited.parse()) else {
-			continue;
-		};
-
-		artist.entry(recording).or_default().push(credited);
-	}
-
-	Ok(artist)
+	db.execute_batch(PICK_TABLE)
+		.and_then(|()| append(db, recording))
+		.and_then(|()| credit_list(db))
+		.map(group)
+		.into_diagnostic()
 }
 
-#[cfg(test)]
-mod tests {
-	use super::*;
+fn append(db: &Connection, mut recording: impl Iterator<Item = Source>) -> duckdb::Result<()> {
+	db.appender("trace_pick").map_or_else(Err, |mut appender| {
+		recording
+			.try_for_each(|mbid| appender.append_row(params![mbid.to_string()]))
+			.map_or_else(Err, |()| appender.flush())
+	})
+}
 
-	const RECORDING: &str = "00000000-0000-0000-0000-000000000001";
-	const ARTIST: &str = "00000000-0000-0000-0000-0000000000a1";
-	const FEATURED: &str = "00000000-0000-0000-0000-0000000000a2";
-	const UNINDEXED: &str = "00000000-0000-0000-0000-000000000009";
+fn credit_list(db: &Connection) -> duckdb::Result<Vec<Credit>> {
+	db.prepare(CREDIT_QUERY).map_or_else(Err, |mut statement| {
+		statement
+			.query_map([], |row| {
+				row.get(0).map_or_else(Err, |recording| {
+					row.get(1).map(|credited| (recording, credited))
+				})
+			})
+			.map_or_else(Err, Iterator::collect)
+	})
+}
 
-	fn db() -> duckdb::Connection {
-		let db = duckdb::Connection::open_in_memory().unwrap();
-		db.execute_batch(&format!(
-			r"
-create table recording (recording_id uinteger, mbid uuid);
-create table recording_artist (recording_id uinteger, artist_mbid uuid);
-insert into recording values (0, '{RECORDING}');
-insert into recording_artist values (0, '{ARTIST}'), (0, '{FEATURED}');
-"
-		))
-		.unwrap();
-		db
-	}
-
-	fn mbid(text: &str) -> Source {
-		text.parse().unwrap()
-	}
-
-	#[test]
-	fn a_recording_carries_every_artist_credited_on_it() {
-		let artist = of(&db(), [mbid(RECORDING)].into_iter()).unwrap();
-
-		assert_eq!(
-			artist.get(&mbid(RECORDING)),
-			Some(&vec![mbid(ARTIST), mbid(FEATURED)])
-		);
-	}
-
-	#[test]
-	fn a_recording_absent_from_the_index_has_no_artist() {
-		let artist = of(&db(), [mbid(UNINDEXED)].into_iter()).unwrap();
-
-		assert!(artist.is_empty());
-	}
+fn group(credit_list: Vec<Credit>) -> HashMap<Source, Vec<Source>> {
+	credit_list
+		.into_iter()
+		.filter_map(|(recording, credited)| recording.parse().ok().zip(credited.parse().ok()))
+		.fold(HashMap::new(), |mut artist, (recorded, credited)| {
+			artist.entry(recorded).or_default().push(credited);
+			artist
+		})
 }

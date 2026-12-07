@@ -1,19 +1,22 @@
-use std::path::PathBuf;
+use std::path::Path;
 
 use listen_cache::json;
 
-use super::super::fetch::ListenCount;
+use super::{super::fetch::ListenCount, location::path};
 
 const SUBDIR: &str = "listen";
 
-pub(in crate::outlier) fn read(username: &str) -> miette::Result<Option<ListenCount>> {
-	json::read(&path(username)?)
+pub(in crate::outlier) fn read(
+	cache: &Path,
+	username: &str,
+) -> miette::Result<Option<ListenCount>> {
+	json::read(&path(cache, SUBDIR, username, json::EXT))
 }
 
-pub(in crate::outlier) fn write(username: &str, listen: &ListenCount) -> miette::Result<()> {
-	json::write(&path(username)?, listen)
-}
-
-fn path(username: &str) -> miette::Result<PathBuf> {
-	listen_cache::path(SUBDIR, username, json::EXT)
+pub(in crate::outlier) fn write(
+	cache: &Path,
+	username: &str,
+	listen: &ListenCount,
+) -> miette::Result<()> {
+	json::write(&path(cache, SUBDIR, username, json::EXT), listen)
 }

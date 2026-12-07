@@ -1,0 +1,18 @@
+fetch declared listens and organize them
+
+Usage: declarative_listen [OPTIONS] [PATH]
+       declarative_listen <COMMAND>
+
+Commands:
+  match       find the exact music.youtube.com match for a musicbrainz.org recording
+  outlier     compare declared q against listen counts, off the unpacked dump or listenbrainz api
+  recommend   resolve listenbrainz recommendations to matches and append new ones
+  completion  print the shell completion script for this command and its nix dev shell wrapper
+  help        Print this message or the help of the given subcommand(s)
+
+Arguments:
+  [PATH]  path to the ron file where the listens are declared [default: listen.ron]
+
+Options:
+      --refresh-metadata  refetch metadata from musicbrainz, rewrite tags and recompute replaygain for every downloaded recording
+  -h, --help              Print help

@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
@@ -13,14 +13,14 @@ pub(crate) struct Named {
 	pub reach: Option<u64>,
 }
 
-pub(crate) fn read(username: &str) -> miette::Result<Option<Named>> {
-	json::read(&path(username)?)
+pub(crate) fn read(cache: &Path, username: &str) -> miette::Result<Option<Named>> {
+	json::read(&path(cache, username))
 }
 
-pub(crate) fn write(username: &str, named: &Named) -> miette::Result<()> {
-	json::write(&path(username)?, named)
+pub(crate) fn write(cache: &Path, username: &str, named: &Named) -> miette::Result<()> {
+	json::write(&path(cache, username), named)
 }
 
-fn path(username: &str) -> miette::Result<PathBuf> {
-	listen_cache::path(SUBDIR, username, json::EXT)
+fn path(cache: &Path, username: &str) -> PathBuf {
+	cache.join(SUBDIR).join(username).with_extension(json::EXT)
 }

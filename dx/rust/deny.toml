@@ -1,0 +1,48 @@
+[graph]
+targets = ["x86_64-unknown-linux-gnu"]
+
+[advisories]
+version = 2
+
+[licenses]
+version = 2
+allow = ["Apache-2.0", "MIT", "Unicode-3.0"]
+exceptions = [
+	{ crate = "const_format", allow = ["Zlib"] },
+	{ crate = "const_format_proc_macros", allow = ["Zlib"] },
+	{ crate = "foldhash", allow = ["Zlib"] },
+	{ crate = "konst", allow = ["Zlib"] },
+	{ crate = "konst_macro_rules", allow = ["Zlib"] },
+	{ crate = "subtle", allow = ["BSD-3-Clause"] },
+	{ crate = "zstd", allow = ["BSD-3-Clause"] },
+	{ crate = "zstd-safe", allow = ["BSD-3-Clause"] },
+	{ crate = "zstd-sys", allow = ["BSD-2-Clause", "BSD-3-Clause"] },
+	{ crate = "aws-lc-rs", allow = ["ISC"] },
+	{ crate = "aws-lc-sys", allow = ["BSD-3-Clause", "ISC", "MIT-0"] },
+	{ crate = "is_ci", allow = ["ISC"] },
+	{ crate = "rustls-webpki", allow = ["ISC"] },
+	{ crate = "untrusted", allow = ["ISC"] },
+	{ crate = "webpki-roots", allow = ["CDLA-Permissive-2.0"] },
+]
+
+[licenses.private]
+ignore = true
+
+[bans]
+multiple-versions = "deny"
+wildcards = "deny"
+allow-wildcard-paths = true
+skip = [
+	{ crate = "foldhash@0.1.5", reason = "hashbrown 0.15 pins foldhash 0.1 while hashbrown 0.16 uses 0.2" },
+	{ crate = "getrandom@0.3.4", reason = "governor 0.10 and rand_core 0.9 pin getrandom 0.3 while ahash, const-random-macro and jobserver use 0.4" },
+	{ crate = "hashbrown@0.14.5", reason = "dashmap 6 pins hashbrown 0.14 while arrow-array and indexmap use 0.17" },
+	{ crate = "hashbrown@0.15.5", reason = "hashlink 0.10 pins hashbrown 0.15 while arrow-array and indexmap use 0.17" },
+	{ crate = "hashbrown@0.16.1", reason = "governor 0.10 pins hashbrown 0.16 while arrow-array and indexmap use 0.17" },
+	{ crate = "syn@1.0.109", reason = "lucene_query_builder_rs_derive 0.4 pins syn 1 while serde_derive and clap_derive use 3" },
+	{ crate = "syn@2.0.119", reason = "miette-derive 7 and strum_macros 0.27 pin syn 2 while serde_derive and clap_derive use 3" },
+	{ crate = "unicode-width@0.1.14", reason = "miette 7 pins unicode-width 0.1 while console, indicatif and textwrap use 0.2" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

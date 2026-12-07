@@ -1,33 +1,37 @@
-use std::path::Path;
+use crate::{open, prompt};
 
-use musicbrainz_rs::{MusicBrainzClient, entity::recording::Recording};
-
-use crate::prompt;
-
-use super::{declare, find, open, outcome::Outcome, output};
+use super::{
+	declare::declare, desk::Desk, find, lookup::Lookup, measured::Measured, outcome::Outcome,
+	output,
+};
 
 pub(super) async fn run(
-	client: &MusicBrainzClient,
-	recording: &Recording,
-	title: &str,
-	length: i64,
-	path: &Path,
-	mbid: &str,
-	recommend: bool,
+	lookup: &Lookup<'_>,
+	desk: &mut Desk<'_>,
+	measured: &Measured<'_>,
 ) -> miette::Result<Outcome> {
-	let found = find::song(client, recording, title, length, mbid).await?;
+	let song = find::song(
+		lookup,
+		measured.recording,
+		&measured.title,
+		measured.length,
+		measured.mbid,
+	)
+	.await?;
 
-	output::found(&found.info, length);
-	output::url(&found.url);
-	open::open(&found.url)?;
+	output::found(desk.out, &song, measured.length)?;
+	open::open(lookup.run, &song.url)?;
 
-	if !prompt::confirm("song match", true)? {
+	if !prompt::confirm(desk.term, "song match", true)? {
 		return Ok(Outcome::Declined);
 	}
-	output::musicbrainz(mbid, &found.url)?;
+	output::musicbrainz(
+		desk.out,
+		lookup.run,
+		&lookup.endpoint.musicbrainz_web,
+		measured.mbid,
+		&song.url,
+	)?;
 
-	Ok(Outcome::of(
-		declare::run(path, mbid, recommend)?,
-		Some(&found.url),
-	))
+	Ok(Outcome::of(declare(desk, measured.mbid)?, Some(&song.url)))
 }

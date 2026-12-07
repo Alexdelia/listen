@@ -1,6 +1,7 @@
 use std::ops::Deref;
 
 use indicatif::ProgressBar;
+use listen_clock::Clock;
 use miette::miette;
 
 use super::progress::{self, Measure};
@@ -10,17 +11,18 @@ pub(super) const ONCE: u64 = 1;
 pub(super) trait Planned: Copy + Eq {
 	type Cost;
 
-	fn title(self) -> &'static str;
-
 	fn measure(self, cost: &Self::Cost) -> Measure;
+
+	fn title(self) -> &'static str;
 }
 
 pub(super) struct Chain {
-	pub dump: u64,
 	pub byte: u64,
+	pub dump: u64,
 }
 
-pub(super) struct Board<S> {
+pub(super) struct Board<'clock, S> {
+	clock: &'clock dyn Clock,
 	shown: Vec<Shown<S>>,
 }
 
@@ -29,40 +31,26 @@ pub(crate) struct Running {
 }
 
 struct Shown<S> {
-	stage: S,
-	measure: Measure,
 	bar: ProgressBar,
+	measure: Measure,
+	stage: S,
 }
 
-impl<S: Planned> Board<S> {
-	pub(super) fn of(plan: &[S], cost: &S::Cost) -> miette::Result<Self> {
+impl<'clock, S: Planned> Board<'clock, S> {
+	pub(super) fn of(clock: &'clock dyn Clock, plan: &[S], cost: &S::Cost) -> miette::Result<Self> {
 		let mut shown = Vec::with_capacity(plan.len());
 
 		for stage in plan {
 			let measure = stage.measure(cost);
 
 			shown.push(Shown {
-				stage: *stage,
-				measure,
 				bar: progress::waiting_bar(measure, stage.title())?,
+				measure,
+				stage: *stage,
 			});
 		}
 
-		Ok(Self { shown })
-	}
-
-	pub(super) fn start(&self, stage: S) -> miette::Result<Running> {
-		let shown = self
-			.shown
-			.iter()
-			.find(|shown| shown.stage == stage)
-			.ok_or_else(|| miette!("no bar was planned for {title}", title = stage.title()))?;
-
-		progress::started(&shown.bar, stage.title(), shown.measure)?;
-
-		Ok(Running {
-			bar: shown.bar.clone(),
-		})
+		Ok(Self { clock, shown })
 	}
 
 	pub(super) fn run<T>(
@@ -74,9 +62,23 @@ impl<S: Planned> Board<S> {
 
 		work(&bar)
 	}
+
+	pub(super) fn start(&self, stage: S) -> miette::Result<Running> {
+		let shown = self
+			.shown
+			.iter()
+			.find(|shown| shown.stage == stage)
+			.ok_or_else(|| miette!("no bar was planned for {title}", title = stage.title()))?;
+
+		progress::started(self.clock, &shown.bar, stage.title(), shown.measure)?;
+
+		Ok(Running {
+			bar: shown.bar.clone(),
+		})
+	}
 }
 
-impl<S> Drop for Board<S> {
+impl<S> Drop for Board<'_, S> {
 	fn drop(&mut self) {
 		for shown in &self.shown {
 			progress::ended(&shown.bar);
@@ -95,70 +97,5 @@ impl Deref for Running {
 impl Drop for Running {
 	fn drop(&mut self) {
 		progress::ended(&self.bar);
-	}
-}
-
-#[cfg(test)]
-mod tests {
-	use super::*;
-
-	#[derive(Clone, Copy, PartialEq, Eq)]
-	enum Stage {
-		First,
-		Then,
-		Nowhere,
-	}
-
-	const PLAN: [Stage; 2] = [Stage::First, Stage::Then];
-
-	impl Planned for Stage {
-		type Cost = ();
-
-		fn title(self) -> &'static str {
-			match self {
-				Self::First => "first",
-				Self::Then => "then",
-				Self::Nowhere => "nowhere",
-			}
-		}
-
-		fn measure(self, (): &()) -> Measure {
-			match self {
-				Self::First | Self::Nowhere => Measure::Step(4),
-				Self::Then => Measure::Byte(1024),
-			}
-		}
-	}
-
-	fn board() -> Board<Stage> {
-		Board::of(&PLAN, &()).unwrap_or_else(|_| unreachable!())
-	}
-
-	#[test]
-	fn every_planned_stage_can_be_started() {
-		let board = board();
-
-		for stage in PLAN {
-			assert!(board.start(stage).is_ok(), "{}", stage.title());
-		}
-	}
-
-	#[test]
-	fn a_stage_that_was_never_planned_has_no_bar_to_light_up() {
-		assert!(board().start(Stage::Nowhere).is_err());
-	}
-
-	#[test]
-	fn a_stage_that_ran_is_finished_once_its_work_returns() {
-		let board = board();
-
-		let done = board.run(Stage::First, |bar| {
-			assert!(!bar.is_finished());
-
-			Ok(7)
-		});
-
-		assert_eq!(done.unwrap_or_default(), 7);
-		assert!(board.start(Stage::First).is_ok());
 	}
 }

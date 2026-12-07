@@ -8,11 +8,7 @@ pub(super) fn build(title_form: &[String], artist: &[Vec<String>]) -> Vec<String
 	let latin_artist = join(artist, latin_form);
 	let raw_artist = join(artist, |form| form.first().cloned());
 
-	if let Some(latin_title) = title_form
-		.iter()
-		.find(|f| is_latin(f))
-		.or_else(|| title_form.first())
-	{
+	if let Some(latin_title) = latin_first(title_form) {
 		push_unique(&mut out, query(&latin_artist, latin_title));
 	}
 
@@ -37,12 +33,15 @@ fn join(artist: &[Vec<String>], pick: impl Fn(&[String]) -> Option<String>) -> S
 }
 
 fn latin_form(form: &[String]) -> Option<String> {
+	latin_first(form).cloned()
+}
+
+fn latin_first(form: &[String]) -> Option<&String> {
 	form.iter()
-		.find(|f| is_latin(f))
+		.find(|each| is_latin(each))
 		.or_else(|| form.first())
-		.cloned()
 }
 
 fn query(artist: &str, title: &str) -> String {
-	format!("{artist} {title}").trim().to_string()
+	format!("{artist} {title}").trim().to_owned()
 }

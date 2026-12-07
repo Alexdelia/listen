@@ -1,20 +1,22 @@
-use std::{fs, path::Path};
+use std::{fs, io::Write, path::Path};
 
 use indicatif::ProgressBar;
-
-use miette::{IntoDiagnostic, WrapErr};
+use listen_process::Run;
+use miette::{IntoDiagnostic as _, WrapErr as _};
 
 use super::{
 	super::super::{keep, progress},
-	HOST, PROGRAM, ran,
+	host::HOST,
+	program::{PROGRAM, ran},
 };
 
 const MARKER: &str = "LATEST";
 
-pub(crate) fn pull(url: &str, into: &Path, bar: &ProgressBar) -> miette::Result<()> {
+pub(crate) fn pull(run: &dyn Run, url: &str, into: &Path, bar: &ProgressBar) -> miette::Result<()> {
 	prepare(into)?;
 
 	progress::rsync(
+		run,
 		PROGRAM,
 		&[
 			"--archive",
@@ -28,28 +30,44 @@ pub(crate) fn pull(url: &str, into: &Path, bar: &ProgressBar) -> miette::Result<
 	)
 }
 
-pub(crate) fn latest_marker(module: &str, into: &Path) -> miette::Result<String> {
+pub(crate) fn latest_marker(
+	run: &dyn Run,
+	err: &mut dyn Write,
+	keep: bool,
+	module: &str,
+	into: &Path,
+) -> miette::Result<String> {
 	let marker = into.join(MARKER);
-	small(&format!("{HOST}/{module}/{MARKER}"), &marker)?;
+	small(run, &format!("{HOST}/{module}/{MARKER}"), &marker)?;
 
 	let name = fs::read_to_string(&marker)
 		.into_diagnostic()
 		.wrap_err_with(|| format!("cannot read {}", marker.display()))?;
-	forget(into, &[MARKER])?;
+	forget(err, keep, into, &[MARKER])?;
 
-	Ok(name.trim().to_string())
+	Ok(name.trim().to_owned())
 }
 
-pub(super) fn small(url: &str, into: &Path) -> miette::Result<()> {
+pub(super) fn small(run: &dyn Run, url: &str, into: &Path) -> miette::Result<()> {
 	prepare(into)?;
-	ran(&["--quiet", url, &into.to_string_lossy()], "fetch", url)?;
 
-	Ok(())
+	ran(
+		run,
+		&["--quiet", url, &into.to_string_lossy()],
+		"fetch",
+		url,
+	)
+	.map(drop)
 }
 
-pub(super) fn forget(dir: &Path, name: &[&str]) -> miette::Result<()> {
-	for name in name {
-		keep::discard(&dir.join(name))?;
+pub(super) fn forget(
+	err: &mut dyn Write,
+	keep: bool,
+	dir: &Path,
+	name_list: &[&str],
+) -> miette::Result<()> {
+	for name in name_list {
+		keep::discard(err, &dir.join(name), keep)?;
 	}
 
 	Ok(())

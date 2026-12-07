@@ -1,24 +1,32 @@
 [package]
 name = "listen_index"
 version.workspace = true
+publish.workspace = true
 edition = "2024"
 authors = ["Alexdelia <alexandre.delille.57@gmail.com>"]
 description = "a local index of the listenbrainz listen dump"
 
 [dependencies]
-miette.workspace = true
 console.workspace = true
-chrono.workspace = true
+duckdb.workspace = true
+indicatif.workspace = true
+jiff.workspace = true
+listen_cache.workspace = true
+listen_clock.workspace = true
+listen_process.workspace = true
+miette.workspace = true
+rustix.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-uuid.workspace = true
-indicatif.workspace = true
-duckdb.workspace = true
 tar.workspace = true
+ureq.workspace = true
+uuid.workspace = true
 zstd.workspace = true
-rustix.workspace = true
-listen_agent.workspace = true
-listen_cache.workspace = true
+
+[dev-dependencies]
+listen_agent = { workspace = true, features = ["test"] }
+listen_clock = { workspace = true, features = ["test"] }
+listen_process = { workspace = true, features = ["test"] }
 
 [lints]
 workspace = true

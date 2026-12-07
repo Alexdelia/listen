@@ -1,11 +1,11 @@
-pub(super) fn normalize(s: &str) -> String {
-	word(s).join(" ")
+pub(super) fn normalize(text: &str) -> String {
+	word(text).join(" ")
 }
 
-pub(super) fn word(s: &str) -> Vec<String> {
-	s.to_lowercase()
-		.split(|c: char| !c.is_alphanumeric())
-		.filter(|w| !w.is_empty())
-		.map(str::to_string)
+pub(super) fn word(text: &str) -> Vec<String> {
+	text.to_lowercase()
+		.split(|character: char| !character.is_alphanumeric())
+		.filter(|part| !part.is_empty())
+		.map(str::to_owned)
 		.collect()
 }

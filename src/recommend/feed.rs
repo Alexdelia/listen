@@ -1,4 +1,6 @@
-use chrono::NaiveDate;
+use std::{io::Write, path::Path};
+
+use jiff::civil::Date;
 use serde::Serialize;
 
 use super::{forecast, island, listen_count, recommendation::Recommendation, skip::Skip};
@@ -15,55 +17,38 @@ pub(super) struct Fed {
 #[derive(Serialize)]
 #[serde(rename_all = "snake_case")]
 pub(super) enum Report {
-	Island(island::Report),
+	CollaborativeFiltering { username: String },
 	Forecast(forecast::Report),
-	CollaborativeFiltering {
-		username: String,
-	},
-	WeeklyExploration {
-		username: String,
-		week: Vec<NaiveDate>,
-	},
+	Island(island::Report),
 	ListenCount(listen_count::Report),
+	WeeklyExploration { username: String, week: Vec<Date> },
 }
 
 impl Report {
-	pub(super) fn print(&self) {
+	pub(super) fn labelled(self, recording: &Path) -> Self {
 		match self {
-			Self::Island(report) => report.print(),
-			Self::Forecast(report) => report.print(),
-			Self::ListenCount(report) => report.print(),
-			Self::CollaborativeFiltering { .. } | Self::WeeklyExploration { .. } => {}
+			Self::CollaborativeFiltering { username } => Self::CollaborativeFiltering { username },
+			Self::Forecast(report) => Self::Forecast(report.labelled(recording)),
+			Self::Island(report) => Self::Island(report.labelled(recording)),
+			Self::ListenCount(report) => Self::ListenCount(report),
+			Self::WeeklyExploration { username, week } => {
+				Self::WeeklyExploration { username, week }
+			}
 		}
 	}
-}
 
-#[cfg(test)]
-pub(super) struct Canned(pub std::collections::VecDeque<Recommendation>);
-
-#[cfg(test)]
-impl Feed for Canned {
-	fn next(&mut self, _skip: &Skip) -> miette::Result<Option<Recommendation>> {
-		Ok(self.0.pop_front())
-	}
-}
-
-#[cfg(test)]
-pub(super) fn canned(recommendation: Vec<Recommendation>) -> Box<dyn Feed> {
-	Box::new(Canned(recommendation.into()))
-}
-
-#[cfg(test)]
-mod tests {
-	use super::*;
-
-	#[test]
-	fn a_remote_report_serializes_under_its_source_name() {
-		let value = serde_json::to_value(Report::CollaborativeFiltering {
-			username: "alexdelia".to_string(),
-		})
-		.unwrap_or_default();
-
-		assert_eq!(value["collaborative_filtering"]["username"], "alexdelia");
+	pub(super) fn print(self, out: &mut dyn Write) -> miette::Result<()> {
+		match self {
+			Self::CollaborativeFiltering {
+				username: _username,
+			} => Ok(()),
+			Self::Forecast(report) => report.print(out),
+			Self::Island(report) => report.print(out),
+			Self::ListenCount(report) => report.print(out),
+			Self::WeeklyExploration {
+				username: _username,
+				week: _week,
+			} => Ok(()),
+		}
 	}
 }
