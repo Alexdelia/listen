@@ -7,7 +7,7 @@ use std::{
 	thread,
 };
 
-use tiny_http::Response;
+use tiny_http::{Request, Response};
 
 use super::{
 	answer::Answer,
@@ -16,7 +16,7 @@ use super::{
 
 type Failure = Box<dyn Error + Send + Sync>;
 
-type Next = Box<dyn FnMut() -> Answer + Send>;
+type Next = Box<dyn FnMut(&Request) -> Answer + Send>;
 
 pub struct Server {
 	origin: String,
@@ -28,7 +28,7 @@ impl Server {
 	pub fn answering(status: u16, body: &[u8]) -> Result<Self, Failure> {
 		let answer = Answer::new(status, body);
 
-		Self::bound(Box::new(move || answer.clone()))
+		Self::bound(Box::new(move |_| answer.clone()))
 	}
 
 	#[must_use]
@@ -54,7 +54,7 @@ impl Server {
 
 		let mut queue = VecDeque::from(answer_list);
 
-		Self::bound(Box::new(move || {
+		Self::bound(Box::new(move |_| {
 			queue.pop_front().unwrap_or_else(exhausted)
 		}))
 	}
@@ -90,6 +90,10 @@ impl Server {
 			.collect()
 	}
 
+	pub fn serving(next: Next) -> Result<Self, Failure> {
+		Self::bound(next)
+	}
+
 	fn started(bound: tiny_http::Server, mut next: Next) -> Self {
 		let origin = format!("http://{}", bound.server_addr());
 		let socket = Arc::new(bound);
@@ -100,7 +104,8 @@ impl Server {
 		drop(thread::spawn(move || {
 			while let Ok(mut request) = serving.recv() {
 				record(&recording, &mut request);
-				drop(request.respond(response(next())));
+				let answer = next(&request);
+				drop(request.respond(response(answer)));
 			}
 		}));
 

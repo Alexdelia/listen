@@ -142,6 +142,58 @@ fn an_answer_with_a_header_that_cannot_be_sent_is_refused_by_name() {
 }
 
 #[test]
+fn a_serving_server_answers_from_the_request_it_received() {
+	let server = Server::serving(Box::new(|request| {
+		request
+			.headers()
+			.iter()
+			.find(|header| header.field.to_string().eq_ignore_ascii_case("range"))
+			.map_or_else(
+				|| Answer::new(200, b"whole"),
+				|header| {
+					Answer::new(206, header.value.as_str().as_bytes())
+						.header("content-range", "bytes 0-9/10")
+				},
+			)
+	}))
+	.expect("a loopback port");
+
+	let mut response = status_kept()
+		.get(&server.url())
+		.header("range", "bytes=0-9")
+		.call()
+		.expect("a 206 answer");
+
+	assert_eq!(
+		status_and_body(&mut response),
+		(206, String::from("bytes=0-9"))
+	);
+	assert_eq!(server.received("range"), ["bytes=0-9"]);
+}
+
+#[test]
+fn a_serving_server_answers_a_request_without_the_header_from_the_whole() {
+	let server = Server::serving(Box::new(|request| {
+		request
+			.headers()
+			.iter()
+			.find(|header| header.field.to_string().eq_ignore_ascii_case("range"))
+			.map_or_else(
+				|| Answer::new(200, b"whole"),
+				|header| {
+					Answer::new(206, header.value.as_str().as_bytes())
+						.header("content-range", "bytes 0-9/10")
+				},
+			)
+	}))
+	.expect("a loopback port");
+
+	let mut response = status_kept_get(&server);
+
+	assert_eq!(status_and_body(&mut response), (200, String::from("whole")));
+}
+
+#[test]
 fn every_method_and_body_asked_is_recorded_in_the_order_it_was_asked() {
 	let server = answering(b"ok");
 
