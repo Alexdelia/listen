@@ -190,6 +190,27 @@ fn an_archive_that_keeps_failing_gives_up_with_where_it_stopped() {
 }
 
 #[test]
+fn a_partial_answer_without_a_content_range_is_refused() {
+	let server = Server::answering(206, b"abcd").expect("a loopback port");
+	let agent = status_kept();
+	let limit = Limit::with(6);
+	let wire = Wire {
+		agent: &agent,
+		limit: &limit,
+		size: 25,
+	};
+	let url = format!("{}/a.tar", server.origin());
+
+	let error = wire::pulled(&wire, &clock(), &url, &(0..4)).unwrap_err();
+
+	assert!(
+		format!("{error:?}").contains("without a usable Content-Range"),
+		"{error:?}"
+	);
+	assert_eq!(server.path_list().len(), 1);
+}
+
+#[test]
 fn a_range_the_server_cannot_satisfy_is_refused_by_its_status() {
 	let server = Server::answering(416, b"").expect("a loopback port");
 	let agent = status_kept();

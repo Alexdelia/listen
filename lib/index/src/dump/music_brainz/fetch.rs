@@ -5,7 +5,7 @@ use super::{
 		super::{board::Board, keep},
 		Mirror, rsync,
 		stage::Stage,
-		transfer,
+		transfer::{self, Adopt},
 	},
 	archive::{self, NAME as ARCHIVE},
 	load::load,
@@ -41,8 +41,8 @@ pub(super) fn fetched(
 
 	board.run(Stage::Download, |bar| {
 		transfer::pulled(
-			false,
-			mirror.agent,
+			Adopt::Refused,
+			mirror.download,
 			mirror.clock,
 			&archive::path(root),
 			size,

@@ -6,18 +6,18 @@ use crate::Source;
 
 #[derive(Clone, Copy)]
 pub(crate) struct Mirror<'mirror> {
-	pub agent: &'mirror Agent,
 	pub base: &'mirror str,
 	pub clock: &'mirror dyn Clock,
+	pub download: &'mirror Agent,
 	pub run: &'mirror dyn Run,
 }
 
 impl<'mirror> Mirror<'mirror> {
 	pub(crate) fn of(source: &'mirror Source<'_>) -> Self {
 		Self {
-			agent: source.download,
 			base: source.over,
 			clock: source.clock,
+			download: source.download,
 			run: source.run,
 		}
 	}

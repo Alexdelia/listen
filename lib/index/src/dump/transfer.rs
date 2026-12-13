@@ -23,3 +23,9 @@ mod wire;
 mod wire_test;
 
 pub(in crate::dump) use fetch::pulled;
+
+#[derive(Clone, Copy)]
+pub(in crate::dump) enum Adopt {
+	Allowed,
+	Refused,
+}

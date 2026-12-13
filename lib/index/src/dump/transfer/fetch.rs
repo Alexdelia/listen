@@ -22,7 +22,7 @@ use ureq::Agent;
 use place::{adopted, discard, held, loaded, resumed, settled, spans};
 
 use super::{
-	assemble,
+	Adopt, assemble,
 	limit::{self, Limit},
 	part::{self, Part},
 	plan::Shape,
@@ -31,7 +31,7 @@ use super::{
 };
 
 pub(super) struct Fetch<'fetch> {
-	pub adopt: bool,
+	pub adopt: Adopt,
 	pub agent: &'fetch Agent,
 	pub clock: &'fetch dyn Clock,
 	pub into: &'fetch Path,
@@ -59,7 +59,7 @@ pub(super) fn fetch(fetch: &Fetch<'_>, bar: &ProgressBar) -> miette::Result<()> 
 	let (state, fresh) = loaded(fetch, &state_path)?;
 	let part_list = part::of(fetch.into, &spans(&state));
 
-	let kept = if fresh && fetch.adopt {
+	let kept = if fresh && matches!(fetch.adopt, Adopt::Allowed) {
 		adopted(fetch, &state_path, &part_list, state)?
 	} else {
 		state
@@ -212,7 +212,7 @@ fn run(
 }
 
 pub(in crate::dump) fn pulled(
-	adopt: bool,
+	adopt: Adopt,
 	agent: &Agent,
 	clock: &dyn Clock,
 	into: &Path,

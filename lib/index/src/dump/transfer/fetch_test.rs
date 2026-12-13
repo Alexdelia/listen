@@ -7,6 +7,7 @@ use listen_clock::test_support::Manual;
 use crate::test_support::{agent::status_kept, scratch};
 
 use super::{
+	Adopt,
 	fetch::{Fetch, fetch},
 	limit::{Limit, cap_of},
 	part::of,
@@ -16,6 +17,7 @@ use super::{
 };
 
 struct Kit {
+	adopt: Adopt,
 	archive: PathBuf,
 	bar: ProgressBar,
 	body: Vec<u8>,
@@ -29,7 +31,7 @@ impl Kit {
 	fn fetched(&self) -> miette::Result<()> {
 		fetch(
 			&Fetch {
-				adopt: true,
+				adopt: self.adopt,
 				agent: &status_kept(),
 				clock: &self.clock,
 				into: &self.archive,
@@ -49,6 +51,7 @@ impl Kit {
 		let url = format!("{}/a.tar", server.origin());
 
 		Self {
+			adopt: Adopt::Allowed,
 			archive: dir.join("a.tar"),
 			bar: ProgressBar::new(25),
 			body,
@@ -114,6 +117,42 @@ fn a_part_longer_than_the_state_holds_is_cut_back() {
 		kit.server
 			.received("range")
 			.contains(&"bytes=2-4".to_owned())
+	);
+}
+
+#[test]
+fn a_partial_archive_left_at_the_destination_is_taken_as_the_first_part() {
+	let kit = Kit::new("adopt_leftover");
+	fs::write(&kit.archive, &kit.body[..5]).unwrap();
+
+	kit.fetched().unwrap();
+
+	assert_eq!(fs::read(&kit.archive).unwrap(), kit.body);
+	assert!(
+		kit.server
+			.received("range")
+			.contains(&"bytes=5-7".to_owned())
+	);
+	assert!(
+		!kit.server
+			.received("range")
+			.contains(&"bytes=0-2".to_owned())
+	);
+}
+
+#[test]
+fn an_archive_that_is_not_the_one_asked_for_is_never_adopted() {
+	let mut kit = Kit::new("no_adopt");
+	kit.adopt = Adopt::Refused;
+	fs::write(&kit.archive, b"xxxxx").unwrap();
+
+	kit.fetched().unwrap();
+
+	assert_eq!(fs::read(&kit.archive).unwrap(), kit.body);
+	assert!(
+		kit.server
+			.received("range")
+			.contains(&"bytes=0-2".to_owned())
 	);
 }
 
@@ -254,7 +293,7 @@ fn two_slow_answers_lower_the_cap() {
 
 	fetch(
 		&Fetch {
-			adopt: true,
+			adopt: Adopt::Allowed,
 			agent: &status_kept(),
 			clock: &Manual::at(SystemTime::UNIX_EPOCH),
 			into: &archive,

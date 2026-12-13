@@ -8,7 +8,7 @@ use ureq::Agent;
 use crate::{dump::Mirror, test_support::clock::fixed};
 
 pub(crate) struct Served {
-	agent: Agent,
+	download: Agent,
 	server: Server,
 }
 
@@ -19,7 +19,7 @@ impl Served {
 
 	fn holding(server: Server) -> Self {
 		Self {
-			agent: download_agent_on(Arc::new(fixed())),
+			download: download_agent_on(Arc::new(fixed())),
 			server,
 		}
 	}
@@ -30,9 +30,9 @@ impl Served {
 		clock: &'mirror dyn Clock,
 	) -> Mirror<'mirror> {
 		Mirror {
-			agent: &self.agent,
 			base: self.server.origin(),
 			clock,
+			download: &self.download,
 			run,
 		}
 	}

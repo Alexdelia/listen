@@ -1,7 +1,10 @@
 use std::{io::Write, path::Path};
 
 use super::{
-	super::{Mirror, rsync, transfer},
+	super::{
+		Mirror, rsync,
+		transfer::{self, Adopt},
+	},
 	pending::Pending,
 	url::{dump_url, http_dump_url},
 };
@@ -20,8 +23,8 @@ pub(in crate::dump) fn pull(
 	let http_url = http_dump_url(mirror.base, &pending.name);
 
 	transfer::pulled(
-		true,
-		mirror.agent,
+		Adopt::Allowed,
+		mirror.download,
 		mirror.clock,
 		&root.join(&pending.archive),
 		pending.size,

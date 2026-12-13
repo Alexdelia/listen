@@ -6,7 +6,7 @@ use super::{
 		Mirror,
 		rsync::{self, Entry},
 		stage::Stage,
-		transfer,
+		transfer::{self, Adopt},
 	},
 	Listen,
 	find::name_of,
@@ -39,8 +39,8 @@ pub(super) fn pulled(
 
 	board.run(Stage::Download, |bar| {
 		transfer::pulled(
-			true,
-			mirror.agent,
+			Adopt::Allowed,
+			mirror.download,
 			mirror.clock,
 			&tar,
 			archive.size,

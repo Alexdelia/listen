@@ -102,13 +102,15 @@ fn asked(wire: &Wire<'_>, url: &str, span: &Range<u64>) -> Result<Vec<u8>, Troub
 				.get("content-range")
 				.and_then(|value| value.to_str().ok())
 				.and_then(range_of);
-			let (started, published) = answered.unzip();
+			let Some((started, published)) = answered else {
+				return Err(Trouble::Fatal(unranged(url)));
+			};
 
-			if published != Some(wire.size) {
+			if published != wire.size {
 				return Err(Trouble::Changed(changed(url, wire.size, published)));
 			}
 
-			if started != Some(span.start) {
+			if started != span.start {
 				return Err(Trouble::Fatal(shifted(url, span.start, started)));
 			}
 
@@ -139,11 +141,10 @@ fn backoff(attempt: usize) -> Duration {
 	BACKOFF.get(attempt).copied().unwrap_or(BACKOFF_MAX)
 }
 
-fn changed(url: &str, expected: u64, published: Option<u64>) -> Report {
+fn changed(url: &str, expected: u64, published: u64) -> Report {
 	miette!(
 		help = "run it again, the listing is read afresh and the transfer starts over",
-		"{url} no longer holds {expected} bytes, the answer says {}",
-		published.map_or_else(|| "nothing".to_owned(), |total| total.to_string())
+		"{url} no longer holds {expected} bytes, the answer says {published}"
 	)
 }
 
@@ -187,11 +188,16 @@ fn range_of(header: &str) -> Option<(u64, u64)> {
 	Some((start.trim().parse().ok()?, total.trim().parse().ok()?))
 }
 
-fn shifted(url: &str, asked: u64, started: Option<u64>) -> Report {
-	let answered = started.map_or_else(|| "nothing".to_owned(), |start| start.to_string());
-
+fn shifted(url: &str, asked: u64, started: u64) -> Report {
 	miette!(
 		help = "run it again, the transfer asks for the range it is missing",
-		"{url} answered a range starting at {answered}, the transfer asked for {asked}"
+		"{url} answered a range starting at {started}, the transfer asked for {asked}"
+	)
+}
+
+fn unranged(url: &str) -> Report {
+	miette!(
+		help = "a partial answer has to name the range and size it holds",
+		"{url} answered 206 without a usable Content-Range"
 	)
 }
