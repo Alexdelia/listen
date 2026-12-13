@@ -1,13 +1,27 @@
-use std::sync::Arc;
+use std::{sync::Arc, time::Duration};
 
 use listen_clock::Clock;
 use ureq::{Agent, config::ConfigBuilder, typestate::AgentScope};
 
 use crate::{gate::gate, identity::USER_AGENT};
 
+const CONNECT: Duration = Duration::from_secs(30);
+const READ: Duration = Duration::from_secs(60);
+const RESPONSE: Duration = Duration::from_secs(60);
+
 #[must_use]
 pub fn agent_on(clock: Arc<dyn Clock>) -> Agent {
 	identified(clock).build().into()
+}
+
+#[must_use]
+pub fn download_agent_on(clock: Arc<dyn Clock>) -> Agent {
+	identified(clock)
+		.timeout_connect(Some(CONNECT))
+		.timeout_per_read(Some(READ))
+		.timeout_recv_response(Some(RESPONSE))
+		.build()
+		.into()
 }
 
 #[must_use]
