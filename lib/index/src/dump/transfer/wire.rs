@@ -6,8 +6,9 @@ use ureq::Agent;
 
 use super::limit::Limit;
 
-const ATTEMPT_MAX: usize = 8;
+pub(super) const ATTEMPT_MAX: usize = 8;
 const BACKOFF_MAX: Duration = Duration::from_secs(60);
+const BODY_MAX: u64 = 64 * 1024 * 1024;
 
 const BACKOFF: [Duration; 6] = [
 	Duration::from_secs(1),
@@ -56,9 +57,7 @@ pub(super) fn pulled(
 	url: &str,
 	span: &Range<u64>,
 ) -> Result<Vec<u8>, Failure> {
-	let mut attempt = 0;
-
-	loop {
+	for attempt in 0..ATTEMPT_MAX {
 		let reached = {
 			let _slot = wire.limit.acquire();
 
@@ -76,13 +75,12 @@ pub(super) fn pulled(
 			Err(Trouble::Fatal(report)) => return Err(Failure::Fatal(report)),
 		}
 
-		if attempt >= ATTEMPT_MAX {
-			return Err(Failure::Fatal(gave_up(url)));
+		if attempt.saturating_add(1) < ATTEMPT_MAX {
+			clock.sleep(backoff(attempt).saturating_add(jitter(span, attempt)));
 		}
-
-		clock.sleep(backoff(attempt).saturating_add(jitter(span)));
-		attempt = attempt.saturating_add(1);
 	}
+
+	Err(Failure::Fatal(gave_up(url)))
 }
 
 fn asked(wire: &Wire<'_>, url: &str, span: &Range<u64>) -> Result<Vec<u8>, Trouble> {
@@ -116,6 +114,8 @@ fn asked(wire: &Wire<'_>, url: &str, span: &Range<u64>) -> Result<Vec<u8>, Troub
 
 			let body = response
 				.body_mut()
+				.with_config()
+				.limit(BODY_MAX)
 				.read_to_vec()
 				.map_err(|_ignored| Trouble::Again)?;
 
@@ -125,12 +125,12 @@ fn asked(wire: &Wire<'_>, url: &str, span: &Range<u64>) -> Result<Vec<u8>, Troub
 				Err(Trouble::Again)
 			}
 		}
-		403 | 404 => Err(Trouble::Fatal(refused(url, response.status().as_u16()))),
-		429 | 503 => {
+		408 | 429 | 503 => {
 			wire.limit.throttled();
 
 			Err(Trouble::Again)
 		}
+		400..=499 => Err(Trouble::Fatal(refused(url, response.status().as_u16()))),
 		_ => Err(Trouble::Again),
 	}
 }
@@ -158,8 +158,15 @@ fn held(body: &[u8]) -> u64 {
 	u64::try_from(body.len()).unwrap_or(0)
 }
 
-const fn jitter(span: &Range<u64>) -> Duration {
-	Duration::from_secs(span.start.rem_euclid(3))
+fn jitter(span: &Range<u64>, attempt: usize) -> Duration {
+	let step = u64::try_from(attempt).unwrap_or(0);
+
+	Duration::from_millis(
+		span.start
+			.wrapping_mul(31)
+			.saturating_add(step)
+			.rem_euclid(1_000),
+	)
 }
 
 fn range_less(url: &str) -> Report {

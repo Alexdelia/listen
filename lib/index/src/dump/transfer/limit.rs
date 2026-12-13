@@ -1,10 +1,12 @@
 use std::sync::{Condvar, LazyLock, Mutex, MutexGuard, PoisonError};
 
-const CAP: usize = 6;
+pub(super) const CAP: usize = 6;
+pub(super) const RAMP: usize = 24;
 
 #[derive(Debug)]
 struct Inner {
 	cap: usize,
+	good: usize,
 	running: usize,
 	streak: usize,
 }
@@ -45,12 +47,21 @@ impl Limit {
 	}
 
 	pub(super) fn settled(&self) {
-		lock(&self.inner).streak = 0;
+		let mut held = lock(&self.inner);
+
+		held.streak = 0;
+		held.good = held.good.saturating_add(1);
+
+		if held.good >= RAMP && held.cap < CAP {
+			held.cap = held.cap.saturating_add(1);
+			held.good = 0;
+		}
 	}
 
 	pub(super) fn throttled(&self) {
 		let mut held = lock(&self.inner);
 
+		held.good = 0;
 		held.streak = held.streak.saturating_add(1);
 
 		if held.streak >= 2 {
@@ -64,6 +75,7 @@ impl Limit {
 			free: Condvar::new(),
 			inner: Mutex::new(Inner {
 				cap,
+				good: 0,
 				running: 0,
 				streak: 0,
 			}),

@@ -1,6 +1,6 @@
 use std::iter;
 
-use super::limit::{Limit, Slot, cap_of, running_of, shared};
+use super::limit::{CAP, Limit, RAMP, Slot, cap_of, running_of, shared};
 
 #[test]
 fn every_slot_under_the_cap_is_taken_at_once() {
@@ -47,6 +47,49 @@ fn a_handed_back_transfer_forgets_the_slow_streak() {
 	limit.throttled();
 
 	assert_eq!(cap_of(&limit), 6);
+}
+
+#[test]
+fn a_cap_lowered_by_slow_answers_climbs_back_as_answers_succeed() {
+	let limit = Limit::with(CAP);
+
+	limit.throttled();
+	limit.throttled();
+	assert_eq!(cap_of(&limit), 3);
+
+	for _step in 0..RAMP {
+		limit.settled();
+	}
+
+	assert_eq!(cap_of(&limit), 4);
+}
+
+#[test]
+fn a_slow_answer_forgets_the_successes_towards_climbing_back() {
+	let limit = Limit::with(CAP);
+
+	limit.throttled();
+	limit.throttled();
+	for _step in 0..RAMP - 1 {
+		limit.settled();
+	}
+	limit.throttled();
+	for _step in 0..RAMP - 1 {
+		limit.settled();
+	}
+
+	assert_eq!(cap_of(&limit), 3);
+}
+
+#[test]
+fn the_cap_never_climbs_over_the_shared_limit() {
+	let limit = Limit::with(CAP);
+
+	for _step in 0..RAMP * 2 {
+		limit.settled();
+	}
+
+	assert_eq!(cap_of(&limit), CAP);
 }
 
 #[test]

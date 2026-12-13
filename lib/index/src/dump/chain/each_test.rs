@@ -171,6 +171,9 @@ fn a_fold_that_fails_still_releases_its_dump_and_stops_the_chain() {
 #[test]
 fn a_dump_that_cannot_be_pulled_stops_the_chain_before_it_is_folded() {
 	let (root, chain) = staged("unpulled");
+	for waiting in &chain {
+		fs::remove_file(root.join(&waiting.archive)).unwrap();
+	}
 	let script = Script::new(vec![]);
 	let mut folded = 0_usize;
 
@@ -181,10 +184,7 @@ fn a_dump_that_cannot_be_pulled_stops_the_chain_before_it_is_folded() {
 	})
 	.unwrap_err();
 
-	assert!(
-		error.to_string().starts_with("failed to execute rsync"),
-		"{error}"
-	);
+	assert!(error.to_string().contains("answered 404"), "{error}");
 	assert_eq!(folded, 0);
 }
 

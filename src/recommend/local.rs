@@ -1,6 +1,4 @@
-use std::io::Write;
-
-use std::sync::Arc;
+use std::{io::Write, sync::Arc};
 
 use console::Term;
 use listen_clock::Clock;

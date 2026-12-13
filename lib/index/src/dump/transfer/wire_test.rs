@@ -8,7 +8,7 @@ use crate::test_support::agent::status_kept;
 use super::{
 	limit::Limit,
 	test_support::body,
-	wire::{self, Wire},
+	wire::{self, ATTEMPT_MAX, Wire},
 };
 
 fn clock() -> Manual {
@@ -186,4 +186,23 @@ fn an_archive_that_keeps_failing_gives_up_with_where_it_stopped() {
 		format!("{error:?}").contains("the transfer resumes where it stopped"),
 		"{error:?}"
 	);
+	assert_eq!(server.path_list().len(), ATTEMPT_MAX);
+}
+
+#[test]
+fn a_range_the_server_cannot_satisfy_is_refused_by_its_status() {
+	let server = Server::answering(416, b"").expect("a loopback port");
+	let agent = status_kept();
+	let limit = Limit::with(6);
+	let wire = Wire {
+		agent: &agent,
+		limit: &limit,
+		size: 25,
+	};
+	let url = format!("{}/a.tar", server.origin());
+
+	let error = wire::pulled(&wire, &clock(), &url, &(0..4)).unwrap_err();
+
+	assert!(format!("{error:?}").contains("answered 416"), "{error:?}");
+	assert_eq!(server.path_list().len(), 1);
 }
