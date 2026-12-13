@@ -11,6 +11,7 @@ mod listed;
 mod listed_test;
 mod listen;
 mod listener;
+mod mirror;
 mod music_brainz;
 mod named;
 #[cfg(test)]
@@ -35,7 +36,8 @@ mod stamp;
 #[cfg(test)]
 mod stamp_test;
 #[cfg(test)]
-mod test_support;
+pub(crate) mod test_support;
+mod transfer;
 
 pub(super) use artist_link::artist_link;
 pub(super) use chain::{AT_ONCE, Bar, Shared, each};
@@ -46,6 +48,7 @@ pub(super) use incremental::{Incremental, Pending, pending, room};
 pub(super) use listed::listed;
 pub(super) use listen::Listen;
 pub(super) use listener::Search;
+pub(super) use mirror::Mirror;
 pub use named::OVER;
 pub(super) use named::named;
 pub(super) use pending::{chain, offered};

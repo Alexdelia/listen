@@ -29,8 +29,7 @@ pub(super) fn repaired(
 	};
 
 	dump::repair(
-		source.run,
-		source.clock,
+		&dump::Mirror::of(source),
 		err,
 		source.keep,
 		source.cache,

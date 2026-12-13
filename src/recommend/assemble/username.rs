@@ -4,7 +4,7 @@ use crate::{args::IslandArg, meta_brainz::Limiter, place::Place, world::World};
 
 use super::{
 	super::{
-		ensure_target::ensure_username, feed::Fed, island, local::Local, mode::Mode,
+		ensure_target::ensure_username, feed::Fed, island, local, local::Local, mode::Mode,
 		request::Request, selection,
 	},
 	built::Built,
@@ -57,9 +57,13 @@ fn local_fed(
 
 	let local = mode.open(
 		place,
-		&world.agent,
-		world.clock.as_ref(),
-		world.run.as_ref(),
+		&local::source(
+			place,
+			&world.clock,
+			&world.download,
+			&world.agent,
+			&world.run,
+		),
 		&mut *world.err,
 		&world.term,
 	)?;

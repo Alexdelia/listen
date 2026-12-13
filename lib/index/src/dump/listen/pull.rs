@@ -1,12 +1,12 @@
 use std::{io::Write, path::Path};
 
-use listen_process::Run;
-
 use super::{
 	super::{
 		super::{board::Board, keep},
+		Mirror,
 		rsync::{self, Entry},
 		stage::Stage,
+		transfer,
 	},
 	Listen,
 	find::name_of,
@@ -15,9 +15,10 @@ use super::{
 
 pub(super) struct Pull<'pull> {
 	pub archive: &'pull Entry,
+	pub http_url: &'pull str,
 	pub keep: bool,
+	pub mirror: &'pull Mirror<'pull>,
 	pub root: &'pull Path,
-	pub run: &'pull dyn Run,
 	pub url: &'pull str,
 }
 
@@ -28,18 +29,33 @@ pub(super) fn pulled(
 ) -> miette::Result<Listen> {
 	let Pull {
 		archive,
+		http_url,
 		keep,
+		mirror,
 		root,
-		run,
 		url,
 	} = *pull;
 	let tar = root.join(&archive.name);
 
 	board.run(Stage::Download, |bar| {
-		rsync::pull(run, &format!("{url}{name}", name = archive.name), &tar, bar)
+		transfer::pulled(
+			mirror.agent,
+			mirror.clock,
+			&tar,
+			archive.size,
+			&format!("{http_url}{name}", name = archive.name),
+			bar,
+		)
 	})?;
 	board.run(Stage::Verify, |_| {
-		rsync::checked(run, err, keep, url, root, &rsync::checksum(&archive.name))
+		rsync::checked(
+			mirror.run,
+			err,
+			keep,
+			url,
+			root,
+			&rsync::checksum(&archive.name),
+		)
 	})?;
 
 	let dir = board.run(Stage::Unpack, |bar| unpack(&tar, root, bar))?;

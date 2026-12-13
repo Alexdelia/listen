@@ -1,15 +1,11 @@
 use std::{io::Write, path::Path};
 
-use listen_clock::Clock;
-use listen_process::Run;
-
 use crate::decide::Decide;
 
-use super::{music_brainz, root::root};
+use super::{Mirror, music_brainz, root::root};
 
 pub(crate) fn artist_link(
-	run: &dyn Run,
-	clock: &dyn Clock,
+	mirror: &Mirror<'_>,
 	err: &mut dyn Write,
 	keep: bool,
 	cache: &Path,
@@ -20,5 +16,5 @@ pub(crate) fn artist_link(
 		return Ok(());
 	}
 
-	music_brainz::build(run, clock, err, keep, &root(cache)?, link, decide)
+	music_brainz::build(mirror, err, keep, &root(cache)?, link, decide)
 }

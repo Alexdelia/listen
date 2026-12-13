@@ -24,7 +24,7 @@ pub(super) fn each(
 	let writer = Mutex::new(err);
 
 	dump::each(
-		source.run,
+		&dump::Mirror::of(source),
 		&mut Shared::new(&writer),
 		source.keep,
 		root,

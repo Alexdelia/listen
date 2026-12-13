@@ -16,6 +16,7 @@ pub(crate) fn in_memory() -> (World, Heard) {
 
 	let clock: Arc<dyn Clock> = Arc::new(Manual::at(SystemTime::UNIX_EPOCH));
 	let agent = listen_agent::agent_on(Arc::clone(&clock));
+	let download = listen_agent::download_agent_on(Arc::clone(&clock));
 	let status_kept = listen_agent::status_kept_agent_on(Arc::clone(&clock));
 
 	(
@@ -23,6 +24,7 @@ pub(crate) fn in_memory() -> (World, Heard) {
 			agent,
 			bar: mute(),
 			clock,
+			download,
 			endpoint: Endpoint::pointed_at(NOTHING_ANSWERS),
 			err: Box::new(heard.err.clone()),
 			out: Box::new(heard.out.clone()),

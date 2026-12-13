@@ -10,7 +10,9 @@ use crate::{
 	dump::{
 		music_brainz::build,
 		rsync::HOST,
-		test_support::{ARCHIVE_BODY, DUMP, Staged, edge_count, reply_list, staged},
+		test_support::{
+			ARCHIVE, ARCHIVE_BODY, DUMP, Served, Staged, edge_count, reply_list, staged,
+		},
 	},
 	test_support::{
 		accept::Accept,
@@ -66,7 +68,16 @@ fn keeping(dump: &Staged, name: &str) -> String {
 }
 
 fn built(dump: &Staged, script: &Script, err: &mut dyn Write, keep: bool) -> miette::Result<()> {
-	build(script, &fixed(), err, keep, &dump.root, &dump.link, &Accept)
+	let served = dump.served();
+
+	build(
+		&served.mirror(script, &fixed()),
+		err,
+		keep,
+		&dump.root,
+		&dump.link,
+		&Accept,
+	)
 }
 
 fn program_list(script: &Script) -> Vec<String> {
@@ -89,7 +100,7 @@ fn a_dump_is_downloaded_verified_unpacked_and_loaded_into_the_link() {
 	assert_eq!(said(&err), BANNER);
 	assert_eq!(
 		program_list(&script),
-		["rsync", "rsync", "rsync", "rsync", "sha256sum", "tar"]
+		["rsync", "rsync", "rsync", "sha256sum", "tar"]
 	);
 }
 
@@ -112,27 +123,21 @@ fn the_dump_is_looked_up_listed_pulled_and_its_checksum_fetched_from_the_publish
 		]
 	);
 	assert_eq!(call_list[1].argument_slice(), ["--list-only", &url]);
+	assert!(!archive.exists());
 	assert_eq!(
-		argument::of(&call_list[2])[4..],
+		argument::of(&call_list[2]),
 		[
-			format!("{url}mbdump.tar.bz2"),
-			archive.to_string_lossy().into_owned()
+			"--quiet".to_owned(),
+			format!("{url}SHA256SUMS"),
+			dump.root.join("SHA256SUMS").to_string_lossy().into_owned()
 		]
 	);
 	assert_eq!(
 		call_list[3].argument_slice(),
-		[
-			"--quiet",
-			&format!("{url}SHA256SUMS"),
-			&dump.root.join("SHA256SUMS").to_string_lossy()
-		]
-	);
-	assert_eq!(
-		call_list[4].argument_slice(),
 		["--check", "--ignore-missing", "SHA256SUMS"]
 	);
-	assert_eq!(call_list[5].program(), "tar");
-	assert_eq!(call_list[5].stdin_stream(), Some(Stream::Piped));
+	assert_eq!(call_list[4].program(), "tar");
+	assert_eq!(call_list[4].stdin_stream(), Some(Stream::Piped));
 	assert_eq!(script.fed(), [ARCHIVE_BODY.to_vec()]);
 }
 
@@ -240,9 +245,10 @@ fn a_refused_download_is_cancelled_and_says_the_relations_are_required() {
 	let dump = staged("build_refused");
 	let script = Script::new(reply_list());
 
+	let served = dump.served();
+
 	let error = build(
-		&script,
-		&fixed(),
+		&served.mirror(&script, &fixed()),
 		&mut Vec::new(),
 		false,
 		&dump.root,
@@ -260,9 +266,10 @@ fn a_question_that_cannot_be_asked_stops_the_download() {
 	let dump = staged("build_unasked");
 	let script = Script::new(reply_list());
 
+	let served = dump.served();
+
 	let error = build(
-		&script,
-		&fixed(),
+		&served.mirror(&script, &fixed()),
 		&mut Vec::new(),
 		false,
 		&dump.root,
@@ -278,20 +285,30 @@ fn a_question_that_cannot_be_asked_stops_the_download() {
 fn a_download_that_fails_is_not_verified() {
 	let dump = staged("build_unpulled");
 	let mut reply_list = reply_list();
-	reply_list[2] = spawned(23, "", "connection reset");
-	let script = Script::new(reply_list);
+	reply_list.truncate(2);
+	fs::remove_file(dump.root.join(ARCHIVE)).unwrap();
 
-	let error = built(&dump, &script, &mut Vec::new(), false).unwrap_err();
+	let error = build(
+		&Served::refusing().mirror(&Script::new(reply_list), &fixed()),
+		&mut Vec::new(),
+		false,
+		&dump.root,
+		&dump.link,
+		&Accept,
+	)
+	.unwrap_err();
 
-	assert_eq!(error.to_string(), "rsync failed\nconnection reset");
-	assert_eq!(script.calls().len(), 3);
+	assert!(
+		error.to_string().ends_with("mbdump.tar.bz2 answered 404"),
+		"{error}"
+	);
 }
 
 #[test]
 fn an_archive_that_does_not_match_its_checksum_is_not_unpacked() {
 	let dump = staged("build_corrupt");
 	let mut reply_list = reply_list();
-	reply_list[4] = failed(1, "mbdump.tar.bz2: FAILED\n");
+	reply_list[3] = failed(1, "mbdump.tar.bz2: FAILED\n");
 	let script = Script::new(reply_list);
 
 	let error = built(&dump, &script, &mut Vec::new(), false).unwrap_err();
@@ -300,14 +317,14 @@ fn an_archive_that_does_not_match_its_checksum_is_not_unpacked() {
 		error.to_string(),
 		"a downloaded archive does not match its published checksum"
 	);
-	assert_eq!(script.calls().len(), 5);
+	assert_eq!(script.calls().len(), 4);
 }
 
 #[test]
 fn an_archive_tar_cannot_unpack_is_not_loaded() {
 	let dump = staged("build_unpacked");
 	let mut reply_list = reply_list();
-	reply_list[5] = spawned(2, "", "tar: unexpected eof");
+	reply_list[4] = spawned(2, "", "tar: unexpected eof");
 	let script = Script::new(reply_list);
 
 	let error = built(&dump, &script, &mut Vec::new(), false).unwrap_err();

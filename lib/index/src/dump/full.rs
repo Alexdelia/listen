@@ -1,7 +1,8 @@
 use std::{io::Write, path::Path};
 
-use listen_clock::Clock;
 use listen_process::Run;
+
+use super::Mirror;
 
 use crate::decide::Decide;
 
@@ -21,8 +22,7 @@ const HOLED: Offer = Offer {
 };
 
 pub(crate) fn listen(
-	run: &dyn Run,
-	clock: &dyn Clock,
+	mirror: &Mirror<'_>,
 	err: &mut dyn Write,
 	keep: bool,
 	cache: &Path,
@@ -32,8 +32,9 @@ pub(crate) fn listen(
 
 	match listen::find(&root)? {
 		Some(listen) => Ok(listen),
-		None => listen::fetch(run, clock, err, keep, &root, &NO_INDEX, decide)?
-			.ok_or_else(listen::refused),
+		None => {
+			listen::fetch(mirror, err, keep, &root, &NO_INDEX, decide)?.ok_or_else(listen::refused)
+		}
 	}
 }
 
@@ -64,8 +65,7 @@ pub(crate) fn repairable(
 }
 
 pub(crate) fn repair(
-	run: &dyn Run,
-	clock: &dyn Clock,
+	mirror: &Mirror<'_>,
 	err: &mut dyn Write,
 	keep: bool,
 	cache: &Path,
@@ -74,8 +74,7 @@ pub(crate) fn repair(
 ) -> miette::Result<Option<Listen>> {
 	let root = root(cache)?;
 	let taken = listen::fetch_named(
-		run,
-		clock,
+		mirror,
 		err,
 		keep,
 		&Download {

@@ -263,7 +263,7 @@ fn a_pending_dump_is_pulled_folded_and_merged_into_the_index() {
 	assert_eq!(absorbed.covered(), NEXT);
 	assert_eq!(absorbed.through, Some(2594));
 	assert_eq!(absorbed.absorbed, 1);
-	assert_eq!(scripted.script().calls().len(), 3);
+	assert_eq!(scripted.script().calls().len(), 2);
 	assert!(
 		said(&out).contains("index absorbed up to"),
 		"{}",

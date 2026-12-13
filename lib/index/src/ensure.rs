@@ -33,8 +33,7 @@ pub fn ensure(
 	recording_listener::derive(&dir, source.keep, err)?;
 
 	dump::artist_link(
-		source.run,
-		source.clock,
+		&dump::Mirror::of(source),
 		err,
 		source.keep,
 		source.cache,

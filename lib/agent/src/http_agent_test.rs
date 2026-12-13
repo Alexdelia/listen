@@ -55,6 +55,18 @@ fn a_download_agent_bounds_connect_reads_and_response_headers() {
 }
 
 #[test]
+fn a_download_agent_hands_back_an_error_status_as_a_response() {
+	let server = Server::answering(404, b"missing").expect("a loopback port");
+
+	let response = download_agent_on(clock())
+		.get(&server.url())
+		.call()
+		.expect("a 404 response");
+
+	assert_eq!(response.status(), 404);
+}
+
+#[test]
 fn a_download_agent_sends_the_user_agent() {
 	let server = Server::answering(200, b"ok").expect("a loopback port");
 

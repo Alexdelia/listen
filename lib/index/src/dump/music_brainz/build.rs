@@ -1,14 +1,12 @@
 use std::{io::Write, path::Path};
 
 use console::style;
-use listen_clock::Clock;
-use listen_process::Run;
 use miette::miette;
 
 use super::{
 	super::{
 		super::{board::Board, decide::Decide, progress},
-		rsync, space, stage,
+		Mirror, rsync, space, stage,
 	},
 	archive::{self, NAME as ARCHIVE},
 	fetch::{Fetch, fetched},
@@ -17,17 +15,17 @@ use super::{
 const MODULE: &str = "data/fullexport";
 
 pub(in crate::dump) fn build(
-	run: &dyn Run,
-	clock: &dyn Clock,
+	mirror: &Mirror<'_>,
 	err: &mut dyn Write,
 	keep: bool,
 	root: &Path,
 	link: &Path,
 	decide: &dyn Decide,
 ) -> miette::Result<()> {
-	let dump = rsync::latest_marker(run, err, keep, MODULE, root)?;
+	let dump = rsync::latest_marker(mirror.run, err, keep, MODULE, root)?;
 	let url = format!("{host}/{MODULE}/{dump}/", host = rsync::HOST);
-	let archive = rsync::list(run, &url)?
+	let http_url = format!("{host}/{MODULE}/{dump}/", host = mirror.base);
+	let archive = rsync::list(mirror.run, &url)?
 		.into_iter()
 		.find(|entry| entry.name == ARCHIVE)
 		.ok_or_else(|| miette!("no {ARCHIVE} inside {dump}"))?;
@@ -39,15 +37,17 @@ pub(in crate::dump) fn build(
 		return Err(refused());
 	}
 
-	Board::of(clock, &stage::MUSIC_BRAINZ, &archive.size).map_or_else(Err, |board| {
+	Board::of(mirror.clock, &stage::MUSIC_BRAINZ, &archive.size).map_or_else(Err, |board| {
 		fetched(
 			&board,
 			err,
 			&Fetch {
+				http_url: &http_url,
 				keep,
 				link,
+				mirror,
 				root,
-				run,
+				size: archive.size,
 				url: &url,
 			},
 		)

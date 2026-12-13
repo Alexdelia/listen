@@ -1,17 +1,18 @@
 use std::{
 	fs,
+	io::Write as _,
 	os::unix::process::ExitStatusExt as _,
 	path::Path,
 	process::{ExitStatus, Output},
 };
 
-use listen_process::test_support::{Reply, Spawned};
+use listen_process::test_support::Reply;
 
 use super::{held::LATEST, unpacked::shard};
 
 const NAME: &str = "listenbrainz-dump-2636-20260822-000002-incremental";
 const STEM: &str = "listenbrainz-spark-dump-2636-20260822-000002-incremental";
-const SIZE: u64 = 1024;
+const SIZE: u64 = 1 << 20;
 
 pub(in crate::outlier::dump) fn published(cache: &Path, start: &str) -> Vec<Reply> {
 	let stage = cache.join("stage");
@@ -26,7 +27,7 @@ pub(in crate::outlier::dump) fn published(cache: &Path, start: &str) -> Vec<Repl
 	shard(&stage);
 	packed(&cache.join("dump"), &stage);
 
-	vec![listed(), pulled(), succeeded()]
+	vec![listed(), succeeded()]
 }
 
 fn packed(root: &Path, stage: &Path) {
@@ -39,6 +40,18 @@ fn packed(root: &Path, stage: &Path) {
 		.expect("the stage is packed");
 	builder.finish().expect("the archive is closed");
 	fs::remove_dir_all(stage).expect("the stage is removed");
+	pad(&root.join(format!("{STEM}.tar")));
+}
+
+fn pad(archive: &Path) {
+	let held = fs::metadata(archive).expect("the archive is there").len();
+	let zeros = vec![0_u8; usize::try_from(SIZE.saturating_sub(held)).expect("a length")];
+	let mut file = fs::OpenOptions::new()
+		.append(true)
+		.open(archive)
+		.expect("the archive is opened");
+
+	file.write_all(&zeros).expect("the archive is padded");
 }
 
 fn listed() -> Reply {
@@ -46,14 +59,6 @@ fn listed() -> Reply {
 		status: ExitStatus::from_raw(0),
 		stderr: Vec::new(),
 		stdout: format!("-rw-r--r-- {SIZE} 2026/08/22 00:00:02 {NAME}/{STEM}.tar\n").into_bytes(),
-	})
-}
-
-fn pulled() -> Reply {
-	Reply::Spawn(Spawned {
-		status: ExitStatus::from_raw(0),
-		stderr: Vec::new(),
-		stdout: Vec::new(),
 	})
 }
 

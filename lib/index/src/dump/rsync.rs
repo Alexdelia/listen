@@ -17,6 +17,6 @@ mod program_test;
 
 pub(super) use check::checked;
 pub(super) use digest::checksum;
-pub(super) use fetch::{latest_marker, pull};
+pub(super) use fetch::latest_marker;
 pub(super) use host::HOST;
 pub(super) use list::{Entry, beneath, biggest, list};

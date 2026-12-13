@@ -13,6 +13,10 @@ pub(super) fn dump_url(name: &str) -> String {
 	format!("{host}/{MODULE}/{name}/", host = rsync::HOST)
 }
 
+pub(super) fn http_dump_url(base: &str, name: &str) -> String {
+	format!("{base}/{MODULE}/{name}/")
+}
+
 pub(super) fn pattern() -> String {
 	format!("{ARCHIVE}*{SUFFIX}{EXT}")
 }

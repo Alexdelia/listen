@@ -1,5 +1,7 @@
 use std::io::Write;
 
+use std::sync::Arc;
+
 use console::Term;
 use listen_clock::Clock;
 use listen_index::{self as index, keep};
@@ -22,9 +24,7 @@ pub(super) struct Local {
 
 pub(super) fn open(
 	place: &Place<'_>,
-	agent: &Agent,
-	clock: &dyn Clock,
-	run: &dyn Run,
+	source: &index::Source<'_>,
 	err: &mut (dyn Write + Send),
 	term: &Term,
 ) -> miette::Result<Local> {
@@ -32,18 +32,29 @@ pub(super) fn open(
 
 	index::ensure(
 		&declared::seed(&entry),
-		&index::Source {
-			agent,
-			cache: place.cache,
-			clock,
-			keep: keep::requested(),
-			over: index::OVER,
-			run,
-		},
+		source,
 		err,
 		&ask::Terminal(term.clone()),
 	)
 	.map(|index| Local { entry, index })
+}
+
+pub(super) fn source<'source>(
+	place: &'source Place<'_>,
+	clock: &'source Arc<dyn Clock>,
+	download: &'source Agent,
+	agent: &'source Agent,
+	run: &'source Arc<dyn Run>,
+) -> index::Source<'source> {
+	index::Source {
+		agent,
+		cache: place.cache,
+		clock: clock.as_ref(),
+		download,
+		keep: keep::requested(),
+		over: index::OVER,
+		run: run.as_ref(),
+	}
 }
 
 pub(super) fn standing(place: &Place<'_>) -> miette::Result<Local> {

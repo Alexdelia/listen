@@ -1,9 +1,7 @@
 use std::{io::Write, path::PathBuf};
 
 use console::Term;
-use listen_clock::Clock;
-use listen_process::Run;
-use ureq::Agent;
+use listen_index as index;
 
 use crate::place::Place;
 
@@ -37,14 +35,12 @@ impl Mode {
 	pub(super) fn open(
 		self,
 		place: &Place<'_>,
-		agent: &Agent,
-		clock: &dyn Clock,
-		run: &dyn Run,
+		source: &index::Source<'_>,
 		err: &mut (dyn Write + Send),
 		term: &Term,
 	) -> miette::Result<Local> {
 		match self {
-			Self::Interactive => local::open(place, agent, clock, run, err, term),
+			Self::Interactive => local::open(place, source, err, term),
 			Self::Trace { limit: _limit } => local::standing(place),
 		}
 	}

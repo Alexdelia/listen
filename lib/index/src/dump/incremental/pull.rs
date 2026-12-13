@@ -1,12 +1,14 @@
 use std::{io::Write, path::Path};
 
+use super::{
+	super::{Mirror, rsync, transfer},
+	pending::Pending,
+	url::{dump_url, http_dump_url},
+};
 use indicatif::ProgressBar;
-use listen_process::Run;
-
-use super::{super::rsync, pending::Pending, url::dump_url};
 
 pub(in crate::dump) fn pull(
-	run: &dyn Run,
+	mirror: &Mirror<'_>,
 	err: &mut dyn Write,
 	keep: bool,
 	root: &Path,
@@ -15,15 +17,18 @@ pub(in crate::dump) fn pull(
 	verifying: &ProgressBar,
 ) -> miette::Result<()> {
 	let url = dump_url(&pending.name);
+	let http_url = http_dump_url(mirror.base, &pending.name);
 
-	rsync::pull(
-		run,
-		&format!("{url}{archive}", archive = pending.archive),
+	transfer::pulled(
+		mirror.agent,
+		mirror.clock,
 		&root.join(&pending.archive),
+		pending.size,
+		&format!("{http_url}{archive}", archive = pending.archive),
 		downloading,
 	)?;
 	rsync::checked(
-		run,
+		mirror.run,
 		err,
 		keep,
 		&url,

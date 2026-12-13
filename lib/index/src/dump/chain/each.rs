@@ -1,10 +1,9 @@
 use std::{io::Write, path::Path, sync::Mutex};
 
-use listen_process::Run;
-
 use super::{
 	super::{
 		super::board::Running,
+		Mirror,
 		incremental::{self, Incremental, Pending},
 	},
 	pipe::piped,
@@ -24,7 +23,7 @@ pub(crate) struct Bar<'bar> {
 }
 
 pub(crate) fn each(
-	run: &dyn Run,
+	mirror: &Mirror<'_>,
 	err: &mut (dyn Write + Send),
 	keep: bool,
 	root: &Path,
@@ -38,7 +37,7 @@ pub(crate) fn each(
 		pending,
 		&move |waiting| {
 			incremental::pull(
-				run,
+				mirror,
 				&mut Shared::new(writer),
 				keep,
 				root,

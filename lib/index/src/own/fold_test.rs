@@ -9,7 +9,7 @@ use crate::{
 		fold::run,
 		test_support::{AAAA, BBBB, OWN, WINDOW, first, listen, planted, pulled, second},
 	},
-	test_support::{refusing::Refusing, reply::spawned, said::said, scripted::Scripted},
+	test_support::{refusing::Refusing, said::said, scripted::Scripted},
 };
 
 const SECOND_END: &str = "2026-08-23 00:00:02.000000+00:00";
@@ -70,7 +70,7 @@ fn every_pending_dump_is_pulled_unpacked_and_folded_onto_the_count_it_reached_in
 			(2637, SECOND_END.to_owned(), 1, 0)
 		]
 	);
-	assert_eq!(scripted.script().calls().len(), 6);
+	assert_eq!(scripted.script().calls().len(), 4);
 	assert!(!scripted.cache().join("dump").join("incremental").exists());
 	assert_eq!(said(&err), "");
 }
@@ -136,7 +136,7 @@ fn a_fold_that_fails_still_releases_its_dump_and_stops_the_count() {
 #[test]
 fn a_dump_that_cannot_be_pulled_stops_the_count_before_it_is_folded() {
 	let first = first();
-	let scripted = Scripted::new("fold_unpulled", vec![spawned(23, "", "no such module")]);
+	let scripted = Scripted::new("fold_unpulled", vec![]);
 	let mut folded = 0_usize;
 
 	let error = run(
@@ -153,7 +153,10 @@ fn a_dump_that_cannot_be_pulled_stops_the_count_before_it_is_folded() {
 	)
 	.unwrap_err();
 
-	assert_eq!(error.to_string(), "rsync failed\nno such module");
+	assert!(
+		error.to_string().ends_with("incremental.tar answered 404"),
+		"{error}"
+	);
 	assert_eq!(folded, 0);
 }
 

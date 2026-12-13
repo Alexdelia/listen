@@ -1,16 +1,18 @@
-use std::{fs, io::Write};
+use std::io::Write;
 
 use listen_process::test_support::Script;
 
 use crate::{
 	decide::{Decide, Refuse},
 	dump::rsync::HOST,
+	dump::test_support::Served,
+	progress,
 	test_support::{
 		accept::Accept,
 		argument,
 		clock::fixed,
 		refusing::Refusing,
-		reply::{failed, printed, spawned},
+		reply::{failed, printed},
 		said::said,
 		unable::Unable,
 	},
@@ -33,10 +35,10 @@ const OFFER: Offer = Offer {
 };
 const BANNER: &str = "no index yet\n";
 
-fn banner() -> String {
-	format!(
-		"\nlisten dump {DUMP}: 2.00 KiB, +2.00 KiB unpacked, deleted once index built\n{BANNER}"
-	)
+fn banner(dump: &Planted) -> String {
+	let bytes = progress::bytes(dump.size());
+
+	format!("\nlisten dump {DUMP}: {bytes}, +{bytes} unpacked, deleted once index built\n{BANNER}")
 }
 
 fn named(
@@ -46,9 +48,10 @@ fn named(
 	keep: bool,
 	decide: &dyn Decide,
 ) -> miette::Result<Option<Listen>> {
+	let served = dump.served();
+
 	fetch_named(
-		script,
-		&fixed(),
+		&served.mirror(script, &fixed()),
 		err,
 		keep,
 		&Download {
@@ -61,7 +64,16 @@ fn named(
 }
 
 fn newest(dump: &Planted, script: &Script, err: &mut dyn Write) -> miette::Result<Option<Listen>> {
-	fetch(script, &fixed(), err, false, &dump.root, &OFFER, &Accept)
+	let served = dump.served();
+
+	fetch(
+		&served.mirror(script, &fixed()),
+		err,
+		false,
+		&dump.root,
+		&OFFER,
+		&Accept,
+	)
 }
 
 fn listed_only(line: &str) -> Script {
@@ -72,7 +84,7 @@ fn listed_only(line: &str) -> Script {
 fn a_published_dump_is_pulled_checked_unpacked_and_named_after_its_timestamp() {
 	let dump = planted("whole");
 	checksummed(&dump);
-	let script = Script::new(fetch_reply_list());
+	let script = Script::new(fetch_reply_list(dump.size()));
 	let mut err = Vec::new();
 
 	let listen = named(&dump, &script, &mut err, false, &Accept)
@@ -84,31 +96,22 @@ fn a_published_dump_is_pulled_checked_unpacked_and_named_after_its_timestamp() {
 	assert!(listen.dir.join("0.parquet").exists());
 	assert!(!dump.root.join(ARCHIVE).exists());
 	assert!(!dump.root.join(CHECKSUM).exists());
-	assert_eq!(said(&err), banner());
-	assert_eq!(
-		program_list(&script),
-		["rsync", "rsync", "rsync", "sha256sum"]
-	);
+	assert_eq!(said(&err), banner(&dump));
+	assert_eq!(program_list(&script), ["rsync", "rsync", "sha256sum"]);
 }
 
 #[test]
 fn the_archive_and_its_checksum_come_from_the_directory_the_dump_is_published_in() {
 	let dump = planted("calls");
 	checksummed(&dump);
-	let script = Script::new(fetch_reply_list());
+	let script = Script::new(fetch_reply_list(dump.size()));
 
 	drop(named(&dump, &script, &mut Vec::new(), false, &Accept).unwrap());
 
 	let call_list = script.calls();
 	assert_eq!(argument::of(&call_list[0]), ["--list-only", &url()]);
-	let pulled = argument::of(&call_list[1]);
-	assert_eq!(pulled[4], format!("{}{ARCHIVE}", url()));
 	assert_eq!(
-		pulled[5],
-		dump.root.join(ARCHIVE).to_string_lossy().into_owned()
-	);
-	assert_eq!(
-		argument::of(&call_list[2]),
+		argument::of(&call_list[1]),
 		[
 			"--quiet".to_owned(),
 			format!("{}{CHECKSUM}", url()),
@@ -116,7 +119,7 @@ fn the_archive_and_its_checksum_come_from_the_directory_the_dump_is_published_in
 		]
 	);
 	assert_eq!(
-		argument::of(&call_list[3]),
+		argument::of(&call_list[2]),
 		["--check", "--ignore-missing", CHECKSUM]
 	);
 }
@@ -129,7 +132,7 @@ fn the_download_is_asked_with_the_default_the_offer_carries() {
 	drop(
 		named(
 			&dump,
-			&Script::new(fetch_reply_list()),
+			&Script::new(fetch_reply_list(dump.size())),
 			&mut Vec::new(),
 			false,
 			&asking,
@@ -143,21 +146,21 @@ fn the_download_is_asked_with_the_default_the_offer_carries() {
 #[test]
 fn a_refused_download_pulls_nothing() {
 	let dump = planted("refused");
-	let script = Script::new(fetch_reply_list());
+	let script = Script::new(fetch_reply_list(dump.size()));
 	let mut err = Vec::new();
 
 	let taken = named(&dump, &script, &mut err, false, &Refuse).unwrap();
 
 	assert!(taken.is_none());
 	assert_eq!(program_list(&script), ["rsync"]);
-	assert!(dump.root.join(ARCHIVE).exists());
-	assert_eq!(said(&err), banner());
+	assert!(!dump.root.join(ARCHIVE).exists());
+	assert_eq!(said(&err), banner(&dump));
 }
 
 #[test]
 fn a_question_nobody_can_answer_stops_the_download() {
 	let dump = planted("unable");
-	let script = Script::new(fetch_reply_list());
+	let script = Script::new(fetch_reply_list(dump.size()));
 
 	let error = named(&dump, &script, &mut Vec::new(), false, &Unable).unwrap_err();
 
@@ -173,7 +176,7 @@ fn a_dump_line_that_cannot_be_said_stops_the_download_before_the_question() {
 
 	let error = named(
 		&dump,
-		&Script::new(fetch_reply_list()),
+		&Script::new(fetch_reply_list(dump.size())),
 		&mut err,
 		false,
 		&asking,
@@ -218,34 +221,65 @@ fn a_dump_larger_than_the_free_space_is_refused_once_the_question_is_answered() 
 }
 
 #[test]
-fn an_archive_rsync_cannot_pull_is_never_checked() {
+fn an_archive_that_cannot_be_transferred_is_never_checked() {
 	let dump = planted("unpulled");
-	let script = Script::new(vec![
-		fetch_reply_list().remove(0),
-		spawned(23, "", "connection reset"),
-	]);
+	let served = Served::refusing();
+	let script = Script::new(vec![printed(&listing(&dump))]);
 
-	let error = named(&dump, &script, &mut Vec::new(), false, &Accept).unwrap_err();
+	let error = fetch_named(
+		&served.mirror(&script, &fixed()),
+		&mut Vec::new(),
+		false,
+		&Download {
+			dump: DUMP,
+			offer: &OFFER,
+			root: &dump.root,
+		},
+		&Accept,
+	)
+	.unwrap_err();
 
-	assert_eq!(error.to_string(), "rsync failed\nconnection reset");
-	assert_eq!(script.calls().len(), 2);
+	assert!(
+		error
+			.to_string()
+			.ends_with(&format!("{ARCHIVE} answered 404")),
+		"{error}"
+	);
+	assert_eq!(script.calls().len(), 1);
+}
+
+#[test]
+fn an_archive_that_arrives_shorter_than_published_is_not_unpacked() {
+	let dump = planted("short_arrival");
+	let served = dump.served();
+	let script = Script::new(vec![printed(&format!(
+		"-rw-r--r-- {size} 2026/07/12 00:00:04 {ARCHIVE}\n",
+		size = dump.size() + 1
+	))]);
+
+	let error = fetch_named(
+		&served.mirror(&script, &fixed()),
+		&mut Vec::new(),
+		false,
+		&Download {
+			dump: DUMP,
+			offer: &OFFER,
+			root: &dump.root,
+		},
+		&Accept,
+	)
+	.unwrap_err();
+
+	assert!(error.to_string().contains("no longer holds"), "{error}");
+	assert!(!dump.root.join("listen").exists());
 }
 
 #[test]
 fn a_checksum_rsync_cannot_fetch_stops_the_dump() {
 	let dump = planted("unfetched");
-	let mut reply_list = fetch_reply_list();
-	reply_list.truncate(2);
-	reply_list.push(failed(23, "gone"));
+	let script = Script::new(vec![printed(&listing(&dump)), failed(23, "gone")]);
 
-	let error = named(
-		&dump,
-		&Script::new(reply_list),
-		&mut Vec::new(),
-		false,
-		&Accept,
-	)
-	.unwrap_err();
+	let error = named(&dump, &script, &mut Vec::new(), false, &Accept).unwrap_err();
 
 	assert_eq!(
 		error.to_string(),
@@ -257,44 +291,19 @@ fn a_checksum_rsync_cannot_fetch_stops_the_dump() {
 fn an_archive_whose_checksum_does_not_match_is_never_unpacked() {
 	let dump = planted("mismatch");
 	checksummed(&dump);
-	let mut reply_list = fetch_reply_list();
-	reply_list.truncate(3);
-	reply_list.push(failed(1, "listens.tar: FAILED\n"));
+	let script = Script::new(vec![
+		printed(&listing(&dump)),
+		printed(""),
+		failed(1, "listens.tar: FAILED\n"),
+	]);
 
-	let error = named(
-		&dump,
-		&Script::new(reply_list),
-		&mut Vec::new(),
-		false,
-		&Accept,
-	)
-	.unwrap_err();
+	let error = named(&dump, &script, &mut Vec::new(), false, &Accept).unwrap_err();
 
 	assert_eq!(
 		error.to_string(),
 		"a downloaded archive does not match its published checksum"
 	);
 	assert!(!dump.root.join("listen").exists());
-}
-
-#[test]
-fn an_archive_that_never_arrived_cannot_be_unpacked() {
-	let dump = planted("absent");
-	fs::remove_file(dump.root.join(ARCHIVE)).unwrap();
-
-	let error = named(
-		&dump,
-		&Script::new(fetch_reply_list()),
-		&mut Vec::new(),
-		false,
-		&Accept,
-	)
-	.unwrap_err();
-
-	assert_eq!(
-		error.to_string(),
-		format!("cannot open {}", dump.root.join(ARCHIVE).display())
-	);
 }
 
 #[test]
@@ -306,7 +315,7 @@ fn a_kept_archive_and_checksum_stay_and_are_said_to_be_kept() {
 	drop(
 		named(
 			&dump,
-			&Script::new(fetch_reply_list()),
+			&Script::new(fetch_reply_list(dump.size())),
 			&mut err,
 			true,
 			&Accept,
@@ -320,7 +329,7 @@ fn a_kept_archive_and_checksum_stay_and_are_said_to_be_kept() {
 		said(&err),
 		format!(
 			"{}DECLARATIVE_LISTEN_KEEP is set, keeping {checksum}\nDECLARATIVE_LISTEN_KEEP is set, keeping {archive}\n",
-			banner(),
+			banner(&dump),
 			checksum = dump.root.join(CHECKSUM).display(),
 			archive = dump.root.join(ARCHIVE).display()
 		)
@@ -334,7 +343,7 @@ fn an_archive_that_cannot_be_said_to_be_kept_is_reported() {
 
 	let error = named(
 		&dump,
-		&Script::new(fetch_reply_list()),
+		&Script::new(fetch_reply_list(dump.size())),
 		&mut err,
 		true,
 		&Accept,
@@ -353,7 +362,7 @@ fn the_newest_published_dump_is_the_one_fetched() {
 		DUMP,
 		"LATEST",
 	])];
-	reply_list.extend(fetch_reply_list());
+	reply_list.extend(fetch_reply_list(dump.size()));
 	let script = Script::new(reply_list);
 
 	let listen = newest(&dump, &script, &mut Vec::new()).unwrap().unwrap();
@@ -391,4 +400,11 @@ fn a_module_that_cannot_be_listed_fetches_nothing() {
 	let error = newest(&dump, &script, &mut Vec::new()).unwrap_err();
 
 	assert!(error.to_string().starts_with("rsync could not list"));
+}
+
+fn listing(dump: &Planted) -> String {
+	format!(
+		"-rw-r--r-- {size} 2026/07/12 00:00:04 {ARCHIVE}\n",
+		size = dump.size()
+	)
 }

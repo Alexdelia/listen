@@ -9,6 +9,7 @@ pub struct Source<'source> {
 	pub agent: &'source Agent,
 	pub cache: &'source Path,
 	pub clock: &'source dyn Clock,
+	pub download: &'source Agent,
 	pub keep: bool,
 	pub over: &'source str,
 	pub run: &'source dyn Run,

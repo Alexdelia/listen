@@ -1,4 +1,4 @@
-use std::{fmt::Write as _, fs, path::Path};
+use std::{fmt::Write as _, fs, io::Write as _, path::Path};
 
 use listen_process::test_support::Reply;
 
@@ -69,5 +69,17 @@ pub(crate) fn staged(root: &Path, pending: &Pending, window: [&str; 2], plant: &
 	);
 	fs::remove_dir_all(&stage).unwrap();
 
+	pad(&root.join(&pending.archive), pending.size);
 	checksummed(root, &pending.archive);
+}
+
+fn pad(archive: &Path, size: u64) {
+	let held = fs::metadata(archive).unwrap().len();
+	let room = size
+		.checked_sub(held)
+		.expect("a staged dump is smaller than its listing");
+	let zeros = vec![0_u8; usize::try_from(room).unwrap()];
+	let mut file = fs::OpenOptions::new().append(true).open(archive).unwrap();
+
+	file.write_all(&zeros).unwrap();
 }

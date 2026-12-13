@@ -1,35 +1,11 @@
 use std::{fs, io::Write, path::Path};
 
-use indicatif::ProgressBar;
 use listen_process::Run;
 use miette::{IntoDiagnostic as _, WrapErr as _};
 
-use super::{
-	super::super::{keep, progress},
-	host::HOST,
-	program::{PROGRAM, ran},
-};
+use super::{super::super::keep, host::HOST, program::ran};
 
 const MARKER: &str = "LATEST";
-
-pub(crate) fn pull(run: &dyn Run, url: &str, into: &Path, bar: &ProgressBar) -> miette::Result<()> {
-	prepare(into)?;
-	bar.inc(held(into, bar.length()));
-
-	progress::rsync(
-		run,
-		PROGRAM,
-		&[
-			"--archive",
-			"--partial",
-			"--info=progress2",
-			"--no-inc-recursive",
-			url,
-			&into.to_string_lossy(),
-		],
-		bar,
-	)
-}
 
 pub(crate) fn latest_marker(
 	run: &dyn Run,
@@ -72,15 +48,6 @@ pub(super) fn forget(
 	}
 
 	Ok(())
-}
-
-fn held(into: &Path, whole: Option<u64>) -> u64 {
-	let size = fs::metadata(into).map_or(0, |meta| meta.len());
-	let Some(bound) = whole else {
-		return size;
-	};
-
-	size.min(bound)
 }
 
 fn prepare(into: &Path) -> miette::Result<()> {

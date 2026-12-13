@@ -16,10 +16,10 @@ fn an_artist_link_that_stands_is_left_alone() {
 	fs::write(&dump.link, "built").unwrap();
 	let script = Script::new(Vec::new());
 	let mut err = Vec::new();
+	let served = dump.served();
 
 	artist_link(
-		&script,
-		&fixed(),
+		&served.mirror(&script, &fixed()),
 		&mut err,
 		false,
 		&dump.cache,
@@ -37,10 +37,10 @@ fn an_artist_link_that_stands_is_left_alone() {
 fn an_artist_link_that_is_missing_is_built_from_the_dump() {
 	let dump = staged("link_missing");
 	let script = Script::new(reply_list());
+	let served = dump.served();
 
 	artist_link(
-		&script,
-		&fixed(),
+		&served.mirror(&script, &fixed()),
 		&mut Vec::new(),
 		false,
 		&dump.cache,
@@ -50,16 +50,16 @@ fn an_artist_link_that_is_missing_is_built_from_the_dump() {
 	.unwrap();
 
 	assert!(dump.link.exists());
-	assert_eq!(script.calls().len(), 6);
+	assert_eq!(script.calls().len(), 5);
 }
 
 #[test]
 fn an_artist_link_that_cannot_be_built_is_an_error() {
 	let dump = staged("link_unbuilt");
+	let served = dump.served();
 
 	let error = artist_link(
-		&Script::new(Vec::new()),
-		&fixed(),
+		&served.mirror(&Script::new(Vec::new()), &fixed()),
 		&mut Vec::new(),
 		false,
 		&dump.cache,
@@ -77,10 +77,10 @@ fn a_cache_that_cannot_hold_the_dump_root_is_an_error() {
 	let dump = staged("link_unrooted");
 	fs::write(dump.cache.join("occupied"), "").unwrap();
 	let script = Script::new(reply_list());
+	let served = dump.served();
 
 	let error = artist_link(
-		&script,
-		&fixed(),
+		&served.mirror(&script, &fixed()),
 		&mut Vec::new(),
 		false,
 		&dump.cache.join("occupied"),

@@ -68,6 +68,7 @@ fn held(
 		cache: place.cache,
 		clock: world.clock.as_ref(),
 		decide: &decide,
+		download: &world.download,
 		run: world.run.as_ref(),
 	};
 

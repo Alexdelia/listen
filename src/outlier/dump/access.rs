@@ -11,6 +11,7 @@ pub(in crate::outlier) struct Access<'access> {
 	pub cache: &'access Path,
 	pub clock: &'access dyn Clock,
 	pub decide: &'access dyn Decide,
+	pub download: &'access Agent,
 	pub run: &'access dyn Run,
 }
 
@@ -20,6 +21,7 @@ impl Access<'_> {
 			agent: self.agent,
 			cache: self.cache,
 			clock: self.clock,
+			download: self.download,
 			keep: keep::requested(),
 			over: listen_index::OVER,
 			run: self.run,

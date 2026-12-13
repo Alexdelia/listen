@@ -17,6 +17,6 @@ mod screen_test;
 pub(super) use bar::WIDTH;
 pub(super) use bar::{Measure, started, waiting_bar};
 pub(super) use byte::bytes;
-pub(super) use child::{complaint, rsync};
+pub(super) use child::complaint;
 pub(super) use confirm::confirm;
 pub(super) use screen::{ended, say};

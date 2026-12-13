@@ -17,6 +17,7 @@ pub fn agent_on(clock: Arc<dyn Clock>) -> Agent {
 #[must_use]
 pub fn download_agent_on(clock: Arc<dyn Clock>) -> Agent {
 	identified(clock)
+		.http_status_as_error(false)
 		.timeout_connect(Some(CONNECT))
 		.timeout_per_read(Some(READ))
 		.timeout_recv_response(Some(RESPONSE))

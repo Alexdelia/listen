@@ -7,6 +7,7 @@ use listen_process::test_support::Script;
 
 use crate::{
 	decide::Refuse,
+	progress,
 	test_support::{
 		accept::Accept, clock::fixed, locked::Locked, reply::failed, said::said, scratch,
 	},
@@ -18,15 +19,18 @@ use super::{
 		Asking, DUMP, Planted, STAMP_VALUE, checksummed, fetch_reply_list, planted, program_list,
 		published_reply,
 	},
+	test_support::Served,
 };
 
 const BASELINE: &str = "2026-07-05 00:00:03.000000+00:00";
 const NO_INDEX: &str = "no index yet, the whole dump is read once to build one";
 const HOLED: &str = "the index has a hole no incremental can fill, only a full dump repairs it";
 
-fn banner(reason: &str) -> String {
+fn banner(dump: &Planted, reason: &str) -> String {
+	let bytes = progress::bytes(dump.size());
+
 	format!(
-		"\nlisten dump {DUMP}: 2.00 KiB, +2.00 KiB unpacked, deleted once index built\n{reason}\n"
+		"\nlisten dump {DUMP}: {bytes}, +{bytes} unpacked, deleted once index built\n{reason}\n"
 	)
 }
 
@@ -49,9 +53,9 @@ fn cannot_create(cache: &Path) -> String {
 	format!("cannot create {}", cache.join("dump").display())
 }
 
-fn fetch_script() -> Script {
+fn fetch_script(dump: &Planted) -> Script {
 	let mut reply_list = vec![published_reply(&[DUMP])];
-	reply_list.extend(fetch_reply_list());
+	reply_list.extend(fetch_reply_list(dump.size()));
 
 	Script::new(reply_list)
 }
@@ -62,10 +66,10 @@ fn a_dump_already_unpacked_is_taken_without_asking_anyone() {
 	let dir = unpacked_dump(&dump);
 	let script = Script::new(vec![]);
 	let asking = Asking::answering(true);
+	let served = dump.served();
 
 	let taken = listen(
-		&script,
-		&fixed(),
+		&served.mirror(&script, &fixed()),
 		&mut Vec::new(),
 		false,
 		&dump.cache,
@@ -82,28 +86,36 @@ fn a_dump_already_unpacked_is_taken_without_asking_anyone() {
 fn no_dump_unpacked_means_the_newest_published_one_is_fetched_for_want_of_an_index() {
 	let dump = planted("fetched");
 	checksummed(&dump);
-	let script = fetch_script();
+	let script = fetch_script(&dump);
 	let asking = Asking::answering(true);
 	let mut err = Vec::new();
+	let served = dump.served();
 
-	let taken = listen(&script, &fixed(), &mut err, false, &dump.cache, &asking).unwrap();
+	let taken = listen(
+		&served.mirror(&script, &fixed()),
+		&mut err,
+		false,
+		&dump.cache,
+		&asking,
+	)
+	.unwrap();
 
 	assert_eq!(taken.name, STAMP_VALUE);
-	assert_eq!(said(&err), banner(NO_INDEX));
+	assert_eq!(said(&err), banner(&dump, NO_INDEX));
 	assert_eq!(asking.asked(), [("download".to_owned(), true)]);
 	assert_eq!(
 		program_list(&script),
-		["rsync", "rsync", "rsync", "rsync", "sha256sum"]
+		["rsync", "rsync", "rsync", "sha256sum"]
 	);
 }
 
 #[test]
 fn a_fetch_nobody_agrees_to_is_a_cancellation() {
 	let dump = planted("cancelled");
+	let served = dump.served();
 
 	let error = listen(
-		&fetch_script(),
-		&fixed(),
+		&served.mirror(&fetch_script(&dump), &fixed()),
 		&mut Vec::new(),
 		false,
 		&dump.cache,
@@ -117,10 +129,10 @@ fn a_fetch_nobody_agrees_to_is_a_cancellation() {
 #[test]
 fn a_fetch_that_fails_is_reported() {
 	let dump = planted("failed");
+	let served = dump.served();
 
 	let error = listen(
-		&Script::new(vec![failed(5, "refused")]),
-		&fixed(),
+		&served.mirror(&Script::new(vec![failed(5, "refused")]), &fixed()),
 		&mut Vec::new(),
 		false,
 		&dump.cache,
@@ -136,10 +148,10 @@ fn an_unpacked_dump_that_cannot_be_listed_is_reported() {
 	let dump = planted("unreadable");
 	let dir = unpacked_dump(&dump);
 	let unreadable = Locked::unreadable(&dir);
+	let served = dump.served();
 
 	let error = listen(
-		&Script::new(vec![]),
-		&fixed(),
+		&served.mirror(&Script::new(vec![]), &fixed()),
 		&mut Vec::new(),
 		false,
 		&dump.cache,
@@ -154,10 +166,10 @@ fn an_unpacked_dump_that_cannot_be_listed_is_reported() {
 #[test]
 fn a_cache_that_is_a_file_cannot_hold_the_dump_to_fetch() {
 	let cache = cache_that_is_a_file("listen");
+	let served = Served::refusing();
 
 	let error = listen(
-		&Script::new(vec![]),
-		&fixed(),
+		&served.mirror(&Script::new(vec![]), &fixed()),
 		&mut Vec::new(),
 		false,
 		&cache,
@@ -298,13 +310,13 @@ fn a_listing_that_fails_repairs_nothing() {
 fn a_hole_is_repaired_from_the_dump_it_was_offered_for_want_of_a_better_one() {
 	let dump = planted("repaired");
 	checksummed(&dump);
-	let script = Script::new(fetch_reply_list());
+	let script = Script::new(fetch_reply_list(dump.size()));
 	let asking = Asking::answering(true);
 	let mut err = Vec::new();
+	let served = dump.served();
 
 	let taken = repair(
-		&script,
-		&fixed(),
+		&served.mirror(&script, &fixed()),
 		&mut err,
 		false,
 		&dump.cache,
@@ -315,7 +327,7 @@ fn a_hole_is_repaired_from_the_dump_it_was_offered_for_want_of_a_better_one() {
 	.unwrap();
 
 	assert_eq!(taken.name, STAMP_VALUE);
-	assert_eq!(said(&err), banner(HOLED));
+	assert_eq!(said(&err), banner(&dump, HOLED));
 	assert_eq!(asking.asked(), [("download".to_owned(), false)]);
 	assert!(!dump.root.join("declined-full").exists());
 }
@@ -323,10 +335,10 @@ fn a_hole_is_repaired_from_the_dump_it_was_offered_for_want_of_a_better_one() {
 #[test]
 fn a_repair_nobody_agrees_to_is_declined_for_good() {
 	let dump = planted("repair_declined");
+	let served = dump.served();
 
 	let taken = repair(
-		&Script::new(fetch_reply_list()),
-		&fixed(),
+		&served.mirror(&Script::new(fetch_reply_list(dump.size())), &fixed()),
 		&mut Vec::new(),
 		false,
 		&dump.cache,
@@ -349,10 +361,10 @@ fn a_repair_nobody_agrees_to_is_declined_for_good() {
 fn a_decline_that_cannot_be_remembered_is_reported() {
 	let dump = planted("repair_unwritable");
 	fs::create_dir_all(dump.root.join("declined-full")).unwrap();
+	let served = dump.served();
 
 	let error = repair(
-		&Script::new(fetch_reply_list()),
-		&fixed(),
+		&served.mirror(&Script::new(fetch_reply_list(dump.size())), &fixed()),
 		&mut Vec::new(),
 		false,
 		&dump.cache,
@@ -370,10 +382,10 @@ fn a_decline_that_cannot_be_remembered_is_reported() {
 #[test]
 fn a_repair_whose_fetch_fails_is_reported_and_not_declined() {
 	let dump = planted("repair_failed");
+	let served = dump.served();
 
 	let error = repair(
-		&Script::new(vec![]),
-		&fixed(),
+		&served.mirror(&Script::new(vec![]), &fixed()),
 		&mut Vec::new(),
 		false,
 		&dump.cache,
@@ -389,10 +401,10 @@ fn a_repair_whose_fetch_fails_is_reported_and_not_declined() {
 #[test]
 fn a_cache_that_is_a_file_holds_no_dump_to_repair_into() {
 	let cache = cache_that_is_a_file("repair");
+	let served = Served::refusing();
 
 	let error = repair(
-		&Script::new(vec![]),
-		&fixed(),
+		&served.mirror(&Script::new(vec![]), &fixed()),
 		&mut Vec::new(),
 		false,
 		&cache,

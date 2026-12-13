@@ -2,7 +2,7 @@ use std::fs;
 
 use crate::{
 	recommend::{
-		local::{open, standing},
+		local::{self, open, standing},
 		test_support::{Ground, on_index_day, publishing_nothing},
 	},
 	world::test_support::in_memory,
@@ -21,9 +21,13 @@ fn a_standing_index_is_opened_with_the_declaration_it_serves() {
 
 	let local = open(
 		&ground.place(),
-		&world.agent,
-		world.clock.as_ref(),
-		world.run.as_ref(),
+		&local::source(
+			&ground.place(),
+			&world.clock,
+			&world.download,
+			&world.agent,
+			&world.run,
+		),
 		&mut *world.err,
 		&world.term,
 	)
@@ -43,9 +47,13 @@ fn a_declaration_that_cannot_be_read_stops_the_open_before_the_index() {
 
 	let error = open(
 		&ground.place(),
-		&world.agent,
-		world.clock.as_ref(),
-		world.run.as_ref(),
+		&local::source(
+			&ground.place(),
+			&world.clock,
+			&world.download,
+			&world.agent,
+			&world.run,
+		),
 		&mut Vec::new(),
 		&world.term,
 	)
@@ -66,9 +74,13 @@ fn a_cache_without_an_index_and_without_a_dump_cannot_build_one() {
 
 	let result = open(
 		&ground.place(),
-		&world.agent,
-		world.clock.as_ref(),
-		world.run.as_ref(),
+		&local::source(
+			&ground.place(),
+			&world.clock,
+			&world.download,
+			&world.agent,
+			&world.run,
+		),
 		&mut Vec::new(),
 		&world.term,
 	);
@@ -80,7 +92,7 @@ fn a_cache_without_an_index_and_without_a_dump_cannot_build_one() {
 	);
 	assert_eq!(
 		error.help().unwrap().to_string(),
-		"rsync downloads the dump, it comes with the nix dev shell"
+		"rsync reaches the dump, it comes with the nix dev shell"
 	);
 }
 

@@ -1,13 +1,11 @@
 use std::{io::Write, path::Path};
 
-use listen_clock::Clock;
-use listen_process::Run;
 use miette::miette;
 
 use super::{
 	super::{
 		super::{board::Board, decide::Decide, progress},
-		rsync, space, stage,
+		Mirror, rsync, space, stage,
 	},
 	Listen, Offer,
 	announce::announce,
@@ -19,19 +17,17 @@ use super::{
 const EXT: &str = ".tar";
 
 pub(crate) fn fetch(
-	run: &dyn Run,
-	clock: &dyn Clock,
+	mirror: &Mirror<'_>,
 	err: &mut dyn Write,
 	keep: bool,
 	root: &Path,
 	offer: &Offer,
 	decide: &dyn Decide,
 ) -> miette::Result<Option<Listen>> {
-	let dump = newest(run)?.ok_or_else(|| miette!("nothing published under {MODULE}"))?;
+	let dump = newest(mirror.run)?.ok_or_else(|| miette!("nothing published under {MODULE}"))?;
 
 	fetch_named(
-		run,
-		clock,
+		mirror,
 		err,
 		keep,
 		&Download {
@@ -44,8 +40,7 @@ pub(crate) fn fetch(
 }
 
 pub(crate) fn fetch_named(
-	run: &dyn Run,
-	clock: &dyn Clock,
+	mirror: &Mirror<'_>,
 	err: &mut dyn Write,
 	keep: bool,
 	download: &Download<'_>,
@@ -56,7 +51,12 @@ pub(crate) fn fetch_named(
 		host = rsync::HOST,
 		dump = download.dump
 	);
-	let archive = rsync::biggest(run, &url, EXT)?;
+	let http_url = format!(
+		"{host}/{MODULE}/{dump}/",
+		host = mirror.base,
+		dump = download.dump
+	);
+	let archive = rsync::biggest(mirror.run, &url, EXT)?;
 
 	announce(err, download.dump, download.offer.reason, archive.size)?;
 
@@ -69,15 +69,16 @@ pub(crate) fn fetch_named(
 		space::unpacking(&download.root.join(&archive.name), archive.size),
 	)?;
 
-	Board::of(clock, &stage::LISTEN, &archive.size).map_or_else(Err, |board| {
+	Board::of(mirror.clock, &stage::LISTEN, &archive.size).map_or_else(Err, |board| {
 		pulled(
 			&board,
 			err,
 			&Pull {
 				archive: &archive,
+				http_url: &http_url,
 				keep,
+				mirror,
 				root: download.root,
-				run,
 				url: &url,
 			},
 		)

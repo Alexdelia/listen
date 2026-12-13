@@ -28,6 +28,7 @@ impl Bench {
 			cache: self.cache(),
 			clock: &self.clock,
 			decide: &Accept,
+			download: &self.agent,
 			run: &self.run,
 		}
 	}

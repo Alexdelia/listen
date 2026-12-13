@@ -211,7 +211,7 @@ fn a_stale_index_derives_its_stat_before_absorbing_and_leaves_the_listener_count
 		"{said}"
 	);
 	assert!(dir.join(RECORDING_LISTENER).exists());
-	assert_eq!(scripted.script().calls().len(), 5);
+	assert_eq!(scripted.script().calls().len(), 4);
 }
 
 #[test]
@@ -234,7 +234,7 @@ fn a_hole_a_newer_dump_fills_is_repaired_by_rebuilding_from_it_when_the_person_a
 	assert_eq!(index.meta.dump, full_dump::NEWER_STAMP);
 	assert!(index.meta.gap.is_empty());
 	assert!(!scripted.cache().join("dump").join("listen").exists());
-	assert_eq!(scripted.script().calls().len(), 6);
+	assert_eq!(scripted.script().calls().len(), 5);
 }
 
 #[test]

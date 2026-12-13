@@ -1,4 +1,5 @@
 use std::{
+	fs,
 	io::Write,
 	path::{Path, PathBuf},
 };
@@ -12,13 +13,13 @@ use crate::{
 		Incremental,
 		incremental::{
 			Pending,
-			test_support::{archive_of, archived, pending},
+			test_support::{MEBI, archive_of, archived, pending},
 		},
 		stage::{MUSIC_BRAINZ, Stage},
+		test_support::Served,
 	},
 	test_support::{
-		archive::checksummed, clock::fixed, pulled::pulled, refusing::Refusing, reply::spawned,
-		said::said, scratch,
+		archive::checksummed, clock::fixed, pulled::pulled, refusing::Refusing, said::said, scratch,
 	},
 };
 
@@ -33,26 +34,34 @@ const FILE_LIST: [(&str, &str); 3] = [
 ];
 
 fn staged(tag: &str) -> (PathBuf, [Pending; 2]) {
-	let (root, chain) = unarchived(tag);
+	placed(tag, &|archive| archive.trim_end_matches(".tar").to_owned())
+}
 
-	for waiting in &chain {
-		archived(
-			&root,
-			&waiting.archive,
-			waiting.archive.trim_end_matches(".tar"),
-			&FILE_LIST,
-		);
-		checksummed(&root, &waiting.archive);
-	}
+fn shapeless(tag: &str) -> (PathBuf, [Pending; 2]) {
+	placed(tag, &|_| "elsewhere".to_owned())
+}
+
+fn placed(tag: &str, inside: &dyn Fn(&str) -> String) -> (PathBuf, [Pending; 2]) {
+	let root = scratch::of("chain", tag);
+	fs::create_dir_all(&root).unwrap();
+
+	let chain = [FIRST, SECOND].map(|stem| {
+		let archive = archive_of(stem);
+		archived(&root, &archive, &inside(&archive), &FILE_LIST);
+		pad(&root.join(&archive));
+		checksummed(&root, &archive);
+		pending(stem, MEBI)
+	});
 
 	(root, chain)
 }
 
-fn unarchived(tag: &str) -> (PathBuf, [Pending; 2]) {
-	(
-		scratch::of("chain", tag),
-		[pending(FIRST, 1), pending(SECOND, 1)],
-	)
+fn pad(archive: &Path) {
+	let held = fs::metadata(archive).unwrap().len();
+	let zeros = vec![0_u8; usize::try_from(MEBI.saturating_sub(held)).unwrap()];
+	let mut file = fs::OpenOptions::new().append(true).open(archive).unwrap();
+
+	file.write_all(&zeros).unwrap();
 }
 
 fn walked(
@@ -64,6 +73,7 @@ fn walked(
 	fold: &mut dyn FnMut(&Incremental) -> miette::Result<()>,
 ) -> miette::Result<()> {
 	let clock = fixed();
+	let unasked = Served::refusing();
 	let board = Board::of(&clock, &MUSIC_BRAINZ, &1)?;
 	let downloading = board.start(Stage::Download)?;
 	let verifying = board.start(Stage::Verify)?;
@@ -71,7 +81,7 @@ fn walked(
 	let folding = board.start(Stage::Relation)?;
 
 	each(
-		script,
+		&unasked.mirror(script, &clock),
 		err,
 		keep,
 		root,
@@ -108,7 +118,7 @@ fn every_dump_of_the_chain_is_pulled_opened_folded_and_released_in_order() {
 	.unwrap();
 
 	assert_eq!(number_list, [2636, 2637]);
-	assert_eq!(script.calls().len(), 6);
+	assert_eq!(script.calls().len(), 4);
 	assert!(!root.join("incremental").exists());
 	assert!(!root.join(archive_of(FIRST)).exists());
 	assert_eq!(said(&err), "");
@@ -161,7 +171,7 @@ fn a_fold_that_fails_still_releases_its_dump_and_stops_the_chain() {
 #[test]
 fn a_dump_that_cannot_be_pulled_stops_the_chain_before_it_is_folded() {
 	let (root, chain) = staged("unpulled");
-	let script = Script::new(vec![spawned(23, "", "no such module")]);
+	let script = Script::new(vec![]);
 	let mut folded = 0_usize;
 
 	let error = walked(&root, &chain, &script, &mut Vec::new(), false, &mut |_| {
@@ -171,13 +181,16 @@ fn a_dump_that_cannot_be_pulled_stops_the_chain_before_it_is_folded() {
 	})
 	.unwrap_err();
 
-	assert_eq!(error.to_string(), "rsync failed\nno such module");
+	assert!(
+		error.to_string().starts_with("failed to execute rsync"),
+		"{error}"
+	);
 	assert_eq!(folded, 0);
 }
 
 #[test]
-fn a_dump_that_cannot_be_opened_stops_the_chain_before_it_is_folded() {
-	let (root, chain) = unarchived("unopened");
+fn a_dump_that_holds_no_dump_directory_stops_the_chain_before_it_is_folded() {
+	let (root, chain) = shapeless("unopened");
 	let script = Script::new([pulled(), pulled()].concat());
 	let mut folded = 0_usize;
 
@@ -188,7 +201,10 @@ fn a_dump_that_cannot_be_opened_stops_the_chain_before_it_is_folded() {
 	})
 	.unwrap_err();
 
-	assert!(error.to_string().starts_with("cannot open "), "{error}");
+	assert_eq!(
+		error.to_string(),
+		format!("{} held no dump directory", archive_of(FIRST))
+	);
 	assert_eq!(folded, 0);
 }
 

@@ -2,6 +2,7 @@ use std::fs;
 
 use crate::{
 	recommend::{
+		local,
 		mode::Mode,
 		target::Target,
 		test_support::{Ground, on_index_day, publishing_nothing},
@@ -52,9 +53,13 @@ fn a_walk_opens_an_index_that_is_already_up_to_date() {
 	let local = Mode::Interactive
 		.open(
 			&ground.place(),
-			&world.agent,
-			world.clock.as_ref(),
-			world.run.as_ref(),
+			&local::source(
+				&ground.place(),
+				&world.clock,
+				&world.download,
+				&world.agent,
+				&world.run,
+			),
 			&mut *world.err,
 			&world.term,
 		)
@@ -74,9 +79,13 @@ fn a_trace_opens_the_index_as_it_stands() {
 	let local = Mode::Trace { limit: 3 }
 		.open(
 			&ground.place(),
-			&world.agent,
-			world.clock.as_ref(),
-			world.run.as_ref(),
+			&local::source(
+				&ground.place(),
+				&world.clock,
+				&world.download,
+				&world.agent,
+				&world.run,
+			),
 			&mut Vec::new(),
 			&world.term,
 		)
@@ -93,9 +102,13 @@ fn a_trace_without_an_index_says_how_to_build_one() {
 	let error = Mode::Trace { limit: 3 }
 		.open(
 			&ground.place(),
-			&world.agent,
-			world.clock.as_ref(),
-			world.run.as_ref(),
+			&local::source(
+				&ground.place(),
+				&world.clock,
+				&world.download,
+				&world.agent,
+				&world.run,
+			),
 			&mut Vec::new(),
 			&world.term,
 		)

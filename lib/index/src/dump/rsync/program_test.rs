@@ -56,6 +56,6 @@ fn an_rsync_that_cannot_start_points_to_the_dev_shell() {
 	);
 	assert_eq!(
 		error.help().map(|help| help.to_string()),
-		Some("rsync downloads the dump, it comes with the nix dev shell".to_owned())
+		Some("rsync reaches the dump, it comes with the nix dev shell".to_owned())
 	);
 }

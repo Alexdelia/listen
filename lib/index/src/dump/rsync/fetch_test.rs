@@ -1,14 +1,13 @@
 use std::{fs, path::Path};
 
-use indicatif::ProgressBar;
-use listen_process::{Stream, test_support::Script};
+use listen_process::test_support::Script;
 
 use crate::{
-	dump::rsync::fetch::{forget, latest_marker, pull, small},
+	dump::rsync::fetch::{forget, latest_marker, small},
 	test_support::{
 		locked::Locked,
 		refusing::Refusing,
-		reply::{failed, printed, spawned},
+		reply::{failed, printed},
 		said::said,
 		scratch,
 	},
@@ -17,107 +16,8 @@ use crate::{
 const URL: &str = "rsync://host/module/archive.tar";
 const MARKER_URL: &str = "rsync://data.metabrainz.org/musicbrainz/data/fullexport/LATEST";
 
-fn bar() -> ProgressBar {
-	let bar = ProgressBar::hidden();
-	bar.set_length(2048);
-
-	bar
-}
-
 fn text(path: &Path) -> String {
 	path.to_string_lossy().into_owned()
-}
-
-#[test]
-fn a_pull_streams_the_archive_into_its_place_and_reports_what_arrived() {
-	let dir = scratch::of("fetch", "pull");
-	let into = dir.join("nested").join("archive.tar");
-	let script = Script::new(vec![spawned(0, "  1,024  50%  1.00MB/s 0:00:01\n", "")]);
-	let bar = bar();
-
-	pull(&script, URL, &into, &bar).unwrap();
-
-	let call = script.calls().remove(0);
-	assert_eq!(call.program(), "rsync");
-	assert_eq!(
-		call.argument_slice(),
-		[
-			"--archive",
-			"--partial",
-			"--info=progress2",
-			"--no-inc-recursive",
-			URL,
-			&text(&into)
-		]
-	);
-	assert_eq!(call.stdout_stream(), Some(Stream::Piped));
-	assert_eq!(call.stderr_stream(), Some(Stream::Piped));
-	assert!(dir.join("nested").is_dir());
-	assert_eq!(bar.position(), 1024);
-}
-
-#[test]
-fn a_pull_that_resumes_starts_from_the_bytes_already_on_disk() {
-	let dir = scratch::of("fetch", "resumed");
-	let into = dir.join("archive.tar");
-	fs::write(&into, vec![0_u8; 4096]).unwrap();
-	let script = Script::new(vec![spawned(0, "  2,048  75%  1.00MB/s 0:00:01\n", "")]);
-	let bar = ProgressBar::hidden();
-	bar.set_length(8192);
-
-	pull(&script, URL, &into, &bar).unwrap();
-
-	assert_eq!(bar.position(), 6144);
-}
-
-#[test]
-fn a_pull_adds_the_bytes_it_finds_to_what_the_bar_already_holds() {
-	let dir = scratch::of("fetch", "shared");
-	let into = dir.join("archive.tar");
-	fs::write(&into, vec![0_u8; 4096]).unwrap();
-	let script = Script::new(vec![spawned(0, "  2,048  75%  1.00MB/s 0:00:01\n", "")]);
-	let bar = ProgressBar::hidden();
-	bar.set_length(20_480);
-	bar.set_position(1_000);
-
-	pull(&script, URL, &into, &bar).unwrap();
-
-	assert_eq!(bar.position(), 7_144);
-}
-
-#[test]
-fn a_pull_never_claims_more_than_the_archive_holds() {
-	let dir = scratch::of("fetch", "overfull");
-	let into = dir.join("archive.tar");
-	fs::write(&into, vec![0_u8; 16 * 1024]).unwrap();
-	let script = Script::new(vec![spawned(0, "", "")]);
-	let bar = ProgressBar::hidden();
-	bar.set_length(8192);
-
-	pull(&script, URL, &into, &bar).unwrap();
-
-	assert_eq!(bar.position(), 8192);
-}
-
-#[test]
-fn a_pull_that_cannot_make_its_directory_never_runs_rsync() {
-	let dir = scratch::of("fetch", "blocked");
-	fs::write(dir.join("blocker"), "").unwrap();
-	let script = Script::new(vec![spawned(0, "", "")]);
-
-	let error = pull(
-		&script,
-		URL,
-		&dir.join("blocker").join("archive.tar"),
-		&bar(),
-	)
-	.unwrap_err();
-
-	assert_eq!(
-		error.to_string(),
-		format!("cannot create {}", dir.join("blocker").display())
-	);
-	assert_eq!(script.calls(), Vec::new());
 }
 
 #[test]
@@ -133,16 +33,6 @@ fn a_small_file_that_cannot_make_its_directory_is_never_fetched() {
 		format!("cannot create {}", dir.join("blocker").display())
 	);
 	assert_eq!(script.calls(), Vec::new());
-}
-
-#[test]
-fn a_failing_pull_says_it_resumes_where_it_stopped() {
-	let dir = scratch::of("fetch", "failing");
-	let script = Script::new(vec![spawned(23, "", "connection reset")]);
-
-	let error = pull(&script, URL, &dir.join("archive.tar"), &bar()).unwrap_err();
-
-	assert_eq!(error.to_string(), "rsync failed\nconnection reset");
 }
 
 #[test]

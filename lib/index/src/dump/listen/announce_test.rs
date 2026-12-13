@@ -1,10 +1,6 @@
 use crate::test_support::{refusing::Refusing, said::said};
 
-use super::{
-	announce::announce,
-	offer::Offer,
-	test_support::{DUMP, SIZE},
-};
+use super::{announce::announce, offer::Offer, test_support::DUMP};
 
 const OFFER: Offer = Offer {
 	default: true,
@@ -15,7 +11,7 @@ const OFFER: Offer = Offer {
 fn the_dump_its_size_twice_and_the_reason_to_ask_are_said_in_that_order() {
 	let mut err = Vec::new();
 
-	announce(&mut err, DUMP, OFFER.reason, SIZE).unwrap();
+	announce(&mut err, DUMP, OFFER.reason, 2048).unwrap();
 
 	assert_eq!(
 		said(&err),
@@ -30,7 +26,7 @@ fn the_dump_its_size_twice_and_the_reason_to_ask_are_said_in_that_order() {
 fn a_dump_line_that_cannot_be_said_stops_before_the_reason() {
 	let mut err = Refusing::to_say("listen dump");
 
-	let error = announce(&mut err, DUMP, OFFER.reason, SIZE).unwrap_err();
+	let error = announce(&mut err, DUMP, OFFER.reason, 2048).unwrap_err();
 
 	assert_eq!(error.to_string(), "refused to say listen dump");
 	assert_eq!(err.accepted(), b"");
@@ -40,7 +36,7 @@ fn a_dump_line_that_cannot_be_said_stops_before_the_reason() {
 fn a_reason_that_cannot_be_said_is_reported() {
 	let mut err = Refusing::to_say(OFFER.reason);
 
-	let error = announce(&mut err, DUMP, OFFER.reason, SIZE).unwrap_err();
+	let error = announce(&mut err, DUMP, OFFER.reason, 2048).unwrap_err();
 
 	assert_eq!(
 		error.to_string(),

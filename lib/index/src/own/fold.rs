@@ -27,7 +27,7 @@ pub(super) fn run(
 			let mut counted_to = reached.to_owned();
 
 			dump::each(
-				source.run,
+				&dump::Mirror::of(source),
 				&mut Shared::new(&writer),
 				source.keep,
 				&root,

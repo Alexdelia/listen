@@ -26,7 +26,7 @@ pub(super) fn ran(
 
 fn missing_rsync(reason: &str) -> miette::Report {
 	miette!(
-		help = format!("{PROGRAM} downloads the dump, it comes with the nix dev shell"),
+		help = format!("{PROGRAM} reaches the dump, it comes with the nix dev shell"),
 		"failed to execute {PROGRAM}\n{reason}"
 	)
 }

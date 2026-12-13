@@ -1,4 +1,4 @@
-use std::{sync::Arc, time::SystemTime};
+use std::{fs, path::Path, sync::Arc, time::SystemTime};
 
 use listen_clock::test_support::Manual;
 use ureq::{Agent, Body, http::Response};
@@ -139,6 +139,33 @@ fn an_answer_with_a_header_that_cannot_be_sent_is_refused_by_name() {
 		error.to_string(),
 		"the answer header x-bad is not a valid header"
 	);
+}
+
+#[test]
+fn a_ranging_server_answers_the_file_the_path_names_a_slice_at_a_time() {
+	let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+	let body = fs::read(root.join("Cargo.toml")).expect("the manifest");
+	let server = Server::ranging(root).expect("a loopback port");
+
+	let mut response = status_kept()
+		.get(&format!("{}/some/where/Cargo.toml", server.origin()))
+		.header("range", "bytes=0-9")
+		.call()
+		.expect("a 206 answer");
+
+	assert_eq!(
+		status_and_body(&mut response),
+		(206, String::from_utf8_lossy(&body[..10]).into_owned())
+	);
+}
+
+#[test]
+fn a_ranging_server_answers_nothing_for_a_name_the_directory_does_not_hold() {
+	let server = Server::ranging(Path::new(env!("CARGO_MANIFEST_DIR"))).expect("a loopback port");
+
+	let mut response = status_kept_get(&server);
+
+	assert_eq!(status_and_body(&mut response), (404, String::new()));
 }
 
 #[test]

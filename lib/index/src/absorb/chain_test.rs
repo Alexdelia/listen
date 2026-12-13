@@ -92,7 +92,7 @@ fn every_pending_dump_is_pulled_unpacked_and_folded_in_order_and_what_the_fold_s
 
 	assert_eq!(name_list, [first().name, second().name]);
 	assert_eq!(said(&err), "folded 2636\nfolded 2637\n");
-	assert_eq!(scripted.script().calls().len(), 6);
+	assert_eq!(scripted.script().calls().len(), 4);
 }
 
 #[test]

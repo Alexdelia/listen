@@ -1,7 +1,9 @@
 use crate::{place::Place, world::World};
 
 use super::{
-	super::{ensure_target::ensure_local_target, forecast, island, mode::Mode, request::Request},
+	super::{
+		ensure_target::ensure_local_target, forecast, island, local, mode::Mode, request::Request,
+	},
 	built::Built,
 	local_feed,
 };
@@ -15,9 +17,13 @@ pub(super) fn forecast_only(
 	ensure_local_target(request.source, request.sort, request.target)?;
 	let local = mode.open(
 		place,
-		&world.agent,
-		world.clock.as_ref(),
-		world.run.as_ref(),
+		&local::source(
+			place,
+			&world.clock,
+			&world.download,
+			&world.agent,
+			&world.run,
+		),
 		&mut *world.err,
 		&world.term,
 	)?;

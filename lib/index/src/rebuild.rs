@@ -33,8 +33,7 @@ pub(super) fn to_build_from(
 ) -> miette::Result<Option<Listen>> {
 	if !index::scanned(dir) {
 		return dump::listen(
-			source.run,
-			source.clock,
+			&dump::Mirror::of(source),
 			err,
 			source.keep,
 			source.cache,

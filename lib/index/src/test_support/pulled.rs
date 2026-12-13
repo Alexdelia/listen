@@ -1,11 +1,7 @@
 use listen_process::test_support::Reply;
 
-use crate::test_support::reply::{printed, spawned};
+use crate::test_support::reply::printed;
 
 pub(crate) fn pulled() -> Vec<Reply> {
-	vec![
-		spawned(0, "", ""),
-		printed(""),
-		printed("archive.tar: OK\n"),
-	]
+	vec![printed(""), printed("archive.tar: OK\n")]
 }

@@ -179,7 +179,7 @@ fn every_dump_published_since_is_downloaded_and_folded_onto_the_counts() {
 		"\n2 incremental dump published since those counts were read, 2.00 MiB, \
 		each read once then deleted\n"
 	);
-	assert_eq!(scripted.script().calls().len(), 7);
+	assert_eq!(scripted.script().calls().len(), 5);
 }
 
 #[test]

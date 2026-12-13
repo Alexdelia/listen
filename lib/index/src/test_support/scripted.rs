@@ -1,21 +1,26 @@
-use std::path::{Path, PathBuf};
+use std::{
+	path::{Path, PathBuf},
+	sync::Arc,
+};
 
+use listen_agent::download_agent_on;
 use listen_clock::test_support::Manual;
 use listen_process::test_support::{Reply, Script};
 use ureq::Agent;
 
 use crate::{
 	Source,
+	dump::test_support::Served,
 	test_support::{agent::agent, clock::fixed, scratch},
 };
-
-const OVER: &str = "http://listens.test";
 
 pub(crate) struct Scripted {
 	agent: Agent,
 	cache: PathBuf,
 	clock: Manual,
+	download: Agent,
 	script: Script,
+	served: Served,
 }
 
 impl Scripted {
@@ -31,11 +36,17 @@ impl Scripted {
 	}
 
 	pub(crate) fn new(tag: &str, reply_list: Vec<Reply>) -> Self {
+		let cache = scratch::of("scripted_cache", tag);
+		let served = Served::of_dir(&cache.join("dump").join("from"));
+		let clock = fixed();
+
 		Self {
 			agent: agent(),
-			cache: scratch::of("scripted_cache", tag),
-			clock: fixed(),
+			cache,
+			clock,
+			download: download_agent_on(Arc::new(fixed())),
 			script: Script::new(reply_list),
+			served,
 		}
 	}
 
@@ -48,8 +59,9 @@ impl Scripted {
 			agent: &self.agent,
 			cache: &self.cache,
 			clock: &self.clock,
+			download: &self.download,
 			keep: false,
-			over: OVER,
+			over: self.served.base(),
 			run: &self.script,
 		}
 	}

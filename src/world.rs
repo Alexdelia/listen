@@ -19,6 +19,7 @@ pub(crate) struct World {
 	pub agent: Agent,
 	pub bar: Term,
 	pub clock: Arc<dyn Clock>,
+	pub download: Agent,
 	pub endpoint: Endpoint,
 	pub err: Box<dyn Write + Send>,
 	pub out: Box<dyn Write + Send>,

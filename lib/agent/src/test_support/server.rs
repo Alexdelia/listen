@@ -1,8 +1,9 @@
 use std::{
 	collections::VecDeque,
 	error::Error,
-	fmt,
+	fmt, fs,
 	io::Cursor,
+	path::Path,
 	sync::{Arc, Mutex},
 	thread,
 };
@@ -80,6 +81,28 @@ impl Server {
 			.collect()
 	}
 
+	pub fn ranged(body: &[u8]) -> Result<Self, Failure> {
+		let whole = body.to_vec();
+
+		Self::bound(Box::new(move |request| sliced(request, &whole)))
+	}
+
+	pub fn ranging(dir: &Path) -> Result<Self, Failure> {
+		let root = dir.to_owned();
+
+		Self::bound(Box::new(move |request| {
+			let name = request
+				.url()
+				.rsplit('/')
+				.next()
+				.unwrap_or_default()
+				.to_owned();
+
+			fs::read(root.join(name))
+				.map_or_else(|_| Answer::new(404, b""), |body| sliced(request, &body))
+		}))
+	}
+
 	#[must_use]
 	pub fn received(&self, name: &str) -> Vec<String> {
 		lock(&self.received)
@@ -145,4 +168,33 @@ fn response(answer: Answer) -> Response<Cursor<Vec<u8>>> {
 		Response::from_data(answer.body).with_status_code(answer.status),
 		Response::with_header,
 	)
+}
+
+fn sliced(request: &Request, body: &[u8]) -> Answer {
+	let Some((start, end)) = span(request, body.len()) else {
+		return Answer::new(200, body);
+	};
+	let Some(slice) = body.get(start..=end) else {
+		return Answer::new(416, b"");
+	};
+
+	Answer::new(206, slice).header(
+		"content-range",
+		&format!("bytes {start}-{end}/{len}", len = body.len()),
+	)
+}
+
+fn span(request: &Request, len: usize) -> Option<(usize, usize)> {
+	let value = request
+		.headers()
+		.iter()
+		.find(|header| header.field.to_string().eq_ignore_ascii_case("range"))?
+		.value
+		.as_str()
+		.to_owned();
+	let (from, to) = value.strip_prefix("bytes=")?.split_once('-')?;
+	let start: usize = from.parse().ok()?;
+	let end: usize = to.parse().ok()?;
+
+	Some((start, end.min(len.checked_sub(1)?)))
 }
