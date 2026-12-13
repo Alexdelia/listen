@@ -102,6 +102,25 @@ fn a_part_resumes_at_the_length_the_state_holds() {
 }
 
 #[test]
+fn a_part_shorter_than_the_state_holds_resumes_from_what_it_has() {
+	let kit = Kit::new("short_of_state");
+	let part_list = of(&kit.archive, &split(25, SMALL));
+	let mut state = State::new(&kit.url, 25, SMALL);
+	state.part_list[0].synced = 6;
+	fs::write(&part_list[0].path, &kit.body[..4]).unwrap();
+	state::save(&state::path(&kit.archive), &state).unwrap();
+
+	kit.fetched().unwrap();
+
+	assert_eq!(fs::read(&kit.archive).unwrap(), kit.body);
+	assert!(
+		kit.server
+			.received("range")
+			.contains(&"bytes=4-6".to_owned())
+	);
+}
+
+#[test]
 fn a_part_longer_than_the_state_holds_is_cut_back() {
 	let kit = Kit::new("cut_back");
 	let part_list = of(&kit.archive, &split(25, SMALL));
