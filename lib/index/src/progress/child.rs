@@ -86,11 +86,20 @@ pub(super) fn follow(mut out: impl Read, bar: &ProgressBar, reached: u64) {
 
 pub(super) fn transferred(record: &str) -> Option<u64> {
 	let mut field = record.split_whitespace();
-	let done = field.next()?.replace(',', "").parse().ok()?;
+	let done = size(field.next()?)?;
 
 	if !field.next()?.ends_with('%') {
 		return None;
 	}
 
 	Some(done)
+}
+
+fn size(field: &str) -> Option<u64> {
+	field
+		.strip_suffix('B')
+		.unwrap_or(field)
+		.replace(',', "")
+		.parse()
+		.ok()
 }

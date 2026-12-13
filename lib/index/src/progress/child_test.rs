@@ -47,6 +47,18 @@ fn a_progress_record_without_separators_still_parses() {
 }
 
 #[test]
+fn a_progress_record_naming_its_unit_parses() {
+	assert_eq!(
+		transferred("      2,490,368B   0%   2.48MB/s    0:03:43"),
+		Some(2_490_368)
+	);
+	assert_eq!(
+		transferred("  9,196,535,808B  38%   2.90MB/s    1:11:11"),
+		Some(9_196_535_808)
+	);
+}
+
+#[test]
 fn a_file_name_line_is_not_progress() {
 	assert_eq!(transferred("listenbrainz-spark-dump-2593-full.tar"), None);
 }
