@@ -1,4 +1,6 @@
 mod place;
+#[cfg(test)]
+mod place_test;
 
 use std::{
 	any::Any,
