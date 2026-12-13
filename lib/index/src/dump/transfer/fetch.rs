@@ -124,6 +124,16 @@ fn panicked(_panic: Box<dyn Any + Send>) -> miette::Report {
 }
 
 fn part_pulled(fetch: &Fetch<'_>, wire: &Wire<'_>, worker: &Worker<'_>) -> Result<(), Failure> {
+	let outcome = pulled_part(fetch, wire, worker);
+
+	if outcome.is_err() {
+		worker.failed.store(true, Ordering::Release);
+	}
+
+	outcome
+}
+
+fn pulled_part(fetch: &Fetch<'_>, wire: &Wire<'_>, worker: &Worker<'_>) -> Result<(), Failure> {
 	let mut file = worker.part.open()?;
 	let mut at = worker.part.span.start.saturating_add(worker.part.len());
 
@@ -135,8 +145,7 @@ fn part_pulled(fetch: &Fetch<'_>, wire: &Wire<'_>, worker: &Worker<'_>) -> Resul
 		let end = at
 			.saturating_add(fetch.shape.chunk)
 			.min(worker.part.span.end);
-		let body = wire::pulled(wire, fetch.clock, fetch.url, &(at..end))
-			.inspect_err(|_ignored| worker.failed.store(true, Ordering::Release))?;
+		let body = wire::pulled(wire, fetch.clock, fetch.url, &(at..end))?;
 
 		file.write_all(&body)
 			.into_diagnostic()
