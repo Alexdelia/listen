@@ -57,6 +57,49 @@ fn a_pull_streams_the_archive_into_its_place_and_reports_what_arrived() {
 }
 
 #[test]
+fn a_pull_that_resumes_starts_from_the_bytes_already_on_disk() {
+	let dir = scratch::of("fetch", "resumed");
+	let into = dir.join("archive.tar");
+	fs::write(&into, vec![0_u8; 4096]).unwrap();
+	let script = Script::new(vec![spawned(0, "  2,048  75%  1.00MB/s 0:00:01\n", "")]);
+	let bar = ProgressBar::hidden();
+	bar.set_length(8192);
+
+	pull(&script, URL, &into, &bar).unwrap();
+
+	assert_eq!(bar.position(), 6144);
+}
+
+#[test]
+fn a_pull_adds_the_bytes_it_finds_to_what_the_bar_already_holds() {
+	let dir = scratch::of("fetch", "shared");
+	let into = dir.join("archive.tar");
+	fs::write(&into, vec![0_u8; 4096]).unwrap();
+	let script = Script::new(vec![spawned(0, "  2,048  75%  1.00MB/s 0:00:01\n", "")]);
+	let bar = ProgressBar::hidden();
+	bar.set_length(20_480);
+	bar.set_position(1_000);
+
+	pull(&script, URL, &into, &bar).unwrap();
+
+	assert_eq!(bar.position(), 7_144);
+}
+
+#[test]
+fn a_pull_never_claims_more_than_the_archive_holds() {
+	let dir = scratch::of("fetch", "overfull");
+	let into = dir.join("archive.tar");
+	fs::write(&into, vec![0_u8; 16 * 1024]).unwrap();
+	let script = Script::new(vec![spawned(0, "", "")]);
+	let bar = ProgressBar::hidden();
+	bar.set_length(8192);
+
+	pull(&script, URL, &into, &bar).unwrap();
+
+	assert_eq!(bar.position(), 8192);
+}
+
+#[test]
 fn a_pull_that_cannot_make_its_directory_never_runs_rsync() {
 	let dir = scratch::of("fetch", "blocked");
 	fs::write(dir.join("blocker"), "").unwrap();
