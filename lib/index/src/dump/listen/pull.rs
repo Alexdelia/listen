@@ -39,6 +39,7 @@ pub(super) fn pulled(
 
 	board.run(Stage::Download, |bar| {
 		transfer::pulled(
+			true,
 			mirror.agent,
 			mirror.clock,
 			&tar,

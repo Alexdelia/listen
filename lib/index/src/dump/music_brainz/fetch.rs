@@ -41,6 +41,7 @@ pub(super) fn fetched(
 
 	board.run(Stage::Download, |bar| {
 		transfer::pulled(
+			false,
 			mirror.agent,
 			mirror.clock,
 			&archive::path(root),

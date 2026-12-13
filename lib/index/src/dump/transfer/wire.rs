@@ -18,9 +18,30 @@ const BACKOFF: [Duration; 6] = [
 	Duration::from_secs(30),
 ];
 
-enum Failure {
+enum Trouble {
 	Again,
+	Changed(Report),
 	Fatal(Report),
+}
+
+#[derive(Debug)]
+pub(super) enum Failure {
+	Changed(Report),
+	Fatal(Report),
+}
+
+impl From<Report> for Failure {
+	fn from(report: Report) -> Self {
+		Self::Fatal(report)
+	}
+}
+
+impl From<Failure> for Report {
+	fn from(failure: Failure) -> Self {
+		match failure {
+			Failure::Changed(report) | Failure::Fatal(report) => report,
+		}
+	}
 }
 
 pub(super) struct Wire<'wire> {
@@ -34,7 +55,7 @@ pub(super) fn pulled(
 	clock: &dyn Clock,
 	url: &str,
 	span: &Range<u64>,
-) -> miette::Result<Vec<u8>> {
+) -> Result<Vec<u8>, Failure> {
 	let mut attempt = 0;
 
 	loop {
@@ -50,12 +71,13 @@ pub(super) fn pulled(
 
 				return Ok(body);
 			}
-			Err(Failure::Fatal(report)) => return Err(report),
-			Err(Failure::Again) => {}
+			Err(Trouble::Again) => {}
+			Err(Trouble::Changed(report)) => return Err(Failure::Changed(report)),
+			Err(Trouble::Fatal(report)) => return Err(Failure::Fatal(report)),
 		}
 
 		if attempt >= ATTEMPT_MAX {
-			return Err(gave_up(url));
+			return Err(Failure::Fatal(gave_up(url)));
 		}
 
 		clock.sleep(backoff(attempt).saturating_add(jitter(span)));
@@ -63,7 +85,7 @@ pub(super) fn pulled(
 	}
 }
 
-fn asked(wire: &Wire<'_>, url: &str, span: &Range<u64>) -> Result<Vec<u8>, Failure> {
+fn asked(wire: &Wire<'_>, url: &str, span: &Range<u64>) -> Result<Vec<u8>, Trouble> {
 	let mut response = wire
 		.agent
 		.get(url)
@@ -72,39 +94,44 @@ fn asked(wire: &Wire<'_>, url: &str, span: &Range<u64>) -> Result<Vec<u8>, Failu
 			format!("bytes={}-{}", span.start, span.end.saturating_sub(1)),
 		)
 		.call()
-		.map_err(|_ignored| Failure::Again)?;
+		.map_err(|_ignored| Trouble::Again)?;
 
 	match response.status().as_u16() {
-		200 => Err(Failure::Fatal(range_less(url))),
+		200 => Err(Trouble::Fatal(range_less(url))),
 		206 => {
-			let published = response
+			let answered = response
 				.headers()
 				.get("content-range")
 				.and_then(|value| value.to_str().ok())
-				.and_then(total);
+				.and_then(range_of);
+			let (started, published) = answered.unzip();
 
 			if published != Some(wire.size) {
-				return Err(Failure::Fatal(changed(url, wire.size, published)));
+				return Err(Trouble::Changed(changed(url, wire.size, published)));
+			}
+
+			if started != Some(span.start) {
+				return Err(Trouble::Fatal(shifted(url, span.start, started)));
 			}
 
 			let body = response
 				.body_mut()
 				.read_to_vec()
-				.map_err(|_ignored| Failure::Again)?;
+				.map_err(|_ignored| Trouble::Again)?;
 
 			if held(&body) == span.end.saturating_sub(span.start) {
 				Ok(body)
 			} else {
-				Err(Failure::Again)
+				Err(Trouble::Again)
 			}
 		}
-		403 | 404 => Err(Failure::Fatal(refused(url, response.status().as_u16()))),
+		403 | 404 => Err(Trouble::Fatal(refused(url, response.status().as_u16()))),
 		429 | 503 => {
 			wire.limit.throttled();
 
-			Err(Failure::Again)
+			Err(Trouble::Again)
 		}
-		_ => Err(Failure::Again),
+		_ => Err(Trouble::Again),
 	}
 }
 
@@ -114,7 +141,7 @@ fn backoff(attempt: usize) -> Duration {
 
 fn changed(url: &str, expected: u64, published: Option<u64>) -> Report {
 	miette!(
-		help = "delete the archive and the parts beside it, then run again",
+		help = "run it again, the listing is read afresh and the transfer starts over",
 		"{url} no longer holds {expected} bytes, the answer says {}",
 		published.map_or_else(|| "nothing".to_owned(), |total| total.to_string())
 	)
@@ -146,6 +173,18 @@ fn refused(url: &str, status: u16) -> Report {
 	miette!("{url} answered {status}")
 }
 
-fn total(header: &str) -> Option<u64> {
-	header.rsplit_once('/')?.1.trim().parse().ok()
+fn range_of(header: &str) -> Option<(u64, u64)> {
+	let (start, rest) = header.strip_prefix("bytes ")?.split_once('-')?;
+	let (_, total) = rest.split_once('/')?;
+
+	Some((start.trim().parse().ok()?, total.trim().parse().ok()?))
+}
+
+fn shifted(url: &str, asked: u64, started: Option<u64>) -> Report {
+	let answered = started.map_or_else(|| "nothing".to_owned(), |start| start.to_string());
+
+	miette!(
+		help = "run it again, the transfer asks for the range it is missing",
+		"{url} answered a range starting at {answered}, the transfer asked for {asked}"
+	)
 }

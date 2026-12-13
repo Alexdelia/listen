@@ -29,6 +29,7 @@ impl Kit {
 	fn fetched(&self) -> miette::Result<()> {
 		fetch(
 			&Fetch {
+				adopt: true,
 				agent: &status_kept(),
 				clock: &self.clock,
 				into: &self.archive,
@@ -129,6 +130,87 @@ fn a_complete_archive_is_not_downloaded_again() {
 }
 
 #[test]
+fn a_published_size_that_changed_drops_the_parts_it_took() {
+	let mut kit = Kit::new("changed");
+	kit.server = Server::serving(Box::new(|_request| {
+		Answer::new(206, b"").header("content-range", "bytes 0-0/26")
+	}))
+	.expect("a loopback port");
+	kit.url = format!("{}/a.tar", kit.server.origin());
+
+	let error = kit.fetched().unwrap_err();
+
+	assert!(
+		format!("{error:?}").contains("no longer holds 25 bytes"),
+		"{error:?}"
+	);
+	assert!(kit.parts().iter().all(|part| !part.exists()));
+	assert!(!state::path(&kit.archive).exists());
+}
+
+#[test]
+fn a_part_checkpoints_the_length_it_holds_and_resumes_from_it() {
+	let mut kit = Kit::new("checkpoint_resume");
+	let span_list = split(25, SMALL);
+	let mut answered = vec![0_usize; span_list.len()];
+	let span_list_served = span_list.clone();
+	let body = kit.body.clone();
+
+	kit.server = Server::serving(Box::new(move |request| {
+		let started = request
+			.headers()
+			.iter()
+			.find(|header| header.field.to_string().eq_ignore_ascii_case("range"))
+			.and_then(|header| header.value.as_str().strip_prefix("bytes="))
+			.and_then(|value| value.split_once('-'))
+			.and_then(|(from, _to)| from.parse::<u64>().ok());
+
+		match started.and_then(|start| {
+			span_list_served
+				.iter()
+				.position(|span| span.contains(&start))
+				.map(|index| (start, index))
+		}) {
+			Some((start, index)) if answered[index] < 2 => {
+				answered[index] = answered[index].saturating_add(1);
+				let from = usize::try_from(start).unwrap();
+
+				Answer::new(206, &body[from..from.saturating_add(3)]).header(
+					"content-range",
+					&format!("bytes {start}-{}/25", start.saturating_add(2)),
+				)
+			}
+			_ => Answer::new(500, b""),
+		}
+	}))
+	.expect("a loopback port");
+	kit.url = format!("{}/a.tar", kit.server.origin());
+
+	let error = kit.fetched().unwrap_err();
+
+	assert!(
+		error.to_string().contains("did not answer in full"),
+		"{error}"
+	);
+	let saved = state::load(&state::path(&kit.archive)).unwrap().unwrap();
+	let part_list = of(&kit.archive, &span_list);
+
+	for (saved_part, part) in saved.part_list.iter().zip(&part_list) {
+		assert_eq!(part.len(), 6);
+		assert_eq!(saved_part.synced, part.len());
+	}
+
+	let whole = kit.body.clone();
+	kit.server = Server::ranged(&whole).expect("a loopback port");
+	kit.url = format!("{}/a.tar", kit.server.origin());
+
+	kit.fetched().unwrap();
+
+	assert_eq!(fs::read(&kit.archive).unwrap(), kit.body);
+	assert!(part_list.iter().all(|part| !part.path.exists()));
+}
+
+#[test]
 fn a_state_for_another_size_starts_the_transfer_over() {
 	let kit = Kit::new("another_size");
 	let part_list = of(&kit.archive, &split(25, SMALL));
@@ -152,7 +234,7 @@ fn a_missing_archive_fails_with_its_status() {
 }
 
 #[test]
-fn two_slow_answers_lower_the_cap_for_the_rest_of_the_run() {
+fn two_slow_answers_lower_the_cap() {
 	let full = body();
 	let server = Server::in_turn(vec![
 		Answer::new(503, b""),
@@ -172,6 +254,7 @@ fn two_slow_answers_lower_the_cap_for_the_rest_of_the_run() {
 
 	fetch(
 		&Fetch {
+			adopt: true,
 			agent: &status_kept(),
 			clock: &Manual::at(SystemTime::UNIX_EPOCH),
 			into: &archive,

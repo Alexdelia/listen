@@ -20,6 +20,7 @@ pub(in crate::dump) fn pull(
 	let http_url = http_dump_url(mirror.base, &pending.name);
 
 	transfer::pulled(
+		true,
 		mirror.agent,
 		mirror.clock,
 		&root.join(&pending.archive),

@@ -121,6 +121,30 @@ fn a_missing_archive_is_refused_by_its_status() {
 }
 
 #[test]
+fn a_range_that_starts_elsewhere_is_refused() {
+	let full = body();
+	let server = Server::in_turn(vec![
+		Answer::new(206, &full[4..8]).header("content-range", "bytes 4-7/25"),
+	])
+	.expect("a loopback port");
+	let agent = status_kept();
+	let limit = Limit::with(6);
+	let wire = Wire {
+		agent: &agent,
+		limit: &limit,
+		size: 25,
+	};
+	let url = format!("{}/a.tar", server.origin());
+
+	let error = wire::pulled(&wire, &clock(), &url, &(0..4)).unwrap_err();
+
+	assert!(
+		format!("{error:?}").contains("answered a range starting at 4"),
+		"{error:?}"
+	);
+}
+
+#[test]
 fn a_size_that_changed_under_the_transfer_is_refused() {
 	let full = body();
 	let server = Server::in_turn(vec![
