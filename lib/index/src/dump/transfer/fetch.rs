@@ -52,6 +52,8 @@ struct Worker<'worker> {
 
 pub(super) fn fetch(fetch: &Fetch<'_>, bar: &ProgressBar) -> miette::Result<()> {
 	if settled(fetch) {
+		bar.inc(fetch.size);
+
 		return Ok(());
 	}
 
@@ -66,7 +68,7 @@ pub(super) fn fetch(fetch: &Fetch<'_>, bar: &ProgressBar) -> miette::Result<()> 
 	};
 	let saved = resumed(&state_path, &part_list, kept)?;
 
-	bar.set_position(held(&part_list));
+	bar.inc(held(&part_list));
 
 	let outcome = run(fetch, &state_path, &saved, &part_list, bar);
 
@@ -77,7 +79,6 @@ pub(super) fn fetch(fetch: &Fetch<'_>, bar: &ProgressBar) -> miette::Result<()> 
 	outcome?;
 	assemble::pulled(fetch.into, &part_list, fetch.size)?;
 	drop(fs::remove_file(&state_path));
-	bar.set_position(fetch.size);
 
 	Ok(())
 }

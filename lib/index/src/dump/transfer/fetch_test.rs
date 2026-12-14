@@ -188,6 +188,35 @@ fn a_complete_archive_is_not_downloaded_again() {
 }
 
 #[test]
+fn a_complete_archive_still_advances_a_bar_that_already_holds_earlier_archives() {
+	let mut kit = Kit::new("complete_bar");
+	fs::write(&kit.archive, &kit.body).unwrap();
+	kit.server = Server::answering(500, b"").expect("a loopback port");
+	kit.bar = ProgressBar::new(50);
+	kit.bar.set_position(10);
+
+	kit.fetched().unwrap();
+
+	assert_eq!(kit.bar.position(), 35);
+}
+
+#[test]
+fn a_resumed_archive_advances_a_bar_that_already_holds_earlier_archives() {
+	let mut kit = Kit::new("resumed_bar");
+	let part_list = of(&kit.archive, &split(25, SMALL));
+	let mut state = State::new(&kit.url, 25, SMALL);
+	state.part_list[0].synced = 4;
+	fs::write(&part_list[0].path, &kit.body[..4]).unwrap();
+	state::save(&state::path(&kit.archive), &state).unwrap();
+	kit.bar = ProgressBar::new(50);
+	kit.bar.set_position(10);
+
+	kit.fetched().unwrap();
+
+	assert_eq!(kit.bar.position(), 35);
+}
+
+#[test]
 fn a_published_size_that_changed_drops_the_parts_it_took() {
 	let mut kit = Kit::new("changed");
 	kit.server = Server::serving(Box::new(|_request| {
