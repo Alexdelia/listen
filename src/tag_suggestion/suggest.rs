@@ -1,31 +1,54 @@
-use std::io::Write;
+use std::sync::Arc;
 
-use console::style;
-use miette::IntoDiagnostic as _;
+use listen_process::{Halt, Halting};
+use miette::miette;
 use musicbrainz_rs::entity::recording::Recording;
 
-use crate::r#match::Suggest;
+use crate::{
+	declaration::Source,
+	r#match::{Pending, Suggest},
+};
 
-use super::{run::run, suggester::Suggester};
+use super::{
+	hearing::Hearing, job, run::carried, screen::Screen, settled::Settled, suggester::Suggester,
+};
 
 impl Suggest for Suggester<'_> {
-	fn suggest(
-		&self,
-		recording: &Recording,
-		url: Option<&str>,
-		out: &mut dyn Write,
-		err: &mut dyn Write,
-	) -> miette::Result<()> {
+	fn start(&self, recording: &Recording, url: Option<&str>) -> Box<dyn Pending + '_> {
 		if !self.enabled {
-			return Ok(());
+			return Box::new(Settled::Off);
 		}
+		let Some(streaming) = url else {
+			return Box::new(Settled::Unlinked);
+		};
 
-		run(self, recording, url, out, err).or_else(|failure| warned(err, &failure))
+		match hearing(self, recording, streaming) {
+			Ok(hearing) => job::start(self, hearing),
+			Err(failure) => Box::new(Settled::Failed(failure)),
+		}
 	}
 }
 
-fn warned(err: &mut dyn Write, failure: &miette::Report) -> miette::Result<()> {
-	let shown = format!("{failure:?}");
+fn hearing(suggester: &Suggester<'_>, recording: &Recording, url: &str) -> miette::Result<Hearing> {
+	let source = recording
+		.id
+		.parse::<Source>()
+		.map_err(|error| miette!("{id} is not an mbid\n{error}", id = recording.id))?;
+	let cache_root = (suggester.cache)()?;
+	let halt = Halt::default();
 
-	writeln!(err, "{}\n{shown}", style("no tag suggestion").yellow()).into_diagnostic()
+	Ok(Hearing {
+		agent: suggester.agent.clone(),
+		cache_root,
+		carried: carried(recording),
+		clock: Arc::clone(&suggester.clock),
+		endpoint: suggester.endpoint.clone(),
+		env: suggester.env,
+		halt: halt.clone(),
+		run: Arc::new(Halting::new(Arc::clone(&suggester.run), halt)),
+		screen: Arc::new(Screen::detached(&suggester.bar)),
+		source,
+		term: suggester.term.clone(),
+		url: url.to_owned(),
+	})
 }

@@ -1,6 +1,9 @@
 mod adopt;
 #[cfg(test)]
 mod adopt_test;
+mod discard;
+#[cfg(test)]
+mod discard_test;
 mod fetch;
 #[cfg(test)]
 mod fetch_test;

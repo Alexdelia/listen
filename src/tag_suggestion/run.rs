@@ -1,108 +1,82 @@
-use std::{
-	collections::HashSet,
-	io::Write,
-	path::{Path, PathBuf},
-};
+use std::{collections::HashSet, io::Write, path::Path};
 
-use console::style;
 use listen_process::Halt;
-use miette::{IntoDiagnostic as _, miette};
 use musicbrainz_rs::entity::recording::Recording;
 
-use crate::{bar, declaration::Source, endpoint::Remote, env::Var, prefetch::Prefetch};
+use crate::{declaration::Source, endpoint::Remote};
 
 use super::{
-	mapping,
-	model::{self, Kit, Program},
-	output,
+	heard::Heard,
+	model::{self, Kit, Log},
 	screen::Screen,
-	select,
+	select::Suggestion,
+	selected::selected,
 	suggester::Suggester,
 	upvote::{self, Ballot},
-	vocabulary,
 };
 
-pub(super) fn run(
+pub(super) fn finished(
 	suggester: &Suggester<'_>,
-	recording: &Recording,
-	url: Option<&str>,
+	cache_root: &Path,
+	source: Source,
+	carried: &HashSet<String>,
+	heard: Heard,
 	out: &mut dyn Write,
 	err: &mut dyn Write,
 ) -> miette::Result<()> {
-	let Some(streaming) = url else {
-		return writeln!(
-			out,
-			"{}  {}",
-			style(&output::LABEL).bold(),
-			style("no streaming url to listen to").dim()
-		)
-		.into_diagnostic();
+	let suggestions = match heard {
+		Heard::Suggested(suggestions) => suggestions,
+		Heard::Unbuilt { audio, planned } => {
+			let Some(suggestions) =
+				built_then_selected(suggester, cache_root, carried, &audio, &planned, out)?
+			else {
+				return Ok(());
+			};
+			suggestions
+		}
 	};
 
-	let source = recording
-		.id
-		.parse::<Source>()
-		.map_err(|error| miette!("{id} is not an mbid\n{error}", id = recording.id))?;
-	let cache_root = (suggester.cache)()?;
-	let screen = Screen::attached(&suggester.bar);
-	let audio = prefetched(suggester, &screen, &cache_root, source, streaming)?;
+	offered(suggester, cache_root, source, &suggestions, out, err)
+}
 
+fn built_then_selected(
+	suggester: &Suggester<'_>,
+	cache_root: &Path,
+	carried: &HashSet<String>,
+	audio: &Path,
+	planned: &Log,
+	out: &mut dyn Write,
+) -> miette::Result<Option<Vec<Suggestion>>> {
+	let screen = Screen::attached(&suggester.bar);
 	let mut kit = Kit {
 		agent: &suggester.agent,
 		endpoint: &suggester.endpoint,
 		halt: &Halt::default(),
-		out: &mut *out,
+		out,
 		run: suggester.run.as_ref(),
 		screen: &screen,
 		term: &suggester.term,
 	};
-	let program = match model::ready(&cache_root, &kit)? {
-		Program::Built(program) => program,
-		Program::Unbuilt(planned) => {
-			let Some(program) = model::agreed(&cache_root, &mut kit, &planned)? else {
-				return Ok(());
-			};
-			program
-		}
+	let Some(program) = model::agreed(cache_root, &mut kit, planned)? else {
+		return Ok(None);
 	};
-	let scores = model::scores(&audio, &program, &cache_root, &kit)?;
 
-	let vocabulary = vocabulary::load(
-		&cache_root,
-		&suggester.agent,
-		&suggester.endpoint,
+	selected(
+		audio,
+		&program,
+		cache_root,
+		carried,
+		&kit,
 		suggester.clock.as_ref(),
-	)?;
-	let suggestions = select::select(mapping::genres(&scores, &vocabulary), &carried(recording));
-
-	offered(suggester, &cache_root, source, &suggestions, out, err)
-}
-
-fn prefetched(
-	suggester: &Suggester<'_>,
-	screen: &Screen,
-	cache_root: &Path,
-	source: Source,
-	url: &str,
-) -> miette::Result<PathBuf> {
-	screen
-		.bar(|target| bar::spinner("prefetch", "blue", target))
-		.map_or_else(Err, |spinner| {
-			let audio =
-				Prefetch::in_cache(cache_root).fetch(source, url, suggester.run.as_ref(), &|| {
-					(suggester.env)(Var::SoundcloudClientId)
-				});
-			spinner.finish_and_clear();
-
-			audio
-		})
+	)
+	.map(Some)
 }
 
 fn offered(
 	suggester: &Suggester<'_>,
 	cache_root: &Path,
 	source: Source,
-	suggestions: &[select::Suggestion],
+	suggestions: &[Suggestion],
 	out: &mut dyn Write,
 	err: &mut dyn Write,
 ) -> miette::Result<()> {

@@ -5,69 +5,23 @@ use listen_agent::test_support::Answer;
 use listen_process::test_support::Script;
 use listen_prompt::test_support::typing::typing;
 use miette::miette;
-use musicbrainz_rs::entity::recording::Recording;
-use serde_json::json;
 
 use crate::{
 	r#match::Suggest as _,
 	streaming_source::test_support::OutputWriting,
 	tag_suggestion::{
 		model::test_support::plant_model,
-		test_support::{Stage, exited},
+		test_support::{MBID, SONG, Stage, exited, recording, scores, vocabulary},
 	},
 	world::test_support::{RefusingOn, mute},
 };
 
-const MBID: &str = "6a04afe4-cf2f-4052-a1e5-b6eea14eaefd";
-const SONG: &str = "https://music.youtube.com/watch?v=song";
-const STYLE: [&str; 9] = [
-	"Vaporwave",
-	"Synthwave",
-	"Ambient",
-	"House",
-	"Techno",
-	"Trance",
-	"Downtempo",
-	"Electro",
-	"Breakbeat",
-];
 const DRY_RUN: &[u8] = include_bytes!("model/fixture/dry_run.log");
 
 struct Heard {
 	err: String,
 	out: String,
 	result: miette::Result<()>,
-}
-
-fn recording(id: &str) -> Recording {
-	serde_json::from_value(json!({
-		"id": id,
-		"title": "Bad Apple!!",
-		"genres": [{"name": "Vaporwave"}],
-		"tags": [{"name": " City Pop ", "count": 1}],
-	}))
-	.expect("a recording parses")
-}
-
-fn scores() -> Vec<u8> {
-	let scored = STYLE
-		.iter()
-		.zip(1_u8..)
-		.map(|(style, rank)| {
-			(
-				format!("Electronic---{style}"),
-				json!(1.0_f64 - f64::from(rank) / 20.0_f64),
-			)
-		})
-		.collect::<serde_json::Map<_, _>>();
-
-	serde_json::to_vec(&scored).expect("the scores serialize")
-}
-
-fn vocabulary() -> Answer {
-	let listed = STYLE.join("\n");
-
-	Answer::new(200, listed.as_bytes())
 }
 
 fn ready(stage: &Stage) {
@@ -79,7 +33,9 @@ fn heard(stage: &Stage, run: Arc<dyn listen_process::Run>, id: &str, url: Option
 	let mut out = Vec::new();
 	let mut err = Vec::new();
 
-	let result = suggester.suggest(&recording(id), url, &mut out, &mut err);
+	let result = suggester
+		.start(&recording(id), url)
+		.attach(&mut out, &mut err);
 
 	Heard {
 		err: strip_ansi_codes(&String::from_utf8(err).unwrap()).into_owned(),
@@ -98,7 +54,8 @@ fn tag_suggestion_turned_off_does_nothing_at_all() {
 	let mut err = Vec::new();
 
 	suggester
-		.suggest(&recording(MBID), Some(SONG), &mut out, &mut err)
+		.start(&recording(MBID), Some(SONG))
+		.attach(&mut out, &mut err)
 		.unwrap();
 
 	assert_eq!((out, err), (Vec::new(), Vec::new()));
@@ -167,7 +124,8 @@ fn a_model_build_declined_suggests_nothing_more() {
 	let mut out = Vec::new();
 
 	suggester
-		.suggest(&recording(MBID), Some(SONG), &mut out, &mut Vec::new())
+		.start(&recording(MBID), Some(SONG))
+		.attach(&mut out, &mut Vec::new())
 		.unwrap();
 
 	assert!(
@@ -222,7 +180,8 @@ fn a_cache_that_cannot_be_located_is_one_warning() {
 	let mut err = Vec::new();
 
 	suggester
-		.suggest(&recording(MBID), Some(SONG), &mut Vec::new(), &mut err)
+		.start(&recording(MBID), Some(SONG))
+		.attach(&mut Vec::new(), &mut err)
 		.unwrap();
 
 	assert!(
@@ -254,12 +213,8 @@ fn a_warning_that_cannot_be_written_is_an_error() {
 	let suggester = stage.suggester(Arc::new(Script::new(Vec::new())), mute());
 
 	let error = suggester
-		.suggest(
-			&recording(MBID),
-			Some("https://unsupported.example/track"),
-			&mut Vec::new(),
-			&mut RefusingOn("no tag suggestion"),
-		)
+		.start(&recording(MBID), Some("https://unsupported.example/track"))
+		.attach(&mut Vec::new(), &mut RefusingOn("no tag suggestion"))
 		.unwrap_err();
 
 	assert_eq!(error.to_string(), "refused");

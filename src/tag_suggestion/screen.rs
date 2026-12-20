@@ -14,9 +14,20 @@ pub(in crate::tag_suggestion) struct Screen {
 
 struct Shown {
 	attached: bool,
+	bar: Option<ProgressBar>,
 }
 
 impl Screen {
+	pub(in crate::tag_suggestion) fn attach(&self) {
+		let mut shown = self.lock();
+		shown.attached = true;
+		let kept = shown.bar.take();
+		drop(shown);
+		if let Some(bar) = kept.filter(|bar| !bar.is_finished()) {
+			bar.set_draw_target((self.visible)());
+		}
+	}
+
 	pub(in crate::tag_suggestion) fn attached(term: &Term) -> Self {
 		Self::new(on(term), true)
 	}
@@ -25,14 +36,20 @@ impl Screen {
 		&self,
 		make: impl FnOnce(ProgressDrawTarget) -> miette::Result<ProgressBar>,
 	) -> miette::Result<ProgressBar> {
-		let shown = self.lock();
+		let mut shown = self.lock();
 		if shown.attached {
 			drop(shown);
 			return make((self.visible)());
 		}
+		let bar = make(ProgressDrawTarget::hidden())?;
+		shown.bar = Some(bar.clone());
 		drop(shown);
 
-		make(ProgressDrawTarget::hidden())
+		Ok(bar)
+	}
+
+	pub(in crate::tag_suggestion) fn detached(term: &Term) -> Self {
+		Self::new(on(term), false)
 	}
 
 	fn lock(&self) -> MutexGuard<'_, Shown> {
@@ -41,7 +58,10 @@ impl Screen {
 
 	pub(in crate::tag_suggestion) fn new(visible: Visible, attached: bool) -> Self {
 		Self {
-			shown: Mutex::new(Shown { attached }),
+			shown: Mutex::new(Shown {
+				attached,
+				bar: None,
+			}),
 			visible,
 		}
 	}

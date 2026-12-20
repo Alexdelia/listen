@@ -58,7 +58,8 @@ pub(crate) async fn run_on(
 
 	reach
 		.suggest
-		.suggest(&recording, url.as_deref(), desk.out, err)?;
+		.start(&recording, url.as_deref())
+		.attach(desk.out, err)?;
 
 	Ok(true)
 }

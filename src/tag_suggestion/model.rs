@@ -26,5 +26,6 @@ mod weights_test;
 
 pub(super) use build::{agreed, ready};
 pub(super) use kit::Kit;
+pub(super) use log::Log;
 pub(super) use program::Program;
 pub(super) use scores::scores;
