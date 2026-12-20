@@ -1368,4 +1368,8 @@
 	(s: "6a891242-1e96-4dfc-a198-a84e9b979fba", q: 2, playlist: []),
 	(s: "7f56bd02-9b66-45ba-9501-0fa10d8d41a0", q: 0, playlist: []),
 	(s: "7a43e32a-60c3-4172-8404-58f838acec9a", q: 0, playlist: []),
+	(s: "af455ff8-3ff0-4d6f-9d11-1e7a841b569b", q: 1, playlist: []),
+	(s: "de4f53cb-a7e9-477f-b22a-511bcd811ab0", q: 3, playlist: []),
+	(s: "9783c524-8f31-41a2-9ea9-1eaab76552fe", q: 2, playlist: []),
+	(s: "a9cfdc0e-2aae-466d-a42b-075d6049f2c3", q: 3, playlist: ["calm"]),
 ]
