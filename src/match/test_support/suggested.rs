@@ -22,6 +22,13 @@ struct Listened {
 }
 
 impl Suggested {
+	pub(in crate::r#match) fn ended(&self) -> Vec<&'static str> {
+		self.ending_list
+			.lock()
+			.unwrap_or_else(PoisonError::into_inner)
+			.clone()
+	}
+
 	pub(in crate::r#match) fn taken(&self) -> Vec<Option<String>> {
 		self.url_list
 			.lock()

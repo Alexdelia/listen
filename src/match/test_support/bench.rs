@@ -28,6 +28,7 @@ impl Bench {
 			client: &self.client,
 			endpoint: &self.local.endpoint,
 			run: &self.script,
+			suggest: &self.suggested,
 		}
 	}
 

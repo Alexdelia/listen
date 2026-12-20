@@ -9,6 +9,9 @@ mod duration;
 #[cfg(test)]
 mod duration_test;
 mod find;
+mod head_start;
+#[cfg(test)]
+mod head_start_test;
 mod is_song;
 #[cfg(test)]
 mod is_song_test;

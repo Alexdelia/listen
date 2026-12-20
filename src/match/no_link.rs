@@ -1,15 +1,15 @@
 use crate::{open, prompt};
 
 use super::{
-	declare::declare, desk::Desk, find, lookup::Lookup, measured::Measured, outcome::Outcome,
-	output,
+	declare::declare, desk::Desk, find, head_start::head_start, lookup::Lookup, measured::Measured,
+	outcome::Outcome, output,
 };
 
-pub(super) async fn run(
-	lookup: &Lookup<'_>,
+pub(super) async fn run<'lookup>(
+	lookup: &Lookup<'lookup>,
 	desk: &mut Desk<'_>,
 	measured: &Measured<'_>,
-) -> miette::Result<Outcome> {
+) -> miette::Result<Outcome<'lookup>> {
 	let song = find::song(
 		lookup,
 		measured.recording,
@@ -18,6 +18,7 @@ pub(super) async fn run(
 		measured.mbid,
 	)
 	.await?;
+	let pending = head_start(lookup, desk, measured, &song.url)?;
 
 	output::found(desk.out, &song, measured.length)?;
 	open::open(lookup.run, &song.url)?;
@@ -33,5 +34,9 @@ pub(super) async fn run(
 		&song.url,
 	)?;
 
-	Ok(Outcome::of(declare(desk, measured.mbid)?, Some(&song.url)))
+	Ok(Outcome::of(
+		declare(desk, measured.mbid)?,
+		Some(&song.url),
+		pending,
+	))
 }
