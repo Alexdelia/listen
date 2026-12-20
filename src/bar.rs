@@ -1,10 +1,7 @@
 use std::time::Duration;
 
-use console::Term;
-use indicatif::{ProgressBar, ProgressStyle};
+use indicatif::{ProgressBar, ProgressDrawTarget, ProgressStyle};
 use miette::{IntoDiagnostic as _, WrapErr as _};
-
-use crate::draw_target::draw_target;
 
 const COUNT: &str = "{pos:>4.bold.green}/{len:4.bold}";
 const BYTES: &str = "{bytes:>4.bold.green}/{total_bytes:4.bold}";
@@ -24,14 +21,18 @@ pub(crate) fn message_template(title: &str, color: &str) -> miette::Result<Progr
 	style(title, color, COUNT, " {msg}")
 }
 
-pub(crate) fn spinner(title: &str, color: &str, term: &Term) -> miette::Result<ProgressBar> {
+pub(crate) fn spinner(
+	title: &str,
+	color: &str,
+	target: ProgressDrawTarget,
+) -> miette::Result<ProgressBar> {
 	let style = ProgressStyle::with_template(&format!(
 		"{title:>8} {{spinner:.{color}}} {{elapsed:>3.bold.blue}} {{msg}}"
 	))
 	.into_diagnostic()
 	.wrap_err("failed to create progress style")?;
 
-	let bar = ProgressBar::with_draw_target(None, draw_target(term)).with_style(style);
+	let bar = ProgressBar::with_draw_target(None, target).with_style(style);
 	bar.enable_steady_tick(TICK);
 
 	Ok(bar)

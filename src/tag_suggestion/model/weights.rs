@@ -1,15 +1,15 @@
 use std::{
 	fs::{self, File},
-	io,
+	io::{self, Read},
 	path::{Path, PathBuf},
 };
 
-use console::Term;
 use indicatif::ProgressBar;
+use listen_process::Halt;
 use miette::{IntoDiagnostic as _, WrapErr as _, miette};
 use ureq::Agent;
 
-use crate::{bar, draw_target::draw_target, endpoint::Endpoint};
+use crate::{bar, endpoint::Endpoint, tag_suggestion::screen::Screen};
 
 const DIR: &str = "weights";
 const REPOSITORY: &str = "mtg-upf/discogs-maest-30s-pw-129e-519l/resolve";
@@ -23,18 +23,34 @@ pub(super) const FILE: [(&str, u64); 4] = [
 	("model.safetensors", 347_827_260),
 ];
 
+struct Halted<'halt, R> {
+	halt: &'halt Halt,
+	inner: R,
+}
+
+impl<R: Read> Read for Halted<'_, R> {
+	fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+		if self.halt.is_halted() {
+			return Err(io::Error::other("halted"));
+		}
+
+		self.inner.read(buf)
+	}
+}
+
 pub(super) fn ensure(
 	model: &Path,
 	agent: &Agent,
 	endpoint: &Endpoint,
-	bar: &Term,
+	screen: &Screen,
+	halt: &Halt,
 ) -> miette::Result<PathBuf> {
 	let dir = model.join(DIR);
 
 	for (name, size) in FILE {
 		let path = dir.join(name);
 		if !present(&path, size) {
-			fetch(agent, bar, &url(endpoint, name), &path, size)?;
+			fetch(agent, screen, halt, &url(endpoint, name), &path, size)?;
 		}
 	}
 
@@ -54,7 +70,8 @@ pub(super) fn url(endpoint: &Endpoint, name: &str) -> String {
 
 pub(super) fn fetch(
 	agent: &Agent,
-	bar: &Term,
+	screen: &Screen,
+	halt: &Halt,
 	url: &str,
 	path: &Path,
 	size: u64,
@@ -70,14 +87,21 @@ pub(super) fn fetch(
 		.into_body()
 		.into_reader();
 
-	let written = bar::byte_template("weights", "cyan").and_then(|style| {
-		let progress =
-			ProgressBar::with_draw_target(Some(size), draw_target(bar)).with_style(style);
-		let copied = copied_into(&mut progress.wrap_read(body), &partial, url);
-		progress.finish_and_clear();
+	let written = screen
+		.bar(|target| {
+			bar::byte_template("weights", "cyan")
+				.map(|style| ProgressBar::with_draw_target(Some(size), target).with_style(style))
+		})
+		.and_then(|progress| {
+			let copied = copied_into(
+				&mut progress.wrap_read(Halted { halt, inner: body }),
+				&partial,
+				url,
+			);
+			progress.finish_and_clear();
 
-		copied
-	})?;
+			copied
+		})?;
 
 	if written != size {
 		drop(fs::remove_file(&partial));
@@ -96,7 +120,7 @@ pub(super) fn fetch(
 		.wrap_err_with(|| format!("cannot move into {}", path.display()))
 }
 
-fn copied_into(body: &mut impl io::Read, partial: &Path, url: &str) -> miette::Result<u64> {
+fn copied_into(body: &mut impl Read, partial: &Path, url: &str) -> miette::Result<u64> {
 	let mut file = File::create(partial)
 		.into_diagnostic()
 		.wrap_err_with(|| format!("cannot create {}", partial.display()))?;

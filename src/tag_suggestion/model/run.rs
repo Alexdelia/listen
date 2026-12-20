@@ -1,24 +1,25 @@
 use std::{collections::HashMap, io, path::Path, process::Output};
 
-use console::Term;
 use listen_process::{Call, Run};
 use miette::{IntoDiagnostic as _, WrapErr as _, miette};
 
-use crate::bar;
+use crate::{bar, tag_suggestion::screen::Screen};
 
 pub(super) fn scores(
 	program: &Path,
 	audio: &Path,
 	weights: &Path,
 	runner: &dyn Run,
-	bar: &Term,
+	screen: &Screen,
 ) -> miette::Result<HashMap<String, f32>> {
-	bar::spinner("genre", "cyan", bar).map_or_else(Err, |spinner| {
-		let ran = runner.output(&Call::new(program).argument(audio).argument(weights));
-		spinner.finish_and_clear();
+	screen
+		.bar(|target| bar::spinner("genre", "cyan", target))
+		.map_or_else(Err, |spinner| {
+			let ran = runner.output(&Call::new(program).argument(audio).argument(weights));
+			spinner.finish_and_clear();
 
-		parsed(program, audio, ran)
-	})
+			parsed(program, audio, ran)
+		})
 }
 
 fn parsed(

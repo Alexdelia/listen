@@ -5,7 +5,7 @@ use listen_process::Run;
 
 use crate::{declaration::Source, library};
 
-use super::{adopt::adopt, fetch::fetch, prune::prune};
+use super::{adopt::adopt, discard::discard, fetch::fetch, prune::prune};
 
 const DIR: &str = "prefetch";
 pub(super) const PARTIAL: &str = "partial";
@@ -31,6 +31,10 @@ impl Prefetch {
 
 	pub(super) fn complete(&self, source: Source) -> PathBuf {
 		recording_in(&self.dir, source)
+	}
+
+	pub(crate) fn discard(&self, source: Source) -> miette::Result<()> {
+		discard(self, source)
 	}
 
 	pub(crate) fn fetch(

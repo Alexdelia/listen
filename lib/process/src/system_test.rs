@@ -1,8 +1,9 @@
 use std::io::{ErrorKind, Read, Write as _};
 use std::path::PathBuf;
-use std::{env, fs, process};
+use std::{env, fs, process, thread};
 
 use crate::call::Call;
+use crate::halt::Halt;
 use crate::run::Run as _;
 use crate::stream::Stream;
 use crate::system::System;
@@ -152,5 +153,60 @@ fn a_killed_child_ends_without_success() {
 	let mut running = System.spawn(&call).unwrap();
 	let _stdin = running.stdin().unwrap();
 	running.kill().unwrap();
+	assert!(!running.wait().unwrap().success());
+}
+
+#[test]
+fn a_halt_takes_the_whole_group_down() {
+	let halt = Halt::default();
+	let call = shell("(sleep 2; echo survived) & wait").stdout(Stream::Piped);
+	let mut running = System.spawn_under(&call, &halt).unwrap();
+	halt.halt();
+	assert_eq!(read_all(running.stdout()), b"");
+	assert!(!running.wait().unwrap().success());
+}
+
+#[test]
+fn output_under_a_halt_holds_what_the_program_printed() {
+	let output = System
+		.output_under(&shell("printf hi"), &Halt::default())
+		.unwrap();
+	assert_eq!(output.stdout, b"hi");
+	assert!(output.status.success());
+}
+
+#[test]
+fn output_under_a_halt_already_pulled_runs_nothing() {
+	let halt = Halt::default();
+	halt.halt();
+	assert_eq!(
+		System
+			.output_under(&shell("printf hi"), &halt)
+			.unwrap_err()
+			.kind(),
+		ErrorKind::Interrupted
+	);
+}
+
+#[test]
+fn a_halt_pulled_mid_output_ends_it() {
+	let halt = Halt::default();
+	let output = thread::scope(|scope| {
+		let running = scope.spawn(|| System.output_under(&shell("sleep 30"), &halt));
+		while halt.entered_count() == 0 {
+			thread::yield_now();
+		}
+		halt.halt();
+		running.join().unwrap()
+	});
+	assert!(!output.unwrap().status.success());
+}
+
+#[test]
+fn a_child_spawned_under_a_halt_is_killed_with_its_group() {
+	let call = shell("(sleep 2; echo survived) & wait").stdout(Stream::Piped);
+	let mut running = System.spawn_under(&call, &Halt::default()).unwrap();
+	running.kill().unwrap();
+	assert_eq!(read_all(running.stdout()), b"");
 	assert!(!running.wait().unwrap().success());
 }

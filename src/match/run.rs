@@ -46,19 +46,20 @@ pub(crate) async fn run_on(
 		client: &client,
 		endpoint: reach.endpoint,
 		run: reach.run,
+		suggest: reach.suggest,
 	};
 
 	let recording = fetched(&client, mbid).await?;
 	let measured = Measured::of(&recording, mbid)?;
 	output::recording(desk.out, &recording, &measured.title, measured.length)?;
 
-	let Outcome::Declared { url } = route(&lookup, desk, &measured).await? else {
+	let Outcome::Declared { pending, url } = route(&lookup, desk, &measured).await? else {
 		return Ok(false);
 	};
 
-	reach
-		.suggest
-		.suggest(&recording, url.as_deref(), desk.out, err)?;
+	pending
+		.unwrap_or_else(|| reach.suggest.start(&recording, url.as_deref()))
+		.attach(desk.out, err)?;
 
 	Ok(true)
 }

@@ -12,5 +12,8 @@ own = ["std::process::Command"]
 [features]
 test = []
 
+[dependencies]
+rustix = { workspace = true, features = ["process"] }
+
 [lints]
 workspace = true

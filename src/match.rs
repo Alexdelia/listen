@@ -9,6 +9,9 @@ mod duration;
 #[cfg(test)]
 mod duration_test;
 mod find;
+mod head_start;
+#[cfg(test)]
+mod head_start_test;
 mod is_song;
 #[cfg(test)]
 mod is_song_test;
@@ -24,6 +27,7 @@ mod measured;
 mod no_link;
 mod outcome;
 mod output;
+mod pending;
 mod reach;
 mod record;
 mod redirect;
@@ -46,6 +50,7 @@ mod verify_test;
 pub(crate) use declare::declare;
 pub(crate) use desk::Desk;
 pub(crate) use is_song::is_song;
+pub(crate) use pending::Pending;
 pub(crate) use reach::Reach;
 pub(crate) use run::{run, run_on};
 pub(crate) use suggest::Suggest;

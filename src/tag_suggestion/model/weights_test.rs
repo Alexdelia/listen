@@ -33,7 +33,8 @@ fn serving(answer: Vec<Answer>) -> (Server, KitParts) {
 fn fetched(parts: &KitParts, path: &Path, size: u64) -> miette::Result<()> {
 	fetch(
 		&parts.agent,
-		&parts.bar,
+		&parts.screen,
+		&parts.halt,
 		&url(&parts.endpoint, SMALL),
 		path,
 		size,
@@ -65,7 +66,14 @@ fn weights_present_at_their_size_are_not_fetched() {
 	plant_weights(scratch.path());
 	let (server, parts) = serving(Vec::new());
 
-	let dir = ensure(scratch.path(), &parts.agent, &parts.endpoint, &parts.bar).unwrap();
+	let dir = ensure(
+		scratch.path(),
+		&parts.agent,
+		&parts.endpoint,
+		&parts.screen,
+		&parts.halt,
+	)
+	.unwrap();
 
 	assert_eq!(dir, scratch.path().join("weights"));
 	assert_eq!(server.path_list(), Vec::<String>::new());
@@ -79,7 +87,14 @@ fn a_weight_at_the_wrong_size_is_fetched_again_through_a_partial_file() {
 	fs::write(&small, b"truncated").unwrap();
 	let (server, parts) = serving(vec![Answer::new(200, &[b'x'; SMALL_SIZE])]);
 
-	let dir = ensure(scratch.path(), &parts.agent, &parts.endpoint, &parts.bar).unwrap();
+	let dir = ensure(
+		scratch.path(),
+		&parts.agent,
+		&parts.endpoint,
+		&parts.screen,
+		&parts.halt,
+	)
+	.unwrap();
 
 	assert_eq!(dir, scratch.path().join("weights"));
 	assert_eq!(server.path_list(), [small_path()]);
@@ -175,5 +190,33 @@ fn a_download_that_cannot_be_moved_into_place_is_an_error() {
 	assert_eq!(
 		error.to_string(),
 		format!("cannot move into {}", path.display())
+	);
+}
+
+#[test]
+fn a_halted_download_stops_and_leaves_no_weights() {
+	let scratch = Scratch::new("weights_halted");
+	let (_server, parts) = serving(vec![Answer::new(200, &[b'x'; 36_729])]);
+	parts.halt.halt();
+
+	let error = ensure(
+		scratch.path(),
+		&parts.agent,
+		&parts.endpoint,
+		&parts.screen,
+		&parts.halt,
+	)
+	.unwrap_err();
+
+	assert!(
+		error.to_string().starts_with("failed to download "),
+		"{error}"
+	);
+	assert!(
+		!scratch
+			.path()
+			.join("weights")
+			.join("model.safetensors")
+			.exists()
 	);
 }

@@ -1748,6 +1748,9 @@ dependencies = [
 [[package]]
 name = "listen_process"
 version = "0.1.0"
+dependencies = [
+ "rustix",
+]
 
 [[package]]
 name = "listen_prompt"

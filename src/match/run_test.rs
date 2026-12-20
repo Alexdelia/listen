@@ -71,8 +71,12 @@ fn page_naming(id: &str) -> Answer {
 }
 
 fn declaration_in(scratch: &Scratch) -> PathBuf {
+	declaration_holding(scratch, EMPTY_DECLARATION)
+}
+
+fn declaration_holding(scratch: &Scratch, content: &str) -> PathBuf {
 	let declaration = scratch.path().join("listen.ron");
-	fs::write(&declaration, EMPTY_DECLARATION).expect("the declaration is written");
+	fs::write(&declaration, content).expect("the declaration is written");
 	declaration
 }
 
@@ -96,8 +100,12 @@ fn matched(
 }
 
 fn play(name: &str, bench: &Bench, keystroke: &str, recommend: bool) -> Played {
+	play_on(name, bench, keystroke, recommend, EMPTY_DECLARATION)
+}
+
+fn play_on(name: &str, bench: &Bench, keystroke: &str, recommend: bool, content: &str) -> Played {
 	let scratch = Scratch::new(name);
-	let declaration = declaration_in(&scratch);
+	let declaration = declaration_holding(&scratch, content);
 	let (_keyboard, term) = typing(keystroke).expect("the keystroke is typed");
 	let mut out = Vec::new();
 
@@ -124,9 +132,9 @@ fn failure(
 	term: &Term,
 	recommend: bool,
 ) -> String {
-	let (declared, suggested) = matched(bench, declaration, out, term, recommend);
+	let (declared, _started) = matched(bench, declaration, out, term, recommend);
 
-	assert_eq!(suggested, Vec::<Option<String>>::new());
+	assert!(!bench.suggested.ended().contains(&"attached"));
 	declared.unwrap_err().to_string()
 }
 
@@ -274,10 +282,11 @@ fn a_youtube_music_song_recommended_is_opened_then_declared_with_the_q_typed() {
 	assert_eq!(played.program, program(&["yt-dlp", "xdg-open"]));
 	assert_eq!(played.declaration, entry_with("3"));
 	assert_eq!(played.suggested, [Some(watch("song"))]);
+	assert_eq!(bench.suggested.ended(), ["attached"]);
 }
 
 #[test]
-fn a_recommended_song_declined_at_the_q_prompt_suggests_nothing() {
+fn a_recommended_song_declined_at_the_q_prompt_drops_the_suggestion_it_started() {
 	let bench = Bench::new(
 		vec![recording_with(&[youtube_music("song")])],
 		vec![printed(SONG_LINE), ran()],
@@ -287,7 +296,56 @@ fn a_recommended_song_declined_at_the_q_prompt_suggests_nothing() {
 
 	assert!(!played.declared.unwrap());
 	assert_eq!(played.declaration, EMPTY_DECLARATION);
-	assert_eq!(played.suggested, Vec::<Option<String>>::new());
+	assert_eq!(played.suggested, [Some(watch("song"))]);
+	assert_eq!(bench.suggested.ended(), ["dropped"]);
+}
+
+#[test]
+fn a_kept_soundcloud_link_recommended_and_declined_drops_the_suggestion_it_started() {
+	let bench = Bench::new(vec![recording_with(&[linked(SOUNDCLOUD)])], Vec::new());
+
+	let played = play("soundcloud_declined", &bench, "n\n", true);
+
+	assert!(!played.declared.unwrap());
+	assert_eq!(played.suggested, [Some(SOUNDCLOUD.to_owned())]);
+	assert_eq!(bench.suggested.ended(), ["dropped"]);
+}
+
+#[test]
+fn a_replacement_recommended_and_declined_drops_the_suggestion_it_started() {
+	let bench = Bench::new(
+		vec![
+			recording_with(&[youtube_music("dead")]),
+			page_naming("alive"),
+		],
+		vec![failed("gone"), printed(SONG_LINE), ran(), ran()],
+	);
+
+	let played = play("replacement_declined", &bench, "n\n", true);
+
+	assert!(!played.declared.unwrap());
+	assert_eq!(played.suggested, [Some(watch("alive"))]);
+	assert_eq!(bench.suggested.ended(), ["dropped"]);
+}
+
+#[test]
+fn an_upgrade_recommended_and_declined_drops_the_suggestion_it_started() {
+	let bench = Bench::new(
+		vec![recording_with(&[youtube_music("clip")])],
+		vec![
+			printed(VIDEO_LINE),
+			printed("song\n"),
+			printed(SONG_LINE),
+			ran(),
+			ran(),
+		],
+	);
+
+	let played = play("upgrade_declined", &bench, "n\n", true);
+
+	assert!(!played.declared.unwrap());
+	assert_eq!(played.suggested, [Some(watch("song"))]);
+	assert_eq!(bench.suggested.ended(), ["dropped"]);
 }
 
 #[test]
@@ -397,7 +455,7 @@ fn no_link_is_searched_opened_confirmed_then_recorded() {
 }
 
 #[test]
-fn a_declined_song_match_declares_and_suggests_nothing() {
+fn a_declined_song_match_declares_nothing_and_drops_the_suggestion_it_started() {
 	let bench = Bench::new(
 		vec![recording_with(&[])],
 		vec![printed("song\n"), printed(SONG_LINE), ran()],
@@ -408,7 +466,28 @@ fn a_declined_song_match_declares_and_suggests_nothing() {
 	assert!(!played.declared.unwrap());
 	assert_eq!(played.program, program(&["yt-dlp", "yt-dlp", "xdg-open"]));
 	assert_eq!(played.declaration, EMPTY_DECLARATION);
+	assert_eq!(played.suggested, [Some(watch("song"))]);
+	assert_eq!(bench.suggested.ended(), ["dropped"]);
+}
+
+#[test]
+fn a_declared_recording_declined_at_song_match_starts_nothing() {
+	let bench = Bench::new(
+		vec![recording_with(&[])],
+		vec![printed("song\n"), printed(SONG_LINE), ran()],
+	);
+
+	let played = play_on(
+		"declared_song_match_declined",
+		&bench,
+		"n\n",
+		false,
+		&entry_with("2"),
+	);
+
+	assert!(!played.declared.unwrap());
 	assert_eq!(played.suggested, Vec::<Option<String>>::new());
+	assert_eq!(bench.suggested.ended(), Vec::<&str>::new());
 }
 
 #[test]
@@ -457,6 +536,7 @@ fn a_recommended_kept_song_that_cannot_open_is_an_error() {
 	);
 
 	assert_eq!(stopped(&bench, "", true), "failed to execute xdg-open");
+	assert_eq!(bench.suggested.ended(), ["dropped"]);
 }
 
 #[test]

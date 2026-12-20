@@ -5,19 +5,19 @@ use std::{
 	process::ExitStatus,
 };
 
-use console::Term;
 use indicatif::ProgressBar;
 use listen_cache::text;
 use listen_process::{Run, Running, Stream};
 use miette::{IntoDiagnostic as _, WrapErr as _, miette};
 
-use crate::{bar, draw_target::draw_target, prompt};
+use crate::{bar, prompt, tag_suggestion::screen::Screen};
 
 use super::{
 	announce::announce,
 	kit::Kit,
 	log::Log,
 	nix::{self, NIX},
+	program::Program,
 };
 
 const SOURCE: [&str; 2] = [
@@ -27,25 +27,47 @@ const SOURCE: [&str; 2] = [
 const RUNTIME: &str = "runtime";
 const STAMP: &str = "runtime.hash";
 pub(super) const PROGRAM: &str = "bin/maest";
+pub(super) const DIR: &str = "maest";
 
-pub(super) fn ensure(dir: &Path, kit: &mut Kit<'_>) -> miette::Result<Option<PathBuf>> {
-	let runtime = dir.join(RUNTIME);
-	let program = runtime.join(PROGRAM);
-	let stamp = dir.join(STAMP);
-	let fingerprint = fingerprint();
+pub(in crate::tag_suggestion) fn ready(
+	cache_root: &Path,
+	kit: &Kit<'_>,
+) -> miette::Result<Program> {
+	let dir = cache_root.join(DIR);
+	let program = dir.join(RUNTIME).join(PROGRAM);
 
-	if program.exists() && text::read(&stamp)?.as_deref() == Some(fingerprint.as_str()) {
-		return Ok(Some(program));
+	if program.exists() && text::read(&dir.join(STAMP))?.as_deref() == Some(fingerprint().as_str())
+	{
+		return Ok(Program::Built(program));
 	}
 
-	if !agreed(kit, &dry_run(kit.run)?)? {
+	let planned = dry_run(kit.run)?;
+	if planned.expected() > 0 {
+		return Ok(Program::Unbuilt(planned));
+	}
+
+	built(&dir, kit).map(Program::Built)
+}
+
+pub(in crate::tag_suggestion) fn agreed(
+	cache_root: &Path,
+	kit: &mut Kit<'_>,
+	planned: &Log,
+) -> miette::Result<Option<PathBuf>> {
+	announce(kit.out, planned)?;
+	if !prompt::confirm(kit.term, "build the tag suggestion model now", false)? {
 		return Ok(None);
 	}
 
-	listen_cache::prepare(&runtime)?;
-	build(kit.run, kit.bar, &runtime)?;
+	built(&cache_root.join(DIR), kit).map(Some)
+}
 
-	text::write(&stamp, &fingerprint).map(|()| Some(program))
+fn built(dir: &Path, kit: &Kit<'_>) -> miette::Result<PathBuf> {
+	let runtime = dir.join(RUNTIME);
+	listen_cache::prepare(&runtime)?;
+	build(kit.run, kit.screen, &runtime)?;
+
+	text::write(&dir.join(STAMP), &fingerprint()).map(|()| runtime.join(PROGRAM))
 }
 
 pub(super) fn fingerprint() -> String {
@@ -53,15 +75,6 @@ pub(super) fn fingerprint() -> String {
 	SOURCE.hash(&mut hasher);
 
 	format!("{:016x}", hasher.finish())
-}
-
-fn agreed(kit: &mut Kit<'_>, planned: &Log) -> miette::Result<bool> {
-	if planned.expected() == 0 {
-		return Ok(true);
-	}
-
-	announce(kit.out, planned)?;
-	prompt::confirm(kit.term, "build the tag suggestion model now", false)
 }
 
 fn dry_run(runner: &dyn Run) -> miette::Result<Log> {
@@ -82,7 +95,7 @@ fn dry_run(runner: &dyn Run) -> miette::Result<Log> {
 	Ok(log)
 }
 
-fn build(runner: &dyn Run, bar: &Term, runtime: &Path) -> miette::Result<()> {
+fn build(runner: &dyn Run, screen: &Screen, runtime: &Path) -> miette::Result<()> {
 	let call = nix::call(&["--out-link", &runtime.to_string_lossy()])
 		.stdout(Stream::Null)
 		.stderr(Stream::Piped);
@@ -92,13 +105,13 @@ fn build(runner: &dyn Run, bar: &Term, runtime: &Path) -> miette::Result<()> {
 		.wrap_err_with(|| format!("failed to execute {NIX}"))?;
 	let stderr = child.stderr();
 
-	bar::message_template("model", "cyan").map_or_else(Err, |style| {
-		let progress = bar::ticking(
-			ProgressBar::with_draw_target(Some(0), draw_target(bar)).with_style(style),
-		);
+	let progress = screen.bar(|target| {
+		bar::message_template("model", "cyan").map(|style| {
+			bar::ticking(ProgressBar::with_draw_target(Some(0), target).with_style(style))
+		})
+	})?;
 
-		watched(child.as_mut(), stderr, &progress)
-	})
+	watched(child.as_mut(), stderr, &progress)
 }
 
 pub(super) fn watched(
