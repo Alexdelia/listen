@@ -1,3 +1,4 @@
+mod finished;
 mod heard;
 mod hearing;
 mod job;
@@ -10,9 +11,6 @@ mod model;
 mod output;
 #[cfg(test)]
 mod output_test;
-mod run;
-#[cfg(test)]
-mod run_test;
 mod screen;
 #[cfg(test)]
 mod screen_test;

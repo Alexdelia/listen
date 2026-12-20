@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{collections::HashSet, sync::Arc};
 
 use listen_process::{Halt, Halting};
 use miette::miette;
@@ -9,9 +9,7 @@ use crate::{
 	r#match::{Pending, Suggest},
 };
 
-use super::{
-	hearing::Hearing, job, run::carried, screen::Screen, settled::Settled, suggester::Suggester,
-};
+use super::{hearing::Hearing, job, screen::Screen, settled::Settled, suggester::Suggester};
 
 impl Suggest for Suggester<'_> {
 	fn start(&self, recording: &Recording, url: Option<&str>) -> Box<dyn Pending + '_> {
@@ -51,4 +49,14 @@ fn hearing(suggester: &Suggester<'_>, recording: &Recording, url: &str) -> miett
 		term: suggester.term.clone(),
 		url: url.to_owned(),
 	})
+}
+
+pub(super) fn carried(recording: &Recording) -> HashSet<String> {
+	let genres = recording.genres.iter().flatten().map(|genre| &genre.name);
+	let tags = recording.tags.iter().flatten().map(|tag| &tag.name);
+
+	genres
+		.chain(tags)
+		.map(|name| name.trim().to_lowercase())
+		.collect()
 }

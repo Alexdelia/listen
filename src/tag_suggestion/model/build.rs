@@ -27,7 +27,7 @@ const SOURCE: [&str; 2] = [
 const RUNTIME: &str = "runtime";
 const STAMP: &str = "runtime.hash";
 pub(super) const PROGRAM: &str = "bin/maest";
-pub(in crate::tag_suggestion) const DIR: &str = "maest";
+pub(super) const DIR: &str = "maest";
 
 pub(in crate::tag_suggestion) fn ready(
 	cache_root: &Path,

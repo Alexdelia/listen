@@ -12,9 +12,9 @@ use miette::miette;
 use crate::{declaration::Source, r#match::Pending, prefetch::Prefetch};
 
 use super::{
+	finished::finished,
 	heard::{Heard, heard},
 	hearing::Hearing,
-	run::finished,
 	screen::Screen,
 	settled::Settled,
 	suggester::Suggester,

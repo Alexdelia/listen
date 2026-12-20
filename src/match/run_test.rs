@@ -536,6 +536,7 @@ fn a_recommended_kept_song_that_cannot_open_is_an_error() {
 	);
 
 	assert_eq!(stopped(&bench, "", true), "failed to execute xdg-open");
+	assert_eq!(bench.suggested.ended(), ["dropped"]);
 }
 
 #[test]

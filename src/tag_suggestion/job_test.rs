@@ -28,10 +28,12 @@ fn of_the_recording(dir: &Path) -> Vec<String> {
 		return Vec::new();
 	};
 
-	entry_list
+	let mut name_list = entry_list
 		.map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
 		.filter(|name| name.starts_with(MBID))
-		.collect()
+		.collect::<Vec<_>>();
+	name_list.sort();
+	name_list
 }
 
 fn heard_through() -> OutputWriting {
@@ -39,6 +41,12 @@ fn heard_through() -> OutputWriting {
 		exited(0, b"", b""),
 		exited(0, &scores(), b""),
 	]))
+}
+
+fn genre_list_asked_for(stage: &Stage) {
+	while stage.server.path_list().is_empty() {
+		thread::yield_now();
+	}
 }
 
 fn text(bytes: Vec<u8>) -> String {
@@ -104,12 +112,37 @@ fn a_job_dropped_after_its_rows_were_found_leaves_no_file_of_the_recording() {
 	let runner: Arc<dyn Run> = Arc::new(heard_through());
 	let suggester = stage.suggester(runner, mute());
 
-	drop(suggester.start(&recording(MBID), Some(SONG)));
+	let prefetch = stage.scratch.path().join("prefetch");
 
+	let pending = suggester.start(&recording(MBID), Some(SONG));
+	genre_list_asked_for(&stage);
 	assert_eq!(
-		of_the_recording(&stage.scratch.path().join("prefetch")),
-		Vec::<String>::new()
+		of_the_recording(&prefetch),
+		[format!("{MBID}.mp3"), format!("{MBID}.url")]
 	);
+	drop(pending);
+
+	assert_eq!(of_the_recording(&prefetch), Vec::<String>::new());
+}
+
+#[test]
+fn a_job_attached_after_its_rows_were_found_lists_only_the_rows() {
+	let stage = Stage::new("job_attached_after_rows", vec![vocabulary()]);
+	plant_model(&stage.scratch.path().join("maest"));
+	let runner: Arc<dyn Run> = Arc::new(heard_through());
+	let suggester = stage.suggester(runner, mute());
+	let mut out = Vec::new();
+	let mut err = Vec::new();
+
+	let pending = suggester.start(&recording(MBID), Some(SONG));
+	genre_list_asked_for(&stage);
+	pending.attach(&mut out, &mut err).unwrap();
+
+	let shown = text(out);
+	let row = shown.lines().collect::<Vec<_>>();
+	assert_eq!(row.len(), 9);
+	assert_eq!(row[0], "genre");
+	assert_eq!(text(err), "");
 }
 
 #[test]

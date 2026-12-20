@@ -1,7 +1,6 @@
 use std::{collections::HashSet, io::Write, path::Path};
 
 use listen_process::Halt;
-use musicbrainz_rs::entity::recording::Recording;
 
 use crate::{declaration::Source, endpoint::Remote};
 
@@ -98,14 +97,4 @@ fn offered(
 			term: &suggester.term,
 		},
 	)
-}
-
-pub(super) fn carried(recording: &Recording) -> HashSet<String> {
-	let genres = recording.genres.iter().flatten().map(|genre| &genre.name);
-	let tags = recording.tags.iter().flatten().map(|tag| &tag.name);
-
-	genres
-		.chain(tags)
-		.map(|name| name.trim().to_lowercase())
-		.collect()
 }
