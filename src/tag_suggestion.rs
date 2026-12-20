@@ -8,6 +8,9 @@ mod output_test;
 mod run;
 #[cfg(test)]
 mod run_test;
+mod screen;
+#[cfg(test)]
+mod screen_test;
 mod select;
 #[cfg(test)]
 mod select_test;

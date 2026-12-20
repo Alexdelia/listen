@@ -15,8 +15,9 @@ use listen_prompt::test_support::typing::typing;
 use crate::{
 	tag_suggestion::{
 		model::{
-			build::{PROGRAM, ensure, fingerprint, finished, follow, watched},
+			build::{DIR, PROGRAM, agreed, fingerprint, finished, follow, ready, watched},
 			log::Log,
+			program::Program,
 			test_support::plant_runtime,
 		},
 		test_support::{KitParts, exited, spawned},
@@ -39,14 +40,22 @@ impl Read for Broken {
 }
 
 fn ensured(
-	dir: &Path,
+	cache_root: &Path,
 	script: &Script,
 	out: &mut dyn io::Write,
 	term: &Term,
 ) -> miette::Result<Option<PathBuf>> {
 	let parts = KitParts::pointed_at(NOTHING_ANSWERS);
+	let mut kit = parts.kit(out, script, term);
 
-	ensure(dir, &mut parts.kit(out, script, term))
+	match ready(cache_root, &kit)? {
+		Program::Built(program) => Ok(Some(program)),
+		Program::Unbuilt(planned) => agreed(cache_root, &mut kit, &planned),
+	}
+}
+
+fn model(scratch: &Scratch) -> PathBuf {
+	scratch.path().join(DIR)
 }
 
 fn argument_list(script: &Script) -> Vec<Vec<OsString>> {
@@ -70,25 +79,25 @@ fn the_fingerprint_is_the_same_for_the_same_expression() {
 #[test]
 fn a_runtime_built_from_the_same_expression_skips_nix() {
 	let scratch = Scratch::new("build_current");
-	plant_runtime(scratch.path(), &fingerprint());
+	plant_runtime(&model(&scratch), &fingerprint());
 	let script = Script::new(Vec::new());
 
 	let program = ensured(scratch.path(), &script, &mut Vec::new(), &mute()).unwrap();
 
-	assert_eq!(program, Some(scratch.path().join("runtime").join(PROGRAM)));
+	assert_eq!(program, Some(model(&scratch).join("runtime").join(PROGRAM)));
 	assert_eq!(script.calls(), Vec::new());
 }
 
 #[test]
 fn a_runtime_built_from_another_expression_is_built_again_without_asking_when_nothing_is_missing() {
 	let scratch = Scratch::new("build_outdated");
-	plant_runtime(scratch.path(), "0000000000000000");
+	plant_runtime(&model(&scratch), "0000000000000000");
 	let script = Script::new(vec![exited(0, b"", b""), spawned(0, BUILD)]);
 	let mut out = Vec::new();
 
 	let program = ensured(scratch.path(), &script, &mut out, &mute()).unwrap();
 
-	let runtime = scratch.path().join("runtime");
+	let runtime = model(&scratch).join("runtime");
 	assert_eq!(program, Some(runtime.join(PROGRAM)));
 	assert_eq!(out, Vec::<u8>::new());
 	let argument = argument_list(&script);
@@ -99,7 +108,7 @@ fn a_runtime_built_from_another_expression_is_built_again_without_asking_when_no
 		&["--out-link", &runtime.to_string_lossy()]
 	));
 	assert_eq!(
-		fs::read_to_string(scratch.path().join("runtime.hash")).unwrap(),
+		fs::read_to_string(model(&scratch).join("runtime.hash")).unwrap(),
 		fingerprint()
 	);
 }
@@ -131,7 +140,25 @@ fn a_build_declined_builds_nothing() {
 
 	assert_eq!(program, None);
 	assert_eq!(script.calls().len(), 1);
-	assert!(!scratch.path().join("runtime.hash").exists());
+	assert!(!model(&scratch).join("runtime.hash").exists());
+}
+
+#[test]
+fn ready_hands_back_the_plan_without_asking_when_derivations_must_be_built() {
+	let scratch = Scratch::new("build_ready_unbuilt");
+	let script = Script::new(vec![exited(0, b"", DRY_RUN)]);
+	let parts = KitParts::pointed_at(NOTHING_ANSWERS);
+	let mut out = Vec::new();
+	let term = mute();
+
+	let program = ready(scratch.path(), &parts.kit(&mut out, &script, &term)).unwrap();
+
+	let Program::Unbuilt(planned) = program else {
+		panic!("a model with derivations to build is not ready");
+	};
+	assert!(planned.expected() > 0);
+	assert_eq!(out, Vec::<u8>::new());
+	assert_eq!(script.calls().len(), 1);
 }
 
 #[test]
@@ -199,14 +226,14 @@ fn a_failing_build_reports_what_nix_said_last() {
 	let message = error.to_string();
 	assert!(message.starts_with("failed to build the tag suggestion model\n"));
 	assert!(message.contains("builder failed with exit code 3"));
-	assert!(!scratch.path().join("runtime.hash").exists());
+	assert!(!model(&scratch).join("runtime.hash").exists());
 }
 
 #[test]
 fn a_stamp_that_cannot_be_read_is_an_error() {
 	let scratch = Scratch::new("build_unreadable_stamp");
-	plant_runtime(scratch.path(), "");
-	let stamp = scratch.path().join("runtime.hash");
+	plant_runtime(&model(&scratch), "");
+	let stamp = model(&scratch).join("runtime.hash");
 	fs::remove_file(&stamp).unwrap();
 	fs::create_dir_all(&stamp).unwrap();
 
@@ -231,7 +258,7 @@ fn a_model_dir_that_cannot_hold_the_runtime_is_an_error() {
 	fs::write(&dir, b"in the way").unwrap();
 	let script = Script::new(vec![exited(0, b"", b"")]);
 
-	let error = ensured(&dir, &script, &mut Vec::new(), &mute()).unwrap_err();
+	let error = ensured(scratch.path(), &script, &mut Vec::new(), &mute()).unwrap_err();
 
 	assert!(error.to_string().starts_with("cannot create "), "{error}");
 	assert_eq!(script.calls().len(), 1);

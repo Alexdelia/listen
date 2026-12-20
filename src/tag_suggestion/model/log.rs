@@ -35,7 +35,7 @@ enum Section {
 }
 
 #[derive(Default)]
-pub(super) struct Log {
+pub(in crate::tag_suggestion) struct Log {
 	active: Vec<(u64, String)>,
 	build: Vec<String>,
 	done: u64,

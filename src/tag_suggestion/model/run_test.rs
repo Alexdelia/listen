@@ -3,7 +3,7 @@ use std::{collections::HashMap, ffi::OsString, path::Path};
 use listen_process::test_support::Script;
 
 use crate::{
-	tag_suggestion::{model::run::scores, test_support::exited},
+	tag_suggestion::{model::run::scores, screen::Screen, test_support::exited},
 	world::test_support::mute,
 };
 
@@ -17,7 +17,7 @@ fn scored(script: &Script) -> miette::Result<HashMap<String, f32>> {
 		Path::new(AUDIO),
 		Path::new(WEIGHTS),
 		script,
-		&mute(),
+		&Screen::attached(&mute()),
 	)
 }
 
