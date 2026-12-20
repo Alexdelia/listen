@@ -1,5 +1,6 @@
 use std::{
-	fs,
+	fs::{self, Permissions},
+	os::unix::fs::PermissionsExt as _,
 	path::{Path, PathBuf},
 };
 
@@ -49,4 +50,37 @@ fn a_prefetch_dir_that_does_not_exist_is_nothing_to_discard() {
 	prefetch.discard(MBID.parse::<Uuid>().unwrap()).unwrap();
 
 	assert!(!prefetch.dir.exists());
+}
+
+#[test]
+fn a_prefetch_dir_that_cannot_be_listed_is_an_error_naming_it() {
+	let prefetch = scratch("discard_unlistable");
+	fs::create_dir_all(&prefetch.dir).unwrap();
+	fs::set_permissions(&prefetch.dir, Permissions::from_mode(0o000)).unwrap();
+
+	let error = prefetch.discard(MBID.parse::<Uuid>().unwrap()).unwrap_err();
+
+	fs::set_permissions(&prefetch.dir, Permissions::from_mode(0o755)).unwrap();
+	assert_eq!(
+		error.to_string(),
+		format!("cannot list {}", prefetch.dir.display())
+	);
+	drop(fs::remove_dir_all(&prefetch.dir));
+}
+
+#[test]
+fn a_file_of_the_recording_that_cannot_be_removed_is_an_error_naming_it() {
+	let prefetch = scratch("discard_stuck");
+	let stuck = planted(&prefetch.dir, &format!("{MBID}.mp3"));
+	fs::set_permissions(&prefetch.dir, Permissions::from_mode(0o555)).unwrap();
+
+	let error = prefetch.discard(MBID.parse::<Uuid>().unwrap()).unwrap_err();
+
+	fs::set_permissions(&prefetch.dir, Permissions::from_mode(0o755)).unwrap();
+	assert_eq!(
+		error.to_string(),
+		format!("cannot remove {}", stuck.display())
+	);
+	assert!(stuck.exists());
+	drop(fs::remove_dir_all(&prefetch.dir));
 }

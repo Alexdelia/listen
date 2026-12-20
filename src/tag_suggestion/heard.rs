@@ -42,13 +42,15 @@ pub(super) fn heard(hearing: &Hearing) -> miette::Result<Heard> {
 }
 
 fn prefetched(hearing: &Hearing) -> miette::Result<PathBuf> {
-	let spinner = hearing
+	hearing
 		.screen
-		.bar(|target| bar::spinner("prefetch", "blue", target))?;
-	let audio = fetched(hearing);
-	spinner.finish_and_clear();
+		.bar(|target| bar::spinner("prefetch", "blue", target))
+		.map_or_else(Err, |spinner| {
+			let audio = fetched(hearing);
+			spinner.finish_and_clear();
 
-	audio
+			audio
+		})
 }
 
 fn fetched(hearing: &Hearing) -> miette::Result<PathBuf> {

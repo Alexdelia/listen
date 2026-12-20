@@ -153,10 +153,7 @@ fn ready_hands_back_the_plan_without_asking_when_derivations_must_be_built() {
 
 	let program = ready(scratch.path(), &parts.kit(&mut out, &script, &term)).unwrap();
 
-	let Program::Unbuilt(planned) = program else {
-		panic!("a model with derivations to build is not ready");
-	};
-	assert!(planned.expected() > 0);
+	assert!(matches!(program, Program::Unbuilt(planned) if planned.expected() > 0));
 	assert_eq!(out, Vec::<u8>::new());
 	assert_eq!(script.calls().len(), 1);
 }

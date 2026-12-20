@@ -41,11 +41,11 @@ impl Screen {
 			drop(shown);
 			return make((self.visible)());
 		}
-		let bar = make(ProgressDrawTarget::hidden())?;
-		shown.bar = Some(bar.clone());
+		let hidden = make(ProgressDrawTarget::hidden());
+		shown.bar = hidden.as_ref().ok().cloned();
 		drop(shown);
 
-		Ok(bar)
+		hidden
 	}
 
 	pub(in crate::tag_suggestion) fn detached(term: &Term) -> Self {

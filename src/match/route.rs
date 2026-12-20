@@ -21,10 +21,9 @@ pub(super) async fn route<'lookup>(
 		Some(already @ (Streaming::SoundCloud | Streaming::Bandcamp)) => {
 			output::already_linked(desk.out, already.name())?;
 			let url = link::url(measured.recording, &already);
-			let pending = match url.as_deref() {
-				Some(known) => head_start(lookup, desk, measured, known)?,
-				None => None,
-			};
+			let pending = url
+				.as_deref()
+				.and_then(|known| head_start(lookup, desk, measured, known));
 
 			Ok(Outcome::of(
 				keep::run(lookup.run, desk, measured, None)?,
@@ -44,7 +43,7 @@ async fn youtube_music<'lookup>(
 ) -> miette::Result<Outcome<'lookup>> {
 	match linked::resolve(lookup, ids)? {
 		Linked::Song(song) => {
-			let pending = head_start(lookup, desk, measured, &song.url)?;
+			let pending = head_start(lookup, desk, measured, &song.url);
 
 			Ok(Outcome::of(
 				keep::run(lookup.run, desk, measured, Some(&song))?,
@@ -53,7 +52,7 @@ async fn youtube_music<'lookup>(
 			))
 		}
 		Linked::Replacement(song) => {
-			let pending = head_start(lookup, desk, measured, &song.url)?;
+			let pending = head_start(lookup, desk, measured, &song.url);
 
 			Ok(Outcome::of(
 				record::run(lookup, desk, measured, &song)?,

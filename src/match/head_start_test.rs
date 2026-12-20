@@ -21,9 +21,9 @@ fn recording() -> Recording {
 	.expect("a recording parses")
 }
 
-fn started(bench: &Bench, declaration: &Path) -> miette::Result<bool> {
+fn started(bench: &Bench, declaration: &Path) -> bool {
 	let recording = recording();
-	let measured = Measured::of(&recording, MBID)?;
+	let measured = Measured::of(&recording, MBID).unwrap();
 	let mut out = Vec::new();
 	let term = mute();
 	let desk = Desk {
@@ -33,7 +33,7 @@ fn started(bench: &Bench, declaration: &Path) -> miette::Result<bool> {
 		term: &term,
 	};
 
-	head_start(&bench.lookup(), &desk, &measured, SONG).map(|pending| pending.is_some())
+	head_start(&bench.lookup(), &desk, &measured, SONG).is_some()
 }
 
 #[test]
@@ -47,7 +47,7 @@ fn a_recording_already_declared_starts_nothing() {
 	.unwrap();
 	let bench = Bench::new(Vec::new(), Vec::new());
 
-	assert!(!started(&bench, &declaration).unwrap());
+	assert!(!started(&bench, &declaration));
 	assert_eq!(bench.suggested.taken(), Vec::<Option<String>>::new());
 }
 
@@ -58,18 +58,16 @@ fn a_recording_not_yet_declared_starts_on_the_url() {
 	fs::write(&declaration, "[\n]\n").unwrap();
 	let bench = Bench::new(Vec::new(), Vec::new());
 
-	assert!(started(&bench, &declaration).unwrap());
+	assert!(started(&bench, &declaration));
 	assert_eq!(bench.suggested.taken(), [Some(SONG.to_owned())]);
 }
 
 #[test]
-fn a_declaration_that_cannot_be_read_is_an_error() {
+fn a_declaration_that_cannot_be_read_starts_nothing() {
 	let scratch = Scratch::new("head_start_unreadable");
 	let absent = scratch.path().join("listen.ron");
 	let bench = Bench::new(Vec::new(), Vec::new());
 
-	assert_eq!(
-		started(&bench, &absent).unwrap_err().to_string(),
-		format!("cannot read {}", absent.display())
-	);
+	assert!(!started(&bench, &absent));
+	assert_eq!(bench.suggested.taken(), Vec::<Option<String>>::new());
 }

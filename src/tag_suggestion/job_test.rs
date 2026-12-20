@@ -24,11 +24,8 @@ fn plant(path: &Path, body: &[u8]) {
 }
 
 fn of_the_recording(dir: &Path) -> Vec<String> {
-	let Ok(entry_list) = fs::read_dir(dir) else {
-		return Vec::new();
-	};
-
-	let mut name_list = entry_list
+	let mut name_list = fs::read_dir(dir)
+		.unwrap()
 		.map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
 		.filter(|name| name.starts_with(MBID))
 		.collect::<Vec<_>>();
@@ -162,4 +159,25 @@ fn a_download_that_fails_is_one_warning_once_attached() {
 	assert!(warned.starts_with("no tag suggestion\n"), "{warned}");
 	assert!(warned.contains("failed to download"), "{warned}");
 	assert_eq!(text(out), "");
+}
+
+#[test]
+fn a_job_whose_thread_stops_short_is_one_warning_once_attached() {
+	let stage = Stage::new("job_thread_stops", Vec::new());
+	let runner: Arc<dyn Run> = Arc::new(Script::new(Vec::new()));
+	let mut suggester = stage.suggester(runner, mute());
+	suggester.env = |_var| panic!("the client id cannot be read");
+	let mut err = Vec::new();
+
+	suggester
+		.start(&recording(MBID), Some(SONG))
+		.attach(&mut Vec::new(), &mut err)
+		.unwrap();
+
+	let warned = text(err);
+	assert!(warned.starts_with("no tag suggestion\n"), "{warned}");
+	assert!(
+		warned.contains("the tag suggestion thread stopped before it finished"),
+		"{warned}"
+	);
 }

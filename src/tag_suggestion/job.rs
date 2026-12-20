@@ -2,8 +2,11 @@ use std::{
 	collections::HashSet,
 	io::Write,
 	path::PathBuf,
-	sync::Arc,
-	thread::{self, JoinHandle},
+	sync::{
+		Arc,
+		mpsc::{self, Receiver},
+	},
+	thread,
 };
 
 use listen_process::Halt;
@@ -16,7 +19,6 @@ use super::{
 	heard::{Heard, heard},
 	hearing::Hearing,
 	screen::Screen,
-	settled::Settled,
 	suggester::Suggester,
 	warned::warned,
 };
@@ -24,33 +26,30 @@ use super::{
 const NAME: &str = "tag suggestion";
 
 pub(super) struct Job<'suggester> {
+	attached: bool,
 	cache_root: PathBuf,
 	carried: HashSet<String>,
 	halt: Halt,
+	heard: Receiver<miette::Result<Heard>>,
 	screen: Arc<Screen>,
 	source: Source,
 	suggester: &'suggester Suggester<'suggester>,
-	thread: Option<JoinHandle<miette::Result<Heard>>>,
 }
 
 impl Job<'_> {
-	fn joined(&mut self) -> Option<miette::Result<Heard>> {
-		self.thread.take().map(|thread| {
-			thread
-				.join()
-				.unwrap_or_else(|_panic| Err(miette!("the {NAME} thread panicked")))
-		})
+	fn waited(&self) -> miette::Result<Heard> {
+		self.heard
+			.recv()
+			.unwrap_or_else(|_stopped| Err(miette!("the {NAME} thread stopped before it finished")))
 	}
 }
 
 impl Pending for Job<'_> {
 	fn attach(mut self: Box<Self>, out: &mut dyn Write, err: &mut dyn Write) -> miette::Result<()> {
+		self.attached = true;
 		self.screen.attach();
-		let Some(joined) = self.joined() else {
-			return Ok(());
-		};
 
-		let shown = joined.and_then(|heard| {
+		let shown = self.waited().and_then(|heard| {
 			finished(
 				self.suggester,
 				&self.cache_root,
@@ -71,12 +70,12 @@ impl Pending for Job<'_> {
 
 impl Drop for Job<'_> {
 	fn drop(&mut self) {
-		if self.thread.is_none() {
+		if self.attached {
 			return;
 		}
 
 		self.halt.halt();
-		drop(self.joined());
+		drop(self.waited());
 		drop(Prefetch::in_cache(&self.cache_root).discard(self.source));
 	}
 }
@@ -85,27 +84,23 @@ pub(super) fn start<'suggester>(
 	suggester: &'suggester Suggester<'suggester>,
 	hearing: Hearing,
 ) -> Box<dyn Pending + 'suggester> {
-	let cache_root = hearing.cache_root.clone();
-	let carried = hearing.carried.clone();
-	let halt = hearing.halt.clone();
-	let screen = Arc::clone(&hearing.screen);
-	let source = hearing.source;
+	let (told, heard_back) = mpsc::channel();
+	let job = Job {
+		attached: false,
+		cache_root: hearing.cache_root.clone(),
+		carried: hearing.carried.clone(),
+		halt: hearing.halt.clone(),
+		heard: heard_back,
+		screen: Arc::clone(&hearing.screen),
+		source: hearing.source,
+		suggester,
+	};
 
-	match thread::Builder::new()
-		.name(NAME.to_owned())
-		.spawn(move || heard(&hearing))
-	{
-		Ok(thread) => Box::new(Job {
-			cache_root,
-			carried,
-			halt,
-			screen,
-			source,
-			suggester,
-			thread: Some(thread),
-		}),
-		Err(error) => Box::new(Settled::Failed(miette!(
-			"cannot start the {NAME} thread\n{error}"
-		))),
-	}
+	drop(
+		thread::Builder::new()
+			.name(NAME.to_owned())
+			.spawn(move || drop(told.send(heard(&hearing)))),
+	);
+
+	Box::new(job)
 }

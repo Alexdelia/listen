@@ -471,6 +471,17 @@ fn a_declined_song_match_declares_nothing_and_drops_the_suggestion_it_started() 
 }
 
 #[test]
+fn a_declared_recording_is_suggested_once_its_q_is_said() {
+	let bench = Bench::new(vec![recording_with(&[linked(SOUNDCLOUD)])], Vec::new());
+
+	let played = play_on("declared_kept", &bench, "", false, &entry_with("2"));
+
+	assert!(played.declared.unwrap());
+	assert_eq!(played.suggested, [Some(SOUNDCLOUD.to_owned())]);
+	assert_eq!(bench.suggested.ended(), ["attached"]);
+}
+
+#[test]
 fn a_declared_recording_declined_at_song_match_starts_nothing() {
 	let bench = Bench::new(
 		vec![recording_with(&[])],

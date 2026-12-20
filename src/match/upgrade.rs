@@ -16,7 +16,7 @@ pub(super) async fn run<'lookup>(
 		measured.mbid,
 	)
 	.await?;
-	let pending = head_start(lookup, desk, measured, &song.url)?;
+	let pending = head_start(lookup, desk, measured, &song.url);
 
 	Ok(Outcome::of(
 		record::run(lookup, desk, measured, &song)?,

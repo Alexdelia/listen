@@ -105,13 +105,13 @@ fn build(runner: &dyn Run, screen: &Screen, runtime: &Path) -> miette::Result<()
 		.wrap_err_with(|| format!("failed to execute {NIX}"))?;
 	let stderr = child.stderr();
 
-	let progress = screen.bar(|target| {
-		bar::message_template("model", "cyan").map(|style| {
-			bar::ticking(ProgressBar::with_draw_target(Some(0), target).with_style(style))
+	screen
+		.bar(|target| {
+			bar::message_template("model", "cyan").map(|style| {
+				bar::ticking(ProgressBar::with_draw_target(Some(0), target).with_style(style))
+			})
 		})
-	})?;
-
-	watched(child.as_mut(), stderr, &progress)
+		.map_or_else(Err, |progress| watched(child.as_mut(), stderr, &progress))
 }
 
 pub(super) fn watched(

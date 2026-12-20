@@ -12,14 +12,15 @@ use crate::{
 	r#match::Suggest as _,
 	streaming_source::test_support::OutputWriting,
 	tag_suggestion::{
-		model::test_support::plant_model,
+		model::test_support::{plant_model, plant_weights},
 		suggest::carried,
-		test_support::{MBID, SONG, Stage, exited, recording, scores, vocabulary},
+		test_support::{MBID, SONG, Stage, exited, recording, scores, spawned, vocabulary},
 	},
 	world::test_support::{RefusingOn, mute},
 };
 
 const DRY_RUN: &[u8] = include_bytes!("model/fixture/dry_run.log");
+const BUILD: &[u8] = include_bytes!("model/fixture/build.log");
 
 struct Heard {
 	err: String,
@@ -113,6 +114,38 @@ fn a_recording_heard_through_the_model_lists_its_eight_best_genres_carried_ones_
 			.ends_with("maest/runtime/bin/maest")
 	);
 	assert_eq!(stage.server.path_list(), ["/ws/2/genre/all?fmt=txt"]);
+}
+
+#[test]
+fn a_model_build_agreed_once_declared_builds_then_lists_the_rows() {
+	let stage = Stage::new("suggest_agreed", vec![vocabulary()]);
+	plant_weights(&stage.scratch.path().join("maest"));
+	let runner = Arc::new(OutputWriting(Script::new(vec![
+		exited(0, b"", b""),
+		exited(0, b"", DRY_RUN),
+		spawned(0, BUILD),
+		exited(0, &scores(), b""),
+	])));
+	let (_keyboard, term) = typing("y").expect("the keystroke is typed");
+	let suggester = stage.suggester(runner, term);
+	let mut out = Vec::new();
+	let mut err = Vec::new();
+
+	suggester
+		.start(&recording(MBID), Some(SONG))
+		.attach(&mut out, &mut err)
+		.unwrap();
+
+	let shown = strip_ansi_codes(&String::from_utf8(out).unwrap()).into_owned();
+	assert!(
+		shown.starts_with("the tag suggestion model needs 2 derivation(s)"),
+		"{shown}"
+	);
+	assert!(
+		shown.contains("  vaporwave  95%  on musicbrainz"),
+		"{shown}"
+	);
+	assert_eq!(err, Vec::<u8>::new());
 }
 
 #[test]
@@ -233,6 +266,46 @@ fn a_model_that_cannot_be_built_is_one_warning() {
 	heard.result.unwrap();
 	assert!(heard.err.starts_with("no tag suggestion\n"));
 	assert!(heard.err.contains("failed to execute nix"));
+}
+
+#[test]
+fn a_model_that_cannot_be_run_is_one_warning() {
+	let stage = Stage::new("suggest_unrun", vec![vocabulary()]);
+	ready(&stage);
+	let runner = Arc::new(OutputWriting(Script::new(vec![exited(0, b"", b"")])));
+
+	let heard = heard(&stage, runner, MBID, Some(SONG));
+
+	heard.result.unwrap();
+	assert_eq!(heard.out, "");
+	assert!(
+		heard.err.starts_with("no tag suggestion\n"),
+		"{}",
+		heard.err
+	);
+}
+
+#[test]
+fn a_build_that_cannot_be_asked_about_once_declared_is_one_warning() {
+	let stage = Stage::new("suggest_unasked", Vec::new());
+	let runner = Arc::new(OutputWriting(Script::new(vec![
+		exited(0, b"", b""),
+		exited(0, b"", DRY_RUN),
+	])));
+
+	let heard = heard(&stage, runner, MBID, Some(SONG));
+
+	heard.result.unwrap();
+	assert!(
+		heard
+			.out
+			.starts_with("the tag suggestion model needs 2 derivation(s)")
+	);
+	assert!(
+		heard.err.starts_with("no tag suggestion\n"),
+		"{}",
+		heard.err
+	);
 }
 
 #[test]
