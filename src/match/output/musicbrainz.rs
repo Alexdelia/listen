@@ -6,7 +6,7 @@ use miette::IntoDiagnostic as _;
 
 use crate::open;
 
-use super::clipboard;
+use super::edit_page::edit_page;
 
 pub(in crate::r#match) fn musicbrainz(
 	out: &mut dyn Write,
@@ -15,13 +15,12 @@ pub(in crate::r#match) fn musicbrainz(
 	mbid: &str,
 	url: &str,
 ) -> miette::Result<()> {
-	clipboard::copy(run, url)?;
-	open::open(run, &format!("{web}/recording/{mbid}/edit"))?;
+	open::open(run, &edit_page(web, mbid, url))?;
 
 	writeln!(
 		out,
-		"{} add free streaming relationship (copied)",
-		style("musicbrainz").bold()
+		"{musicbrainz} add free streaming relationship (pre-filled)",
+		musicbrainz = style("musicbrainz").bold()
 	)
 	.into_diagnostic()
 }

@@ -177,7 +177,6 @@
           pkgs.rsgain
           pkgs.scdl
           pkgs.yt-dlp
-          pkgs.wl-clipboard
           pkgs.xdg-utils
           pkgs.uutils-coreutils-noprefix
           pkgs.rsync
