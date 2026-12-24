@@ -28,6 +28,9 @@ mod no_link;
 mod outcome;
 mod output;
 mod pending;
+mod percent_encode;
+#[cfg(test)]
+mod percent_encode_test;
 mod reach;
 mod record;
 mod redirect;

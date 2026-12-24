@@ -7,12 +7,12 @@ mod already_linked_test;
 mod aside;
 #[cfg(test)]
 mod aside_test;
-mod clipboard;
-#[cfg(test)]
-mod clipboard_test;
 mod credit;
 #[cfg(test)]
 mod credit_test;
+mod edit_page;
+#[cfg(test)]
+mod edit_page_test;
 mod entry;
 #[cfg(test)]
 mod entry_test;

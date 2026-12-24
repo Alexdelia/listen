@@ -1,14 +1,16 @@
 use listen_process::{Call, Run};
 use miette::{IntoDiagnostic as _, WrapErr as _, miette};
 
-use crate::streaming_source::{StreamingSource, YT_DLP};
+use crate::{
+	r#match::percent_encode::percent_encode,
+	streaming_source::{StreamingSource, YT_DLP},
+};
 
 use super::push_unique;
 
 const MAX_CANDIDATE: usize = 8;
 const RESULT_PER_QUERY: &str = "4";
 const SONGS_TAB_NEVER_VIDEOS: &str = "EgWKAQIIAWoKEAkQBRAKEAMQBA%3D%3D";
-const UNRESERVED_SYMBOL: &[u8] = b"-_.~";
 
 pub(super) fn search(run: &dyn Run, query_list: &[String]) -> miette::Result<Vec<String>> {
 	let mut id_list = Vec::new();
@@ -64,16 +66,4 @@ fn searching(query: &str) -> Call {
 		"%(id)s",
 		&url,
 	])
-}
-
-fn percent_encode(text: &str) -> String {
-	text.bytes().map(encoded).collect()
-}
-
-fn encoded(byte: u8) -> String {
-	if byte.is_ascii_alphanumeric() || UNRESERVED_SYMBOL.contains(&byte) {
-		char::from(byte).to_string()
-	} else {
-		format!("%{byte:02X}")
-	}
 }
