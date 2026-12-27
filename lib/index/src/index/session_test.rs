@@ -1,6 +1,10 @@
 use std::fs;
 
-use crate::{index::session::of, test_support::scratch};
+use crate::{
+	index::session::of,
+	memory::{GIB, offered, parse, share},
+	test_support::scratch,
+};
 
 #[test]
 fn a_session_spills_into_a_directory_of_the_index() {
@@ -31,6 +35,23 @@ fn a_session_does_not_keep_the_order_the_rows_were_inserted_in() {
 		)
 		.unwrap();
 	assert!(!preserved);
+}
+
+#[test]
+fn a_session_takes_a_share_of_the_memory_duckdb_offers() {
+	let dir = scratch::of("session", "memory");
+	let fresh = duckdb::Connection::open_in_memory().unwrap();
+	let expected = share(offered(&fresh));
+
+	let db = of(&dir).unwrap();
+	let said: String = db
+		.query_row("select current_setting('memory_limit')", [], |row| {
+			row.get(0)
+		})
+		.unwrap();
+	let actual = parse(&said).unwrap();
+
+	assert!(actual <= expected && expected - actual <= GIB.div_euclid(10));
 }
 
 #[test]

@@ -3,12 +3,12 @@ use std::{io::Write, num::NonZeroUsize, path::Path, thread};
 use console::style;
 use miette::IntoDiagnostic as _;
 
-use crate::{literal::literal, progress};
+use crate::{
+	literal::literal,
+	memory::{self, GIB},
+	progress,
+};
 
-pub(super) const MIB: u64 = 1 << 20;
-pub(super) const GIB: u64 = 1 << 30;
-
-const MEMORY_PERCENT: u64 = 75;
 pub(super) const LANE_MEMORY: u64 = 2 * GIB;
 pub(super) const CHUNK: u64 = 4 * GIB;
 
@@ -36,12 +36,12 @@ set preserve_insertion_order=false;
 	}
 
 	pub(super) fn limit(&self) -> String {
-		format!("{mib}MiB", mib = self.memory.div_euclid(MIB).max(1))
+		memory::limit(self.memory)
 	}
 
 	pub(super) fn of(offered: u64, dump: u64, shard: usize) -> Self {
 		let thread = parallelism();
-		let memory = offered.saturating_mul(MEMORY_PERCENT).div_euclid(100);
+		let memory = memory::share(offered);
 
 		Self {
 			batch: batch(dump, shard),
@@ -73,16 +73,6 @@ set preserve_insertion_order=false;
 	}
 }
 
-pub(super) fn offered(db: &duckdb::Connection) -> u64 {
-	let said: String = db
-		.query_row("select current_setting('memory_limit')", [], |row| {
-			row.get(0)
-		})
-		.unwrap_or_default();
-
-	parse(&said).unwrap_or(LANE_MEMORY)
-}
-
 fn parallelism() -> usize {
 	thread::available_parallelism().map_or(1, NonZeroUsize::get)
 }
@@ -97,34 +87,4 @@ pub(super) fn batch(dump: u64, shard: usize) -> usize {
 	usize::try_from(dump.div_ceil(CHUNK))
 		.unwrap_or(shard)
 		.clamp(1, shard.max(1))
-}
-
-pub(super) fn parse(said: &str) -> Option<u64> {
-	let cut = said.find(|each: char| !each.is_ascii_digit() && each != '.')?;
-	let (amount, unit) = said.split_at(cut);
-	let factor = scale(unit.trim())?;
-
-	let (whole, fraction) = amount.split_once('.').unwrap_or((amount, ""));
-	let whole_part: u64 = whole.parse().ok()?;
-	let tenth: u64 = match fraction.get(..1) {
-		Some(first) => first.parse().ok()?,
-		None => 0,
-	};
-
-	Some(
-		whole_part
-			.saturating_mul(factor)
-			.saturating_add(tenth.saturating_mul(factor).div_euclid(10)),
-	)
-}
-
-fn scale(unit: &str) -> Option<u64> {
-	match unit {
-		"B" | "bytes" => Some(1),
-		"KiB" => Some(1 << 10),
-		"MiB" => Some(MIB),
-		"GiB" => Some(GIB),
-		"TiB" => Some(1 << 40),
-		_ => None,
-	}
 }

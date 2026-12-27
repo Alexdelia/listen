@@ -10,13 +10,13 @@ use crate::{
 	board::{Board, Running},
 	build::stage::{self, Stage},
 	dump::Shared,
-	query, shard,
+	memory, query, shard,
 };
 
 use super::{
 	lane::Lane,
 	output::Output,
-	size::{self, Size},
+	size::Size,
 	unit::{self, Unit},
 };
 
@@ -96,7 +96,7 @@ impl<'scan> Scan<'scan> {
 		keep: bool,
 		err: &'scan mut (dyn Write + Send),
 	) -> miette::Result<Self> {
-		let size = Size::of(size::offered(&db), shard.bytes, shard.path.len());
+		let size = Size::of(memory::offered(&db), shard.bytes, shard.path.len());
 
 		size.applied(&db, work)?;
 

@@ -19,6 +19,9 @@ mod listener;
 mod literal;
 #[cfg(test)]
 mod literal_test;
+mod memory;
+#[cfg(test)]
+mod memory_test;
 pub mod own;
 mod parallel;
 #[cfg(test)]
