@@ -21,7 +21,7 @@ pub(super) fn dumped(err: &mut dyn Write, cache: &Path) -> miette::Result<Option
 	Ok(Some(listen))
 }
 
-#[must_use]
+#[must_use = "a name without a timestamp is not refused here, the caller has to leave it out"]
 pub fn stamped(name: &str) -> bool {
 	dump::reach(name).is_ok()
 }

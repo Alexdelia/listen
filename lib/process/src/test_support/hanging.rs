@@ -14,7 +14,7 @@ pub struct Hanging {
 }
 
 impl Hanging {
-	#[must_use]
+	#[must_use = "recorded calls prove nothing until they are asserted on"]
 	pub fn calls(&self) -> Vec<Call> {
 		self.lock().clone()
 	}

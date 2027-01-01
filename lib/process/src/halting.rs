@@ -14,7 +14,7 @@ pub struct Halting {
 }
 
 impl Halting {
-	#[must_use]
+	#[must_use = "only calls run through the returned runner obey the halt"]
 	pub fn new(inner: Arc<dyn Run>, halt: Halt) -> Self {
 		Self { halt, inner }
 	}

@@ -9,12 +9,12 @@ const CONNECT: Duration = Duration::from_secs(30);
 const READ: Duration = Duration::from_secs(60);
 const RESPONSE: Duration = Duration::from_secs(60);
 
-#[must_use]
+#[must_use = "only requests sent through the returned agent are identified and held back"]
 pub fn agent_on(clock: Arc<dyn Clock>) -> Agent {
 	identified(clock).build().into()
 }
 
-#[must_use]
+#[must_use = "only downloads sent through the returned agent get its timeouts"]
 pub fn download_agent_on(clock: Arc<dyn Clock>) -> Agent {
 	identified(clock)
 		.http_status_as_error(false)
@@ -25,7 +25,7 @@ pub fn download_agent_on(clock: Arc<dyn Clock>) -> Agent {
 		.into()
 }
 
-#[must_use]
+#[must_use = "only requests sent through the returned agent keep an error status as a response"]
 pub fn status_kept_agent_on(clock: Arc<dyn Clock>) -> Agent {
 	identified(clock).http_status_as_error(false).build().into()
 }

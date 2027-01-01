@@ -4,7 +4,7 @@ use crate::index::{self, Index};
 
 pub(super) const STANDING: &str = "the index as it stands";
 
-#[must_use]
+#[must_use = "asking builds nothing, an index that is not ready stays so until `ensure`"]
 pub fn ready(cache: &Path) -> bool {
 	index::built(&index::dir(cache))
 }

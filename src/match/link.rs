@@ -57,7 +57,7 @@ fn prefer(kept: Streaming, next: Streaming) -> Streaming {
 }
 
 fn classify(url: &str) -> Option<Streaming> {
-	match StreamingSource::try_from(url).ok()? {
+	match url.parse::<StreamingSource>().ok()? {
 		StreamingSource::SoundCloud => Some(Streaming::SoundCloud),
 		StreamingSource::Bandcamp => Some(Streaming::Bandcamp),
 		StreamingSource::YouTubeMusic => video_id(url).map(|id| Streaming::YouTubeMusic(vec![id])),

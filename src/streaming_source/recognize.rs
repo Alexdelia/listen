@@ -1,3 +1,5 @@
+use std::str::FromStr;
+
 use musicbrainz_rs::entity::url::Url;
 
 use super::{StreamingSource, bandcamp};
@@ -9,10 +11,10 @@ const ALL: [StreamingSource; 4] = [
 	StreamingSource::Bandcamp,
 ];
 
-impl TryFrom<&str> for StreamingSource {
-	type Error = &'static str;
+impl FromStr for StreamingSource {
+	type Err = &'static str;
 
-	fn try_from(url: &str) -> Result<Self, Self::Error> {
+	fn from_str(url: &str) -> Result<Self, Self::Err> {
 		ALL.into_iter()
 			.find(|source| serve(source, url))
 			.ok_or("unsupported streaming source")
@@ -23,7 +25,7 @@ impl TryFrom<&Url> for StreamingSource {
 	type Error = &'static str;
 
 	fn try_from(url: &Url) -> Result<Self, Self::Error> {
-		Self::try_from(url.resource.as_str())
+		url.resource.parse()
 	}
 }
 

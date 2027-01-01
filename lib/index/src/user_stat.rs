@@ -44,7 +44,7 @@ pub(super) fn derive(dir: &Path, keep: bool, err: &mut dyn Write) -> miette::Res
 	)
 }
 
-#[must_use]
+#[must_use = "this is only the sql text, no stat exists until a session runs it"]
 pub fn stat(source: &str) -> String {
 	format!(
 		"

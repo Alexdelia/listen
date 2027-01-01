@@ -31,7 +31,7 @@ pub struct Meta {
 }
 
 impl Meta {
-	#[must_use]
+	#[must_use = "reading how far the index reaches does not extend it"]
 	pub fn covered(&self) -> &str {
 		self.reached.as_deref().unwrap_or(&self.dump)
 	}

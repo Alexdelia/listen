@@ -9,7 +9,7 @@ pub struct Answer {
 }
 
 impl Answer {
-	#[must_use]
+	#[must_use = "the answer is moved in, only the returned one holds the header"]
 	pub fn header(mut self, field: &str, value: &str) -> Self {
 		match Header::from_bytes(field.as_bytes(), value.as_bytes()) {
 			Ok(header) => self.header_list.push(header),
@@ -18,7 +18,7 @@ impl Answer {
 		self
 	}
 
-	#[must_use]
+	#[must_use = "an answer is sent only once a server is given it"]
 	pub fn new(status: u16, body: &[u8]) -> Self {
 		Self {
 			body: body.to_vec(),

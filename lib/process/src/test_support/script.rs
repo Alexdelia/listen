@@ -26,12 +26,12 @@ pub struct Script {
 }
 
 impl Script {
-	#[must_use]
+	#[must_use = "recorded calls prove nothing until they are asserted on"]
 	pub fn calls(&self) -> Vec<Call> {
 		self.lock().recorded.clone()
 	}
 
-	#[must_use]
+	#[must_use = "the recorded stdin proves nothing until it is asserted on"]
 	pub fn fed(&self) -> Vec<Vec<u8>> {
 		self.lock()
 			.written
@@ -48,7 +48,7 @@ impl Script {
 		})
 	}
 
-	#[must_use]
+	#[must_use = "counting the kills does not kill, the count is there to assert on"]
 	pub fn killed(&self) -> usize {
 		self.killed.load(Ordering::SeqCst)
 	}
@@ -57,7 +57,7 @@ impl Script {
 		self.state.lock().unwrap_or_else(PoisonError::into_inner)
 	}
 
-	#[must_use]
+	#[must_use = "only calls run through the returned script get its replies"]
 	pub fn new(reply_list: Vec<Reply>) -> Self {
 		Self {
 			killed: Arc::new(AtomicUsize::new(0)),

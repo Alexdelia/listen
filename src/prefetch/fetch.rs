@@ -21,7 +21,8 @@ pub(super) fn fetch(
 		return Ok(complete);
 	}
 
-	let streaming = StreamingSource::try_from(url)
+	let streaming = url
+		.parse::<StreamingSource>()
 		.map_err(|error| miette!("cannot prefetch {url}: {error}"))?;
 
 	let partial = prefetch.partial(source);

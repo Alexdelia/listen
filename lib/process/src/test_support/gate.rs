@@ -28,7 +28,7 @@ impl Gate {
 		self.state.lock().unwrap_or_else(PoisonError::into_inner)
 	}
 
-	#[must_use]
+	#[must_use = "only an output asked through the returned gate waits for it to open"]
 	pub fn new(inner: Arc<dyn Run>) -> Self {
 		Self {
 			changed: Condvar::new(),

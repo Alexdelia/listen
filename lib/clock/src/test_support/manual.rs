@@ -16,7 +16,7 @@ pub struct Manual {
 }
 
 impl Manual {
-	#[must_use]
+	#[must_use = "only code handed the returned clock sees its time"]
 	pub fn at(system: SystemTime) -> Self {
 		Self {
 			state: Mutex::new(State {

@@ -3,7 +3,7 @@ use musicbrainz_rs::entity::url::Url;
 use crate::streaming_source::StreamingSource;
 
 fn recognized(url: &str) -> Result<StreamingSource, &'static str> {
-	StreamingSource::try_from(url)
+	url.parse()
 }
 
 #[test]

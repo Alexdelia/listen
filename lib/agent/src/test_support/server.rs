@@ -32,7 +32,7 @@ impl Server {
 		Self::bound(Box::new(move |_| answer.clone()))
 	}
 
-	#[must_use]
+	#[must_use = "the received bodies prove nothing until they are asserted on"]
 	pub fn body_list(&self) -> Vec<String> {
 		lock(&self.received)
 			.iter()
@@ -60,7 +60,7 @@ impl Server {
 		}))
 	}
 
-	#[must_use]
+	#[must_use = "the received methods prove nothing until they are asserted on"]
 	pub fn method_list(&self) -> Vec<String> {
 		lock(&self.received)
 			.iter()
@@ -68,12 +68,12 @@ impl Server {
 			.collect()
 	}
 
-	#[must_use]
+	#[must_use = "the port is picked at bind, only the origin tells where to send a request"]
 	pub fn origin(&self) -> &str {
 		&self.origin
 	}
 
-	#[must_use]
+	#[must_use = "the received paths prove nothing until they are asserted on"]
 	pub fn path_list(&self) -> Vec<String> {
 		lock(&self.received)
 			.iter()
@@ -103,7 +103,7 @@ impl Server {
 		}))
 	}
 
-	#[must_use]
+	#[must_use = "the received headers prove nothing until they are asserted on"]
 	pub fn received(&self, name: &str) -> Vec<String> {
 		lock(&self.received)
 			.iter()
@@ -139,7 +139,7 @@ impl Server {
 		}
 	}
 
-	#[must_use]
+	#[must_use = "the port is picked at bind, only the url tells where to send a request"]
 	pub fn url(&self) -> String {
 		format!("{}/", self.origin)
 	}

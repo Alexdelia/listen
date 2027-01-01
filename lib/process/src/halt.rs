@@ -57,7 +57,7 @@ impl Halt {
 		self.shared.changed.notify_all();
 	}
 
-	#[must_use]
+	#[must_use = "asking does not stop anything, `halt` does"]
 	pub fn is_halted(&self) -> bool {
 		self.lock().halted
 	}

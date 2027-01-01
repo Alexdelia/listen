@@ -62,7 +62,7 @@ fn streaming(entry: Source, recording: &Recording) -> miette::Result<Vec<Url>> {
 	};
 
 	let url_list = streaming_url(recording)
-		.filter_map(|url| Some((StreamingSource::try_from(url.as_str()).ok()?, url)))
+		.filter_map(|url| Some((url.parse::<StreamingSource>().ok()?, url)))
 		.collect::<Vec<_>>();
 
 	if url_list.is_empty() {

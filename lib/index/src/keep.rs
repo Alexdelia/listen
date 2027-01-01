@@ -12,7 +12,7 @@ use super::progress;
 
 const KEEP: &str = "DECLARATIVE_LISTEN_KEEP";
 
-#[must_use]
+#[must_use = "asking keeps nothing, the caller passes the answer on to what discards"]
 pub fn requested() -> bool {
 	flag::enabled(KEEP)
 }

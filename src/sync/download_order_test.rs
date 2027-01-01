@@ -9,7 +9,7 @@ const SOUNDCLOUD: &str = "https://soundcloud.com/artist/track";
 fn urls(listed: &[&str]) -> Vec<(StreamingSource, String)> {
 	listed
 		.iter()
-		.map(|url| (StreamingSource::try_from(*url).unwrap(), (*url).to_owned()))
+		.map(|url| (url.parse().unwrap(), (*url).to_owned()))
 		.collect()
 }
 
